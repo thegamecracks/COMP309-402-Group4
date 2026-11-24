@@ -1,6 +1,20 @@
 # COMP309-402-Group4
 
-Data Analytics Group Project, based on Toronto Police Service datasets.
+Data Analytics Group 4 Project, using the [Toronto Police Service](https://www.tps.ca/data-maps/data-analytics/)
+datasets.
+
+## Introduction
+
+The dataset and topic is indeterminate. Valve, please fix!
+
+## Methodology
+
+To do this analysis, we created a K-means clustering model to...
+
+## Results
+
+We discovered 70% of bicycle accidents occurred most frequently from
+drivers performing right-hand turns at intersections...
 
 ## Installation
 

@@ -18,12 +18,9 @@ drivers performing right-hand turns at intersections...
 
 ## Installation
 
-Python 3.11 or greater is required. I would recommend avoiding Python 3.15
-since it released very recently and C-extension packages may still be upgrading
-to 3.15. Not sure about instructions for Anaconda, as you may already have
-the necessary packages to run the scripts there.
+Python 3.11 or greater is required.
 
-To install with conventional [Python](https://www.python.org/downloads/):
+For a conventional [Python](https://www.python.org/downloads/) installation:
 
 ```sh
         $ python -m venv .venv
@@ -39,3 +36,6 @@ automatically create a virtual environment for you:
 ```sh
 uv run main.py
 ```
+
+For Anaconda, I'm not sure about the installation instructions.
+You may already have the necessary packages to run the scripts.

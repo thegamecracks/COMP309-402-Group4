@@ -218,3 +218,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project documentation lives in docs/build/; the Python packaging rule above
+# excludes any directory named build/.
+!docs/build/
+!docs/build/**

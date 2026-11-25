@@ -1,20 +1,17 @@
 # COMP309-402-Group4
 
-Data Analytics Group 4 Project, using the [Toronto Police Service](https://www.tps.ca/data-maps/data-analytics/)
-datasets.
+Group 4's project for COMP309 (Data Warehousing and Analytics), section 402: a classifier over a
+[Toronto Police Service](https://www.tps.ca/data-maps/data-analytics/) open dataset, served from a
+Flask API. Presented 2026-12-03.
 
-## Introduction
+**Status: in progress.** The dataset is not yet chosen — see
+[`docs/adr/0001-dataset-selection.md`](docs/adr/0001-dataset-selection.md).
 
-The dataset and topic is indeterminate. Valve, please fix!
+## Where to start
 
-## Methodology
-
-To do this analysis, we created a K-means clustering model to...
-
-## Results
-
-We discovered 70% of bicycle accidents occurred most frequently from
-drivers performing right-hand turns at intersections...
+[`AGENTS.md`](AGENTS.md) indexes every document in `docs/` by the task it serves. Read
+[`docs/brief/assignment.md`](docs/brief/assignment.md) for what the course grades and
+[`docs/schedule.md`](docs/schedule.md) for the week's gates. Task ownership lives in GitHub issues.
 
 ## Installation
 

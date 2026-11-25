@@ -42,7 +42,7 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
 ## G4 — deployment working (Dec 1)
 
 - API scores held-out test rows through `POST /predict`; the client we ship (Jinja form at
-  minimum) is committed. A Postman collection is optional, not a gate.
+  minimum) is committed.
 - `docs/build/api.md` matches what the app actually does.
 
 ## G5 — rehearsal (Dec 2)

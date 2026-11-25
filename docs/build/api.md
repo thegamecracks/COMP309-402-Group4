@@ -9,8 +9,6 @@ depend on which dataset we end up with.
 - `src/api/app.py` — Flask app; loads `models/best.pkl` **once** at startup, not per request.
 - `src/api/templates/index.html` — Jinja form posting to the same endpoint.
 - `src/api/static/` — CSS if needed.
-- `postman/collection.json` — optional committed collection for replaying raw requests without a
-  browser; not a deliverable requirement.
 
 ## Endpoints
 
@@ -64,6 +62,6 @@ shows the prediction beside the row's true label.
 
 1. `uv run python main.py serve`, then `GET /health`.
 2. Submit one test row through the Jinja form; show the response.
-3. Replay the same row with `curl` or the optional Postman collection to show the JSON contract.
+3. Replay the same row with `curl` to show the JSON contract.
 4. Post a handful of test rows and read the predictions against their true labels.
 5. Close on the scores in `models/comparison.md` matching what was just demonstrated.

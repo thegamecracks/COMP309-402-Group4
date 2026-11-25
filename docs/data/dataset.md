@@ -1,8 +1,8 @@
 # Dataset
 
-Status: **not selected.** The choice and its label definition are recorded in
-`../adr/0001-dataset-selection.md`; this file is where the chosen dataset's facts live.
-Sections 1 and 2 hold for any TPS open dataset and apply now.
+Status: **selected** — Traffic Collisions (ASR-T-TBL-001), label "vulnerable road user", accepted
+2026-11-25 in `../adr/0001-dataset-selection.md`. Sections 1 and 2 hold for any TPS open dataset;
+section 3 is this dataset's record.
 
 ## 1. Acquisition
 
@@ -19,13 +19,16 @@ result:
    counterpart dataset page there (Auto Theft, Bicycle Thefts, Break and Enter, and so on).
 2. Use the dataset page's **Download** option and take the CSV, plus the file the page links as
    **Download Documentation** — that file is the authoritative source for column descriptions.
-3. Commit both to `data/raw/` unchanged, alongside a `data/raw/SOURCE.md` recording the dataset
-   name, dataset page URL, download date, and the licence or attribution TPS asks for (the Open
+3. Commit both to `data/raw/`, alongside a `data/raw/SOURCE.md` recording the dataset name,
+   dataset page URL, download date, and the licence or attribution TPS asks for (the Open
    Government Licence – Ontario).
 4. Never edit a file in `data/raw/`; cleaning writes to `data/processed/`.
 
 The committed snapshot is deliberate: it makes the pipeline reproducible on every machine and
-keeps the demo working offline.
+keeps the demo working offline. Our snapshot stores the CSV gzipped (`gzip -9 -n`, byte-identical
+content) because the plain file exceeds GitHub's 100 MiB limit; the hash of both forms and the
+reasoning are in `data/raw/SOURCE.md`. Loaders glob `*.csv*`, so the compression is invisible to
+them.
 
 ## 2. Caveats that apply to every TPS occurrence dataset
 
@@ -36,19 +39,132 @@ keeps the demo working offline.
 - **No personal information** is released under MFIPPA, and we introduce none (C2).
 - Records describe *reported* occurrences only (A1).
 
-## 3. What to record when the dataset lands
+## 3. Traffic Collisions (ASR-T-TBL-001)
 
-Fill these in on selection; until then the doc is incomplete by design, and G1 in
-`../schedule.md` is not met.
+Files: `data/raw/Traffic_Collisions_Open_Data_8128730402587031536.csv.gz` (841,092 rows × 23
+columns) and `data/raw/PSDP_Open_Data_Documentation_2026-11-10.pdf` (pp. 17–19). Column
+descriptions below are the PDF's, quoted or paraphrased; observed values are measured by
+`scripts/verify_adr_0001.py`.
 
-- **Schema table** — one row per column: name, dtype as read by pandas, observed range or value
-  set, description from the metadata file, and a note on missingness or dirty values.
-- **Label** — the source column(s), the exact rule that turns them into classes, and the
-  treatment of blank or `UNKNOWN` buckets. State the class balance as counts and proportions.
-- **Identifier columns** — occurrence IDs and their uniqueness; duplicate check on the natural key.
-- **Date fields** — which one marks the occurrence and which marks the report, their ranges, and
-  the dtype trap (dates frequently arrive as strings).
-- **Categorical buckets** — cardinality per column, and any bucket that is really "unknown".
-- **Numeric outliers** — value fields such as cost, and whether they are errors, caps, or genuine.
-- **Leakage candidates** — columns that only exist after the outcome is known; these go to A3's
-  exclusion list rather than into the feature set.
+### 3.1 Schema
+
+`dtype` is what pandas 3 reads without hints. "Nulls" counts empty cells; a sentinel value such as
+`N/R` is not a null and is called out separately.
+
+| # | Column | dtype | Observed values / range | Nulls | Description and notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `OBJECTID` | int64 | 1–841,092, unique | 0 | Portal row identifier, not in the PDF's field list. Stable only for this snapshot. |
+| 2 | `EVENT_UNIQUE_ID` | str | 841,092 distinct; `GO-` + digits, 2 rows lower-case `go-` | 0 | PDF: "Offence Number". Natural key. Compare case-insensitively; the 2 lower-case rows are 2019 and 2025 offences. |
+| 3 | `OCC_DATE` | str | 2014-01-01 – 2026-09-30 | 0 | PDF: "Date Collision Occurred (time is displayed in UTC format when downloaded as a CSV)". The time component is always `04:00:00` under daylight time and `05:00:00` otherwise — local midnight rendered in UTC, not a real time of day. Date part agrees with `OCC_YEAR`/`OCC_MONTH`/`OCC_DOW` on 100% of rows. |
+| 4 | `OCC_MONTH` | str | 12 English month names | 0 | Month of occurrence. No padding or whitespace. |
+| 5 | `OCC_DOW` | str | 7 English day names | 0 | Day of week of occurrence. |
+| 6 | `OCC_YEAR` | int64 | 2014–2026 | 0 | 2026 is partial (ends 2026-09-30). |
+| 7 | `OCC_HOUR` | int64 | 0–23 | 0 | Hour of occurrence, local time. The only usable source of time of day. |
+| 8 | `DIVISION` | str | `D11`…`D55`, `NSA` | 0 | Police division of occurrence. 16 real divisions; `NSA` on 118,175 rows (a subset of the unlocated rows below). |
+| 9 | `FATALITIES` | int64 | 0–4 | 0 | PDF: "Number of Person's Killed associated with the Collision". Non-zero on 695 rows (0.08%). |
+| 10 | `INJURY_COLLISIONS` | str | `YES`, `NO` | 4 | PDF: "Indicates whether a Collision had an associated Injury". 13.7% `YES`. |
+| 11 | `FTR_COLLISIONS` | str | `YES`, `NO` | 4 | PDF: "…associated to Fail to Remain". 17.4% `YES`. |
+| 12 | `PD_COLLISIONS` | str | `YES`, `NO` | 4 | PDF: "…associated to Property Damage". 70.9% `YES`. |
+| 13 | `HOOD_158` | str | `001`–`158` zero-padded, `NSA` | 0 | PDF: "Identifier of Neighbourhood". 159 values: 158 hoods + `NSA`. |
+| 14 | `NEIGHBOURHOOD_158` | str | `Name (code)`, `NSA` | 0 | PDF: "Name of Neighbourhood where Collision Occurred". 159 values, one per `HOOD_158`. |
+| 15 | `LONG_WGS84` | float64 | −79.6392 – 0.0 | 0 | PDF: "Longitude Coordinate (Offset to nearest intersection)". Exactly `0.0` on the 136,730 unlocated rows. |
+| 16 | `LAT_WGS84` | float64 | 0.0 – 43.8532 | 0 | PDF: same offset caveat. Exactly `0.0` on the same rows. |
+| 17 | `AUTOMOBILE` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a person in an automobile". `N/R` = not reported. |
+| 18 | `MOTORCYCLE` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a person in a motorcycle". |
+| 19 | `PASSENGER` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a passenger in a motor vehicle". |
+| 20 | `BICYCLE` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a cyclist". Label input. 13,658 `YES`. |
+| 21 | `PEDESTRIAN` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a pedestrian". Label input. 20,931 `YES`. |
+| 22 | `x` | float64 | −8,865,400 – 0.0 | 0 | Web Mercator easting (EPSG:3857), same location as `LONG_WGS84` at finer precision. `0` on the unlocated rows. Not a feature. |
+| 23 | `y` | float64 | 0.0 – 5,442,747 | 0 | Web Mercator northing, pairs with `x`. `0` on the unlocated rows. Not a feature. |
+
+The four nulls in rows 10–12 and 17–21 are the same four rows: every one of those columns is
+blank together, so those rows carry neither a label nor a collision type.
+
+### 3.2 Label — vulnerable road user
+
+The rule, exactly as accepted in ADR 0001:
+
+1. Drop rows where any of `AUTOMOBILE`, `MOTORCYCLE`, `PASSENGER`, `BICYCLE`, `PEDESTRIAN` is null
+   (4 rows) or `N/R` (6,642 rows). `N/R` is not missing at random — its injury rate is 5.0%
+   against 13.7% overall — so it cannot be folded into the negative class.
+2. Drop rows whose neighbourhood is `NSA` (136,730 rows, 16.3%): no location, zeroed coordinates,
+   and a bucket the API can never receive.
+3. The exclusions overlap; 141,271 rows drop in total, leaving **699,821**.
+
+On the kept rows, positive means `BICYCLE = 'YES'` **or** `PEDESTRIAN = 'YES'`; negative means
+both are `'NO'`. There is no third value left after step 1.
+
+- **VRU:** 31,962 positive / 699,821 = **4.57%**.
+- **Secondary label `BICYCLE` alone:** 12,787 / 699,821 = **1.83%**. Modelled alongside VRU, not
+  part of the API's primary contract.
+- Every kept row has at least one participant `YES` (zero all-`NO` rows in the file), so the
+  negative class is motor-vehicle-occupant collisions, not "collisions with nobody in them".
+- Both classes are populated in every year 2014–2026; no year is single-class.
+
+Imbalance handling is G2's decision (`../build/modeling.md`); the label rule itself is fixed here.
+
+### 3.3 Identifiers and duplicates
+
+`OBJECTID` is unique across 841,092 rows. `EVENT_UNIQUE_ID` is also unique. No row is a duplicate
+of another on the 22 columns other than `OBJECTID`, so there is no natural-key collision to
+resolve. `OBJECTID` is snapshot-local and must not travel into features or outputs.
+
+### 3.4 Date fields
+
+- One occurrence date only: `OCC_DATE`, 2014-01-01 to 2026-09-30. There is no report date in this
+  file, so "report lag" cannot be derived and no post-occurrence date can leak in.
+- **dtype trap:** `OCC_DATE` arrives as a string in `M/D/YYYY h:mm:ss AM/PM` order. Parsing needs
+  an explicit format (`%m/%d/%Y %I:%M:%S %p`); a bare `pd.to_datetime` on a mixed-format column
+  will guess.
+- **Timezone trap:** the PDF says CSV times are UTC, and they are: the clock component is always
+  local midnight expressed as UTC (`04:00` under daylight time, `05:00` otherwise). Reading the
+  hour off `OCC_DATE` therefore returns 4 or 5 for every row. Time of day comes from `OCC_HOUR`.
+- `OCC_YEAR`, `OCC_MONTH`, `OCC_DOW` and `OCC_HOUR` are complete and mutually consistent with
+  `OCC_DATE`'s calendar date, so features are taken from them rather than re-derived from the
+  string.
+
+### 3.5 Categorical buckets
+
+| Column | Cardinality | Unknown bucket | Action |
+| --- | --- | --- | --- |
+| `OCC_MONTH` | 12 | none | one-hot (or ordinal), complete |
+| `OCC_DOW` | 7 | none | one-hot, complete |
+| `OCC_HOUR` | 24 | none | treat as categorical; the effect is not linear |
+| `DIVISION` | 17 | `NSA` (118,175 rows) | unused feature; `NSA` rows already dropped by the neighbourhood rule |
+| `HOOD_158` | 159 | `NSA` (136,730 rows) | numeric id, unused as a feature |
+| `NEIGHBOURHOOD_158` | 159 | `NSA` (136,730 rows) | the location feature; `NSA` rows dropped, leaving 158 values |
+
+After cleaning there are 158 neighbourhoods, 156 of them with ≥1,000 collisions. All 158 must be
+accepted by the API, since the training set enumerates them.
+
+### 3.6 Numeric outliers
+
+- `FATALITIES` is 0 on 99.92% of rows and 4 at most; the non-zero values are genuine and far too
+  rare to be a label (695 rows, 0.08%). No cost or damage-value field exists, so no currency
+  outlier problem.
+- Coordinates are exactly `0.0` on unlocated rows — a sentinel, not a location off the coast of
+  Ghana. Filtering on `NEIGHBOURHOOD_158 = 'NSA'` removes them; filtering on coordinates would be
+  the wrong test.
+- `x`/`y` duplicate `LONG_WGS84`/`LAT_WGS84` in a different projection. Keeping both invites
+  double-counting; we keep neither as a feature.
+
+### 3.7 Leakage candidates
+
+These are recorded only after the collision is known and are excluded from the feature set under
+A3:
+
+- `INJURY_COLLISIONS`, `FTR_COLLISIONS`, `PD_COLLISIONS`, `FATALITIES` — outcomes of the same
+  event. They were the label candidates ADR 0001 rejected.
+- `BICYCLE`, `PEDESTRIAN` — the label itself.
+- `AUTOMOBILE`, `MOTORCYCLE`, `PASSENGER` — participant flags, measured at the same moment as the
+  label; `PASSENGER = 'YES'` alone nearly determines a negative.
+
+The feature set is `OCC_HOUR`, `OCC_DOW`, `OCC_MONTH`, `NEIGHBOURHOOD_158` and nothing else. All
+four are known before a collision and all four can be supplied by a client, so A3 holds without
+an exclusion list at prediction time.
+
+### 3.8 Split
+
+Temporal, not random: train on `OCC_YEAR` 2014–2024 (600,350 rows), test on 2025–2026 (99,471
+rows). The test years are never seen during training or tuning. The split is fixed here and
+locked when stage 4 writes it (`../build/pipeline.md`).

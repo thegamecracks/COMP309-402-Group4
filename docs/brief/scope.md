@@ -9,9 +9,10 @@ A prediction service over one Toronto Police Service open dataset. A client post
 features a user can actually supply; the service returns the dataset's categorical outcome
 plus a probability. Delivered as a Flask API with a client that exercises it.
 
-The categorical outcome — the **label** — is pinned by `../adr/0001-dataset-selection.md` once
-the dataset is chosen, and its derivation recorded in `../data/dataset.md`. Until then, code
-reads the schema off the loaded dataframe and assumes nothing about column names.
+The categorical outcome — the **label** — is fixed by `../adr/0001-dataset-selection.md`: a
+collision is positive when it involved a vulnerable road user (`BICYCLE` or `PEDESTRIAN`). Its
+derivation, exclusions, and balance are recorded in `../data/dataset.md` §3, and the feature set
+is time (`OCC_HOUR`, `OCC_DOW`, `OCC_MONTH`) plus neighbourhood (`NEIGHBOURHOOD_158`).
 
 ## Audiences
 

@@ -1,9 +1,10 @@
 # Dataset selection
 
-**Status: proposed** — decided at the group meeting, then this ADR is accepted and its label rule
-is written into `../data/dataset.md`. Revised 2026-11-25 against the two downloaded files; the
-first draft settled criteria 1–4 from the Open Data pages rather than from data, and two of its
-claims did not survive contact with the files.
+**Status: accepted 2026-11-25.** Accepted by the group on 2026-11-25; the label rule is written
+into `../data/dataset.md` §3, and every figure below is re-derived from the committed snapshot by
+`../../scripts/verify_adr_0001.py` rather than typed by hand. Revised against the two downloaded
+files; the first draft settled criteria 1–4 from the Open Data pages rather than from data, and
+two of its claims did not survive contact with the files.
 
 The assignment's PDF names bicycle thefts, while the professor allows any dataset from the Crime
 Reporting Dashboards on <https://www.tps.ca/data-maps/data-analytics/>. Those dashboards are
@@ -15,8 +16,11 @@ a **vulnerable road user**.
 
 ## Decision
 
-- **Dataset.** Traffic Collisions, `data/raw/Traffic_Collisions_Open_Data_8128730402587031536.csv`
-  — 841,092 rows × 23 columns, occurrence dates 2014-01-01 to 2026-09-30, no duplicate rows.
+- **Dataset.** Traffic Collisions (ASR-T-TBL-001), Open Data page
+  <https://data.tps.ca/datasets/bc4c72a793014a55a674984ef175a6f3/about>, snapshot
+  `data/raw/Traffic_Collisions_Open_Data_8128730402587031536.csv.gz` — 841,092 rows × 23 columns,
+  occurrence dates 2014-01-01 to 2026-09-30, no duplicate rows. The TPS metadata file and
+  `SOURCE.md` sit beside it; see `../data/dataset.md` §1.
 - **Label — vulnerable road user (VRU).** A collision is positive when `BICYCLE = 'YES'` or
   `PEDESTRIAN = 'YES'`. This is one binary class, so it fits the response envelope in
   `../build/api.md` without change.
@@ -110,8 +114,9 @@ outcome. Whether that generalizes to the other offence files is unchecked.
   trees are still trained and reported, per the assignment.
 - **The label does not depend on ambiguous column names.** VRU reads `BICYCLE` and `PEDESTRIAN`,
   which are self-describing. The `FTR_COLLISIONS` and `PD_COLLISIONS` interpretations we rejected
-  were guesses made without the metadata file, so this choice is robust to that gap — but the
-  metadata file is still required by `../data/dataset.md` and is still missing from `data/raw/`.
+  were guesses made without the metadata file. The file has since landed
+  (`data/raw/PSDP_Open_Data_Documentation_2026-11-10.pdf`, pp. 17–19) and confirms both
+  interpretations, so the choice now rests on measurement rather than on a gap.
 - **`HOOD_158` is the only neighbourhood coding here**, so the 2018 boundary revision (which
   disagrees with `HOOD_140` on 20.2% of Auto Theft's rows) is not a choice we have to make.
 - Accepting this ADR fixes the dataset for the rest of the week (C3 leaves no room to restart), so

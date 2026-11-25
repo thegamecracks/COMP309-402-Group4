@@ -4,15 +4,16 @@ COMP309 (Data Warehousing and Analytics), section 402, group 4. Five students, o
 train a classifier over a Toronto Police Service open dataset and serve it from a Flask
 API. Presentation is 2026-12-03 and includes live code execution.
 
-The dataset is **not yet chosen** — see `docs/adr/0001-dataset-selection.md`. Assume no
-particular schema, column, or label until that ADR is accepted; write code that takes the
-schema from the loaded dataframe rather than hard-coding field names.
+The dataset is **Traffic Collisions (ASR-T-TBL-001)** with a vulnerable-road-user label, accepted
+2026-11-25 — see `docs/adr/0001-dataset-selection.md`. The schema, label rule, and feature set
+are fixed in `docs/data/dataset.md`; read them there rather than re-deriving them from the file.
 
 ## Commands
 
 `uv run <command>` for everything; `uv add <pkg>` to change dependencies. `pyproject.toml`
 and `uv.lock` are the source of truth for the environment — read them rather than a list
-kept here. `main.py` is the current entry point.
+kept here. `main.py` is the current entry point. `uv run python scripts/verify_adr_0001.py`
+re-derives every figure in ADR 0001 from `data/raw/` and fails if the prose has gone stale.
 
 ## Docs
 

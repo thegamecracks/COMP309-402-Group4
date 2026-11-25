@@ -44,7 +44,9 @@ The PDF names one dataset: TPS bicycle theft occurrences, 2014–2018, classific
 a spreadsheet/CSV together with the metadata file.
 
 The professor has since instructed the class to pick any dataset from the Crime Reporting
-Dashboards on <https://www.tps.ca/data-maps/data-analytics/>. ADR 0001 reconciles the two:
+Dashboards on <https://www.tps.ca/data-maps/data-analytics/>. Those dashboards are visualization
+only; the downloadable CSV and metadata for every candidate live on the TPS Open Data site,
+<https://data.tps.ca/pages/open-data>. ADR 0001 reconciles the two:
 the dataset is open, the deliverable shape (classifier + API) is not. Whatever is chosen must
 still support a categorical label, which is what the "returned or not" example was for.
 

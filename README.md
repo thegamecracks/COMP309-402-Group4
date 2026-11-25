@@ -1,8 +1,8 @@
 # COMP309-402-Group4
 
 Group 4's project for COMP309 (Data Warehousing and Analytics), section 402: a classifier over a
-[Toronto Police Service](https://www.tps.ca/data-maps/data-analytics/) open dataset, served from a
-Flask API. Presented 2026-12-03.
+[Toronto Police Service open dataset](https://data.tps.ca/pages/open-data), served from a Flask
+API. Presented 2026-12-03.
 
 **Status: in progress.** The dataset is not yet chosen — see
 [`docs/adr/0001-dataset-selection.md`](docs/adr/0001-dataset-selection.md).

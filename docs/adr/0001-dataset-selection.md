@@ -4,10 +4,12 @@
 dataset's label rule is written into `../data/dataset.md`.
 
 The assignment's PDF names bicycle thefts as the dataset, while the professor allows any dataset
-from the Crime Reporting Dashboards on <https://www.tps.ca/data-maps/data-analytics/>. We take the
-professor's latitude but keep the deliverable shape the PDF implies: a categorical label that a
-police analyst and a member of the public can each act on. Candidates are judged on the criteria
-below, and the group is most likely to pick something other than bicycle thefts.
+from the Crime Reporting Dashboards on <https://www.tps.ca/data-maps/data-analytics/>. Those
+dashboards are visualization only and carry no CSV; the files behind them are published on the TPS
+Open Data site, <https://data.tps.ca/pages/open-data>. We take the professor's latitude but keep
+the deliverable shape the PDF implies: a categorical label that a police analyst and a member of
+the public can each act on. Candidates are judged on the criteria below, and the group is most
+likely to pick something other than bicycle thefts.
 
 ## Criteria
 
@@ -26,7 +28,8 @@ below, and the group is most likely to pick something other than bicycle thefts.
 
 Crime Reporting Dashboards: Community Safety Indicators, Shootings, Homicide, Fatal Collisions,
 Bicycle Thefts, Hate Crimes. Open Data Dashboards: Assault, Auto Theft, Break & Enter, Robbery,
-Theft Over, Theft From Motor Vehicle, Bicycle Thefts.
+Theft Over, Theft From Motor Vehicle, Bicycle Thefts. Whichever candidate wins, its CSV and
+metadata come from the matching dataset page on <https://data.tps.ca/pages/open-data>.
 
 | Candidate | Note |
 | --- | --- |

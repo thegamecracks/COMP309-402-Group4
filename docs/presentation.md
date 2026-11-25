@@ -31,8 +31,9 @@ exist.
 ## Demo script
 
 Follow `build/api.md`'s demo path. Run it from a clean checkout with the network off during G5 so
-the live version has no surprises. If the app fails live, fall back to the Postman collection
-screenshot already in the deck and continue — the deck is the artifact that must be complete.
+the live version has no surprises. If the app fails live, fall back to the client screenshot
+(the Jinja form, or whatever front-end we ship) already in the deck and continue — the deck is the
+artifact that must be complete.
 
 ## Q&A preparation
 

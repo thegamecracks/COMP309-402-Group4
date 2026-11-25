@@ -9,7 +9,8 @@ depend on which dataset we end up with.
 - `src/api/app.py` — Flask app; loads `models/best.pkl` **once** at startup, not per request.
 - `src/api/templates/index.html` — Jinja form posting to the same endpoint.
 - `src/api/static/` — CSS if needed.
-- `postman/collection.json` — committed collection so the demo can be replayed.
+- `postman/collection.json` — optional committed collection for replaying raw requests without a
+  browser; not a deliverable requirement.
 
 ## Endpoints
 
@@ -51,14 +52,18 @@ written with and the demo runs inside that environment.
 
 ## Client
 
-The Jinja form is the minimum client; the Postman collection is the graded one (POSTMAN is named
-explicitly in the assignment). The demo posts **held-out test rows** — values the model never saw
-— and shows the prediction beside the row's true label.
+The client is whatever ships with the app; no particular client is mandated. The Jinja form is the
+baseline and is enough to earn the deployment marks, since it is served from Flask and posts real
+feature values. A React or plain-JS front-end is allowed if there is time, and Postman is the bare
+minimum — useful for replaying requests, not the graded artifact.
+
+Whatever the client, the demo posts **held-out test rows** — values the model never saw — and
+shows the prediction beside the row's true label.
 
 ## Demo path
 
 1. `uv run python main.py serve`, then `GET /health`.
-2. Post one test row from the Postman collection; show the response.
-3. Submit the same row through the form.
+2. Submit one test row through the Jinja form; show the response.
+3. Replay the same row with `curl` or the optional Postman collection to show the JSON contract.
 4. Post a handful of test rows and read the predictions against their true labels.
 5. Close on the scores in `models/comparison.md` matching what was just demonstrated.

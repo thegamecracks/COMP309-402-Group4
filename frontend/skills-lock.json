@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "skills": {
+    "rsbuild-best-practices": {
+      "source": "rstackjs/agent-skills",
+      "commit": "6a9b9aa804da33dd4a9f746eef7080dae6ff9bfe",
+      "sourceType": "github",
+      "skillPath": "skills/rsbuild-best-practices/SKILL.md",
+      "computedHash": "dce08fd21a5a49c8e2ba9e3d9b621aac83ce48d317cd20a00ed133b8742e7a90",
+      "installMode": "copy"
+    },
+    "rstest-best-practices": {
+      "source": "rstackjs/agent-skills",
+      "commit": "6a9b9aa804da33dd4a9f746eef7080dae6ff9bfe",
+      "sourceType": "github",
+      "skillPath": "skills/rstest-best-practices/SKILL.md",
+      "computedHash": "f36e4270323b9dd7153d59040354fd2feb13c3fb59eac5a3e572fe04fdff8ffd",
+      "installMode": "copy"
+    }
+  }
+}

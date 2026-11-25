@@ -1,0 +1,44 @@
+# Use prek as a drop-in replacement for pre-commit: https://prek.j178.dev
+default_language_version:
+  python: python3.14
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+      # - id: check-ast
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-illegal-windows-names
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: fix-byte-order-marker
+      - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        # ruff only lints Python files, so docs edits do not apply here.
+        files: \.py$|^(?:pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        # ruff format also reformats the Python fences inside markdown files,
+        # including the ones at the package root.
+        files: \.py$|\.md$|^(?:pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+
+      - id: ty
+        name: ty check
+        entry: uv run ty check
+        language: system
+        # ty only checks Python files, so docs edits do not apply here.
+        files: \.py$|^(?:pyproject\.toml|uv\.lock)$
+        pass_filenames: false

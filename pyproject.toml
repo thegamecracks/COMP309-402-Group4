@@ -69,3 +69,7 @@ ignore = [
 
 [tool.ruff.lint.isort]
 combine-as-imports = true
+
+[tool.ruff.lint.per-file-ignores]
+# scripts/ holds standalone entry points, not an importable package.
+"scripts/*" = ["INP001"]

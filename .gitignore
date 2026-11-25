@@ -223,3 +223,8 @@ __marimo__/
 # excludes any directory named build/.
 !docs/build/
 !docs/build/**
+
+# Pipeline artifacts (see docs/build/pipeline.md).
+# data/raw/ stays committed; models/*.pkl is committed too, so the demo runs offline (C4).
+data/processed/
+figures/

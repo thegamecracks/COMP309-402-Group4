@@ -4,7 +4,7 @@ The stage contract for turning `data/raw/` into a served prediction. Stages foll
 order, so a missing stage is a missing graded component rather than a style preference.
 
 ```
-data/raw/<snapshot>.csv          read-only, committed (see dataset.md)
+data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see dataset.md)
   → 1 explore     figures/ + docs/data/exploration.md
   → 2 clean       data/processed/clean.*
   → 3 features    data/processed/features.* + the feature spec

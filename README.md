@@ -5,7 +5,7 @@ datasets.
 
 ## Installation
 
-Python 3.11 or greater is required.
+Python 3.14 or greater is required.
 
 For a conventional [Python](https://www.python.org/downloads/) installation:
 

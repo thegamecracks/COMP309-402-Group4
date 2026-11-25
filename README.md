@@ -13,13 +13,31 @@ API. Presented 2026-12-03.
 [`docs/brief/assignment.md`](docs/brief/assignment.md) for what the course grades and
 [`docs/schedule.md`](docs/schedule.md) for the week's gates. Task ownership lives in GitHub issues.
 
-## Task map
+## Installation
 
-Every box is a GitHub issue, numbered as filed and linked to its issue. An edge points from a
-blocker to the work it blocks, so a box is startable when everything above it is closed. Diamonds
-are decisions; the dashed box is optional work and the first thing cut when a gate slips. The
-clusters are the gates in [`docs/schedule.md`](docs/schedule.md) — that file owns the exit criteria,
-and each issue body owns the detail.
+Python 3.11 or greater is required.
+
+For a conventional [Python](https://www.python.org/downloads/) installation:
+
+```sh
+        $ python -m venv .venv
+        $ source .venv/bin/activate  # Windows: .venv\Scripts\activate
+(.venv) $ pip install .
+(.venv) $ python main.py
+...
+```
+
+If you use [uv](https://docs.astral.sh/uv/), simply use `uv run` and it will
+automatically create a virtual environment for you:
+
+```sh
+uv run main.py
+```
+
+For Anaconda, I'm not sure about the installation instructions.
+You may already have the necessary packages to run the scripts.
+
+## Task map
 
 ```mermaid
 flowchart TD
@@ -143,27 +161,3 @@ flowchart TD
   click i27 "https://github.com/thegamecracks/COMP309-402-Group4/issues/27"
   click i28 "https://github.com/thegamecracks/COMP309-402-Group4/issues/28"
 ```
-
-## Installation
-
-Python 3.11 or greater is required.
-
-For a conventional [Python](https://www.python.org/downloads/) installation:
-
-```sh
-        $ python -m venv .venv
-        $ source .venv/bin/activate  # Windows: .venv\Scripts\activate
-(.venv) $ pip install .
-(.venv) $ python main.py
-...
-```
-
-If you use [uv](https://docs.astral.sh/uv/), simply use `uv run` and it will
-automatically create a virtual environment for you:
-
-```sh
-uv run main.py
-```
-
-For Anaconda, I'm not sure about the installation instructions.
-You may already have the necessary packages to run the scripts.

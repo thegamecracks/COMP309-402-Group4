@@ -7,15 +7,30 @@ datasets.
 
 [uv](https://docs.astral.sh/uv/) is required. That's it! uv will setup your
 Python installation and virtual environment as soon as you run one of the
-submodules below:
+entry points below:
 
 ```sh
 uv run comp309-api
 uv run comp309-predictor
 ```
 
-Except for the JS frontend, you'll need [Bun](https://bun.sh/) too.
-See the [readme](packages/frontend/README.md) there.
+The JS frontend is a separate toolchain: it needs [Bun](https://bun.sh/)
+instead. See the [readme](packages/frontend/README.md) there.
+
+## Layout
+
+Two Python packages in one uv workspace, plus a frontend outside it:
+
+| Path | What it is | Run with |
+| --- | --- | --- |
+| `packages/predictor/` | the model: data loading, pipeline stages, training, artifacts | `uv run comp309-predictor` |
+| `packages/api/` | the Flask API that serves the pickled model | `uv run comp309-api` |
+| `packages/frontend/` | the Solid client, managed by Bun rather than uv | `bun run dev` |
+| `data/`, `models/`, `figures/` | artifacts, addressed relative to the repository root | — |
+
+The directory, the distribution and the import name differ per package, and
+dependencies belong to one package rather than the root. Both rules, and every
+other path, are in [`docs/build/layout.md`](docs/build/layout.md).
 
 ## Task map
 

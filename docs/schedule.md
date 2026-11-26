@@ -12,8 +12,8 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
 ## G0 — repo ready (Nov 24)
 
 - Docs in place; issues created and labelled.
-- `flask` and `matplotlib` added to `pyproject.toml`; `.python-version` and `requires-python`
-  reconciled (currently 3.14 vs >=3.11).
+- `flask` and `matplotlib` declared by the package that uses each; `.python-version` and
+  `requires-python` reconciled at 3.14.
 - Candidate datasets reviewed against ADR 0001's criteria before the group meeting.
 
 ## G1 — dataset locked (Nov 26)
@@ -41,8 +41,8 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
 
 ## G4 — deployment working (Dec 1)
 
-- API scores held-out test rows through `POST /predict`; the client we ship (Jinja form at
-  minimum) is committed.
+- API scores held-out test rows through `POST /predict`; the client in `packages/frontend/` is
+  committed and builds from a clean checkout.
 - `docs/build/api.md` matches what the app actually does.
 
 ## G5 — rehearsal (Dec 2)
@@ -59,5 +59,5 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
 ## If a gate slips
 
 Cut in this order: extra models beyond the two required → Power BI visuals → front-end polish
-beyond the Jinja form. Deployment (25%) and the required two algorithms (15%) are never the
+beyond the shipped client. Deployment (25%) and the required two algorithms (15%) are never the
 things that slip.

@@ -1,5 +1,9 @@
 # Frontend
 
+The client for the API, and the one part of the repository outside the uv workspace: Bun owns it,
+and `uv sync` ignores this folder. `bun run build` writes the bundle that the Flask app serves at
+`GET /` (see `docs/build/api.md`).
+
 ## Setup
 
 Install [Bun](https://bun.sh/), then you can run the commands below:

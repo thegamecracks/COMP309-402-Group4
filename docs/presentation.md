@@ -9,7 +9,7 @@ report sections under their exact headings, then the live demo.
 | Slides | Section (required heading) | Evidence it must show |
 | --- | --- | --- |
 | 1–3 | Executive summary | Problem, solution in one line, the headline finding with its number |
-| 4–5 | Overview of the solution | Architecture: data → stages → pickle → Flask → client; technologies used |
+| 4–5 | Overview of the solution | Architecture: `data/` → predictor stages → pickle → Flask → Solid client, and the technologies (uv workspaces, scikit-learn, Flask, Bun/Solid) |
 | 6–10 | Data exploration and findings | Field table, missingness chart, correlation heatmap, two or three distribution plots; tools named |
 | 11–12 | Feature selection | The feature sets tried and their scores, ending on the set we kept |
 | 13–14 | Data modelling | Cleaning decisions with the count each one changed, encoding and imbalance strategy, assumptions and constraints cited as A#/C# |
@@ -32,8 +32,7 @@ exist.
 
 Follow `build/api.md`'s demo path. Run it from a clean checkout with the network off during G5 so
 the live version has no surprises. If the app fails live, fall back to the client screenshot
-(the Jinja form, or whatever front-end we ship) already in the deck and continue — the deck is the
-artifact that must be complete.
+already in the deck and continue — the deck is the artifact that must be complete.
 
 ## Q&A preparation
 

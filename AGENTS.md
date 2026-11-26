@@ -8,12 +8,27 @@ The dataset is **Traffic Collisions (ASR-T-TBL-001)** with a vulnerable-road-use
 2026-11-25 — see `docs/adr/0001-dataset-selection.md`. The schema, label rule, and feature set
 are fixed in `docs/data/dataset.md`; read them there rather than re-deriving them from the file.
 
+## Layout
+
+`packages/predictor` (`comp309-predictor`, import `comp309.predictor`) holds every pipeline
+stage; `packages/api` (`comp309-api`, import `comp309.api`) holds the Flask app; both are members
+of one uv workspace. `packages/frontend` is a Bun project the workspace excludes. Directory,
+distribution and import names differ — `docs/build/layout.md` has the map, the commands, and
+where artifacts land.
+
 ## Commands
 
-`uv run <command>` for everything; `uv add <pkg>` to change dependencies. `pyproject.toml`
-and `uv.lock` are the source of truth for the environment — read them rather than a list
-kept here. `main.py` is the current entry point. `uv run python scripts/verify_adr_0001.py`
-re-derives every figure in ADR 0001 from `data/raw/` and fails if the prose has gone stale.
+Run from the repository root; artifact paths are relative to it.
+
+- `uv run comp309-predictor` — the pipeline CLI.
+- `uv run comp309-api` — the Flask server.
+- `uv add --package <member> <pkg>` — change one member's dependencies.
+- `cd packages/frontend && bun install && bun run dev` — the client.
+- `uv run python scripts/verify_adr_0001.py` — re-derives every figure in ADR 0001 from
+  `data/raw/` and fails if the prose has gone stale.
+
+The `pyproject.toml` files and `uv.lock` are the source of truth for the environment — read them
+rather than a list kept here.
 
 ## Docs
 
@@ -23,6 +38,7 @@ re-derives every figure in ADR 0001 from `data/raw/` and fails if the prose has 
 | framing the problem or citing an assumption | `docs/brief/scope.md` |
 | picking the next milestone | `docs/schedule.md` |
 | loading, cleaning, or deriving features | `docs/data/dataset.md` |
+| finding a package, a command, or where an artifact goes | `docs/build/layout.md` |
 | adding or reordering a pipeline stage | `docs/build/pipeline.md` |
 | building the API, client, or demo | `docs/build/api.md` |
 | drafting slides or the demo script | `docs/presentation.md` |

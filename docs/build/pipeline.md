@@ -11,7 +11,7 @@ data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see datas
   → 4 split       data/processed/train.* , data/processed/test.*
   → 5 train       models/<name>.pkl + models/metrics.json
   → 6 evaluate    figures/confusion-*.png , figures/roc-*.png , models/comparison.md
-  → 7 serve       src/api/app.py loads models/best.pkl (api.md)
+  → 7 serve       comp309.api loads models/best.pkl (api.md)
 ```
 
 Each stage creates the directories it writes to, and each is runnable on its own from the
@@ -19,13 +19,18 @@ committed snapshot.
 
 ## Layout
 
-- `src/steps/NN_verb.py` — one module per stage, named by number and verb (`02_clean.py`).
-  Numbering makes the order visible and keeps diffs local to one stage.
-- `main.py` — orchestrator; runs a single stage by name or the whole chain in order.
+- `packages/predictor/src/comp309/predictor/stages/` — one module per stage, one stage per
+  module. The order lives in the registry in `stages/__init__.py`; read it rather than a list
+  kept here, and add a stage by adding a module and its registry entry.
+- `packages/predictor/src/comp309/predictor/cli.py` — the `comp309-predictor` entry point; runs
+  one stage by name or the chain in registry order.
+- `scripts/` — standalone entry points outside every package (`scripts/verify_adr_0001.py`).
+- `data/raw/`, `data/processed/`, `models/`, `figures/` — artifacts at the repository root,
+  addressed relative to the working directory, so every stage runs from the root. `data/raw/` and
+  `models/` are committed so the demo runs offline (C4); `data/processed/` and `figures/` are
+  ignored, and the deck's figures come from a fresh run (C5).
 - `notebooks/` — exploration scratch space. Notebooks may be messy and may be deleted; anything
   whose number reaches the deck or an artifact gets promoted into a stage module (C5).
-- `data/raw/`, `data/processed/`, `models/`, `figures/` — artifacts, gitignored except
-  `data/raw/` and the small files the deck cites.
 
 ## Conventions
 

@@ -1,36 +1,42 @@
-# Rsbuild project
+# Frontend
 
 ## Setup
 
-Install the dependencies:
-
 ```bash
 bun install
-```
-
-## Get started
-
-Start the dev server, and the app will be available at [http://localhost:3000](http://localhost:3000).
-
-```bash
+# Build or run:
 bun run dev
-```
-
-Build the app for production:
-
-```bash
 bun run build
-```
-
-Preview the production build locally:
-
-```bash
 bun run preview
+# Tests:
+bun run check
+bun run format
+bun run lint
+bun run test
 ```
 
-## Learn more
+## Resources
 
-To learn more about Rsbuild, check out the following resources:
+Project management tools:
 
-- [Rsbuild documentation](https://rsbuild.rs) - explore Rsbuild features and APIs.
-- [Rsbuild GitHub repository](https://github.com/web-infra-dev/rsbuild) - your feedback and contributions are welcome!
+| Name                   | Description |
+| ---------------------- | ----------- |
+| [Bun](https://bun.sh/) | JS runtime  |
+
+Runtime dependencies:
+
+| Name                                           | Description      |
+| ---------------------------------------------- | ---------------- |
+| [Solid 2.0](https://www.solidjs.com/)          | UI library       |
+| [Leaflet](https://leafletjs.com/examples.html) | Interactive maps |
+
+Development tools:
+
+| Name                                          | Description          |
+| --------------------------------------------- | -------------------- |
+| [Biome](https://biomejs.dev/)                 | Formatter and linter |
+| [Rsbuild](https://rsbuild.rs)                 | Build tool           |
+| [Rslint](https://rslint.rs/)                  | Linter               |
+| [Rstest](https://rstest.rs/)                  | Test framework       |
+| [TailwindCSS](https://tailwindcss.com/)       | CSS utility classes  |
+| [TypeScript](https://www.typescriptlang.org/) | Strict typing        |

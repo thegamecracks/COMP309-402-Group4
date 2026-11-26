@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "rsbuild build",
-    "check": "biome check --write",
+    "check": "biome check --write --no-errors-on-unmatched",
     "dev": "rsbuild",
-    "format": "biome format --write",
+    "format": "biome format --write --no-errors-on-unmatched",
     "lint": "rslint",
     "preview": "rsbuild preview",
     "test": "rstest",

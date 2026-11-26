@@ -14,8 +14,8 @@ uv run comp309-api
 uv run comp309-predictor
 ```
 
-The JS frontend is a separate toolchain: it needs [Bun](https://bun.sh/)
-instead. See the [readme](packages/frontend/README.md) there.
+Except for the JS frontend, you'll need [Bun](https://bun.sh/) too.
+See the [readme](packages/frontend/README.md) there.
 
 ## Layout
 

@@ -47,7 +47,7 @@ flowchart TD
   subgraph G2["G2 · exploration done (Nov 28)"]
     i08["#8 · Explore dataset for correlations"]
     i09["#9 · Write script to clean dataset"]
-    i10{"#10 · Figure out model features, encoding, and imbalance"}
+    i10{"#10 · Decide encoding, imbalance, and the client's snap radius"}
     i11["#11 · Deck sections 3–4: Data exploration and findings; Feature selection"]
   end
 
@@ -65,7 +65,7 @@ flowchart TD
     i19["#19 · Create Flask API to run model predictions"]
     i20{"#20 · Choose frontend client to demonstrate API"}
     i21["#21 · Build frontend client and try predictions from test set"]
-    i22["#22 · Validate against the feature spec and score held-out rows"]
+    i22["#22 · Validate against the bundle and score held-out rows"]
     i23["#23 · Update api.md with final architecture"]
   end
 

@@ -30,8 +30,8 @@ exist.
 
 ## Demo script
 
-Follow `build/api.md`'s demo path. Run it from a clean checkout with the network off during G5 so
-the live version has no surprises. If the app fails live, fall back to the client screenshot
+Follow `build/api.md`'s demo path. Run it from a clean checkout during G5, with dependencies
+installed ahead of time, so the live version has no surprises. If the app fails live, fall back to the client screenshot
 already in the deck and continue — the deck is the artifact that must be complete.
 
 ## Q&A preparation

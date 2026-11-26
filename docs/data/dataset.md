@@ -25,7 +25,7 @@ result:
 4. Never edit a file in `data/raw/`; cleaning writes to `data/processed/`.
 
 The committed snapshot is deliberate: it makes the pipeline reproducible on every machine and
-keeps the demo working offline. Our snapshot stores the CSV gzipped (`gzip -9 -n`, byte-identical
+keeps the demo working from the committed snapshot. Our snapshot stores the CSV gzipped (`gzip -9 -n`, byte-identical
 content) because the plain file exceeds GitHub's 100 MiB limit; the hash of both forms and the
 reasoning are in `data/raw/SOURCE.md`. Loaders glob `*.csv*`, so the compression is invisible to
 them.

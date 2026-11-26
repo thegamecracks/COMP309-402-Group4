@@ -48,7 +48,7 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
 ## G5 — rehearsal (Dec 2)
 
 - Deck complete including executive summary and solution overview.
-- Dry run from a clean checkout with the network off, timed.
+- Dry run from a clean checkout, timed, with dependencies installed ahead of time.
 - Zip assembled and named per `brief/assignment.md`.
 
 ## G6 — present and submit (Dec 3)

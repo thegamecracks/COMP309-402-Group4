@@ -61,7 +61,7 @@ for the map (#20). It is a separate toolchain from the uv workspace: `bun instal
 `bun run build` to produce the bundle the API serves at `GET /`.
 
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
-because C4 asks for one clean checkout with the network off. For development the two halves run
+because it is one process and one URL to show. For development the two halves run
 separately (`uv run comp309-api` and `bun run dev`) with the client configured to call the API's
 origin; that loop is not part of the graded demo.
 

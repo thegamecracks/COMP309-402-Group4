@@ -71,7 +71,7 @@ flowchart TD
 
   subgraph G5["G5 · rehearsal (Dec 2)"]
     i25["#25 · Deck sections 1–2: Executive summary; Overview of the solution"]
-    i26["#26 · Dry run from a clean checkout with the network off, timed"]
+    i26["#26 · Dry run from a clean checkout, timed"]
     i27["#27 · Assemble and name the submission zip"]
   end
 

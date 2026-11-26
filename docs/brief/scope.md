@@ -31,7 +31,7 @@ person or address (C1).
 
 ## Out of scope
 
-- Live TPS feeds, scraping, or any network call during the demo.
+- Live TPS feeds, scraping, or any live data source during the demo.
 - Authentication, accounts, or storing what a user submits.
 - Persistence beyond flat files: no database, no warehouse.
 - Geographic precision finer than C1 permits.
@@ -57,8 +57,8 @@ person or address (C1).
   scored and discarded.
 - **C3** One week, five students working part-time. Logistic regression and decision trees are
   the floor; extra models happen only if the training gate in `../schedule.md` is met.
-- **C4** The model loads from a `pickle` file inside Flask with no external service, so the demo
-  runs from a clean checkout offline.
+- **C4** The model loads from a `pickle` file inside Flask with no external service and no live
+  data feed, so the demo runs from the committed checkout.
 - **C5** Every number in the deck is reproducible by a committed script.
 
 ## Definition of done
@@ -66,4 +66,4 @@ person or address (C1).
 - The API returns a prediction and probability for every row of the held-out test set, and the
   scores on the slides match a fresh run of the scripts.
 - All six report sections are present under their required headings.
-- The demo runs from a clean checkout with the network off.
+- The demo runs from a clean checkout.

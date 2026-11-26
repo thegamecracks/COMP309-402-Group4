@@ -2,7 +2,11 @@
 
 **Status: accepted 2026-11-25.** Accepted by the group on 2026-11-25; the label rule is written
 into `../data/dataset.md` §3, and every figure below is re-derived from the committed snapshot by
-`../../scripts/verify_adr_0001.py` rather than typed by hand. Revised against the two downloaded
+`../../scripts/verify_adr_0001.py` rather than typed by hand. **Superseded in part by
+[ADR 0003](0003-coordinate-features.md)** (2026-11-26): its feature set replaces `NEIGHBOURHOOD_158`
+with the offset coordinates, so its model and ablation figures describe a feature set that no
+longer ships. The dataset, the label rule, and the exclusions below still stand and are still
+verified. Revised against the two downloaded
 files; the first draft settled criteria 1–4 from the Open Data pages rather than from data, and
 two of its claims did not survive contact with the files.
 

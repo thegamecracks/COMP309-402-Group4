@@ -21,6 +21,7 @@ from the package that trained the model rather than being restated on the servin
 | --- | --- | --- |
 | `GET` | `/` | The built client, which posts to `/predict` |
 | `GET` | `/health` | `{"status": "ok", "model": "<pickle filename>"}` — first thing the demo hits |
+| `GET` | `/nodes` | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
 | `POST` | `/predict` | JSON in, JSON out |
 
 `POST /predict` request — one flat object of feature name → value:
@@ -61,9 +62,10 @@ The shipped client is the Solid 2.0 app in `packages/frontend/`, built with Bun 
 for the map (#20). It is a separate toolchain from the uv workspace: `bun install` once, then
 `bun run build` to produce the bundle the API serves at `GET /`.
 
-A click on the map is snapped to the nearest training node with at least N collisions (N derived
-in #12), so the pin lands visibly on an intersection and the posted point is one the model has
-seen rather than an interpolation between nodes.
+A click on the map is snapped to the nearest of the nodes `GET /nodes` returns — the training
+nodes with at least N collisions, with N decided in #10 — so the pin lands visibly on an
+intersection and the posted point is one the model has seen rather than an interpolation between
+nodes.
 
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
 because it is one process and one URL to show. For development the two halves run

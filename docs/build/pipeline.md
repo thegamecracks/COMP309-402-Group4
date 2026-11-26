@@ -41,8 +41,8 @@ committed snapshot.
   bundles' pipelines rather than retraining, so the deck's numbers and the API's model cannot
   diverge.
 - The artifact is a `ModelBundle` (`comp309.predictor.model`): the fitted `Pipeline`, the required
-  features in training order, the accepted values per categorical feature, and the trained bounds
-  per numeric feature. Stage 5 assembles it from the fitted pipeline and the training matrix, so
+  features in training order, the accepted values per categorical feature, the trained bounds per
+  numeric feature, and the training nodes the client snaps a click to. Stage 5 assembles it from the fitted pipeline and the training matrix, so
   the validation data is derived from the model rather than kept in a file beside it. The winner
   is copied to `models/best.pkl`.
 - Preprocessing that must travel with the model (encoders, scaler, imputer) lives inside the

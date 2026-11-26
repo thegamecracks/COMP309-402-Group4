@@ -5,14 +5,14 @@
     "": {
       "name": "frontend",
       "dependencies": {
-        "@solidjs/web": "^2.0.0-rc.21",
+        "@solidjs/web": "^2.0.3",
         "leaflet": "2.0.0-beta.5",
-        "solid-js": "^2.0.0-rc.21",
+        "solid-js": "^2.0.3",
       },
       "devDependencies": {
         "@biomejs/biome": "2.5.15",
         "@rsbuild/core": "^2.3.3",
-        "@rsbuild/plugin-solid": "^2.0.0-rc.1",
+        "@rsbuild/plugin-solid": "^2.1.0",
         "@rsbuild/plugin-tailwindcss": "^2.0.3",
         "@rslint/core": "^0.9.5",
         "@rstest/adapter-rsbuild": "^0.12.6",
@@ -291,7 +291,7 @@
 
     "buffer-image-size": ["buffer-image-size@0.6.4", "", { "dependencies": { "@types/node": "*" } }, "sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ=="],
 
-    "caniuse-lite": ["caniuse-lite@1.0.30001826", "", {}, "sha512-wTB+9tIbLro/BCXwLuNV1meHE4L9dS6dArMDwgYfNBPMYScqClHyGunhkCSDtHhe/69Xl0sHlKgBVZ+fNsYtWA=="],
+    "caniuse-lite": ["caniuse-lite@1.0.30001827", "", {}, "sha512-YWEDr46gSO81M8w6uPbaIy4++IXsirx2asUqvllNiD4BPf75ibxclUjWEqp8ObCenRv+UM2n5Y8xuRPT8V8FrQ=="],
 
     "cjs-module-lexer": ["cjs-module-lexer@2.3.0", "", {}, "sha512-lmNyBzi6iYiqyrExTctfmjd8tInx+dHu9PBomTfH5RXS53c27JMFJgzNv5TyAnm3PgGf+MLy0+Ws41/HlVxdKQ=="],
 

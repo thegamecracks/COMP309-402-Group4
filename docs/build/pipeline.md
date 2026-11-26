@@ -22,8 +22,13 @@ committed snapshot.
 - `packages/predictor/src/comp309/predictor/stages/` — one module per stage, one stage per
   module. The order lives in the registry in `stages/__init__.py`; read it rather than a list
   kept here, and add a stage by adding a module and its registry entry.
-- `packages/predictor/src/comp309/predictor/cli.py` — the `comp309-predictor` entry point; runs
-  one stage by name or the chain in registry order.
+- `packages/predictor/src/comp309/predictor/cli.py` — the `comp309-predictor` entry point:
+
+  ```sh
+  uv run comp309-predictor            # list the registered stages in order
+  uv run comp309-predictor <stage>    # run one stage
+  uv run comp309-predictor --all      # run the chain in registry order
+  ```
 - `scripts/` — standalone entry points outside every package (`scripts/verify_adr_0001.py`).
 - `data/raw/`, `data/processed/`, `models/`, `figures/` — artifacts at the repository root,
   addressed relative to the working directory, so every stage runs from the root. `data/raw/` and

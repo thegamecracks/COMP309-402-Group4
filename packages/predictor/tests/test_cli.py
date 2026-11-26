@@ -1,0 +1,105 @@
+"""Behaviour of the predictor CLI at its ``main`` seam."""
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+from comp309.predictor.cli import main
+from comp309.predictor.stages import Stage
+
+
+def _stage(name: str, calls: list[str]) -> Stage:
+    def run() -> None:
+        calls.append(name)
+
+    return Stage(name=name, description=f"{name} stage", run=run)
+
+
+def _stages(calls: list[str]) -> tuple[Stage, ...]:
+    return (_stage("clean", calls), _stage("explore", calls))
+
+
+def test_empty_registry_lists_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+    main([], stages=())
+
+    assert capsys.readouterr().out == "No stages registered.\n"
+
+
+def test_listing_shows_stages_in_registry_order(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    main([], stages=_stages([]))
+
+    out = capsys.readouterr().out
+    assert "Stages:" in out
+    assert "clean" in out
+    assert "explore" in out
+    assert "clean stage" in out
+    assert out.index("clean") < out.index("explore")
+
+
+def test_named_stage_runs_only_that_stage(capsys: pytest.CaptureFixture[str]) -> None:
+    calls: list[str] = []
+
+    main(["clean"], stages=_stages(calls))
+
+    assert calls == ["clean"]
+    assert capsys.readouterr().out == "Running clean...\n"
+
+
+def test_all_runs_every_stage_in_order(capsys: pytest.CaptureFixture[str]) -> None:
+    calls: list[str] = []
+
+    main(["--all"], stages=_stages(calls))
+
+    assert calls == ["clean", "explore"]
+    assert capsys.readouterr().out == "Running clean...\nRunning explore...\n"
+
+
+def test_unknown_stage_exits_with_a_usage_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        main(["missing"], stages=_stages([]))
+
+    assert excinfo.value.code == 2
+    assert "unknown stage: missing" in capsys.readouterr().err
+
+
+def test_stage_name_and_all_are_mutually_exclusive(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        main(["clean", "--all"], stages=_stages([]))
+
+    assert excinfo.value.code == 2
+    assert "--all: not allowed with argument STAGE" in capsys.readouterr().err
+
+
+def test_empty_chain_creates_no_artifacts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    main(["--all"], stages=())
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_chain_stops_at_the_first_failing_stage() -> None:
+    calls: list[str] = []
+
+    def fail() -> None:
+        calls.append("fail")
+        raise RuntimeError("boom")
+
+    stages: Sequence[Stage] = (
+        Stage(name="bad", description="fails", run=fail),
+        _stage("later", calls),
+    )
+
+    with pytest.raises(RuntimeError, match="boom"):
+        main(["--all"], stages=stages)
+
+    assert calls == ["fail"]

@@ -7,6 +7,7 @@ dependencies = ["comp309-api", "comp309-predictor"]
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "ruff>=0.17.6",
     "ty>=0.0.110",
 ]
@@ -18,6 +19,9 @@ comp309-predictor = { workspace = true }
 [tool.uv.workspace]
 members = ["packages/*"]
 exclude = ["packages/frontend"]
+
+[tool.pytest]
+testpaths = ["packages/predictor/tests"]
 
 [tool.ruff]
 line-length = 100
@@ -74,3 +78,5 @@ combine-as-imports = true
 [tool.ruff.lint.per-file-ignores]
 # scripts/ holds standalone entry points, not an importable package.
 "scripts/*" = ["INP001"]
+# pytest discovers test modules by path; tests/ is not an importable package.
+"packages/*/tests/*" = ["INP001"]

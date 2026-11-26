@@ -1,2 +1,63 @@
-def main() -> None:
-    print(f"Hello from {__package__}!")
+"""Run the predictor pipeline stages from the repository root."""
+
+import argparse
+from collections.abc import Sequence
+
+from comp309.predictor.stages import STAGES, Stage
+
+
+def main(argv: Sequence[str] | None = None, *, stages: Sequence[Stage] = STAGES) -> None:
+    """Run one stage by name, run the chain with ``--all``, or list the stages."""
+    parser = _parser()
+    args = parser.parse_args(argv)
+
+    if args.all:
+        for stage in stages:
+            _run_stage(stage)
+        return
+
+    if args.stage is None:
+        _list_stages(stages)
+        return
+
+    selected = next((stage for stage in stages if stage.name == args.stage), None)
+    if selected is None:
+        parser.error(f"unknown stage: {args.stage}")
+
+    _run_stage(selected)
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    stage_group = parser.add_mutually_exclusive_group()
+    stage_group.add_argument(
+        "stage",
+        nargs="?",
+        metavar="STAGE",
+        help="stage to run (or list stages if not passed)",
+    )
+    stage_group.add_argument(
+        "--all",
+        action="store_true",
+        help="run every stage in order",
+    )
+    return parser
+
+
+def _list_stages(stages: Sequence[Stage]) -> None:
+    if not stages:
+        print("No stages registered.")
+        return
+
+    width = max(len(stage.name) for stage in stages)
+    print("Stages:")
+    for stage in stages:
+        print(f"  {stage.name:<{width}}  {stage.description}")
+
+
+def _run_stage(stage: Stage) -> None:
+    print(f"Running {stage.name}...")
+    stage.run()

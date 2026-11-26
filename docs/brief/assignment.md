@@ -19,8 +19,8 @@ anti-theft measures by neighbourhood) and the public (decide on locks and other 
 | Predictive model building | 15% | Logistic regression **and** decision trees at minimum, in scikit-learn |
 | Model scoring and evaluation | 10% | Scores, confusion matrices, ROC; select and recommend the best model |
 | Model deployment | 25% | Flask API; `pickle` serialization and deserialization; client tested on held-out data (Postman is the bare minimum client; Jinja, JS, or React are acceptable and richer) |
-| Report | 10% | The six sections below |
-| Presentation | 10% | Live code execution, assumptions and constraints, technologies used |
+| Report | 10% | The six sections below, in the Word report |
+| Presentation | 10% | The summarized deck: live code execution, assumptions and constraints, technologies used |
 | Innovation and creativity | 5% | Open-ended |
 
 Deployment is the single heaviest item. Nothing in the assignment relates to data
@@ -52,22 +52,33 @@ still support a categorical label, which is what the "returned or not" example w
 
 ## Submission mechanics
 
-- A zip containing all code plus the report, uploaded to the Week 14 Group Project #2 folder.
-- Filename pattern as written: `Bicycle_theft_Group_Group#_section_section#COMP309Project`
-  — for section 402, group 4 that reads `Bicycle_theft_Group_4_section_402COMP309Project`.
-- The report may be a Microsoft Word document **or** a PowerPoint; we submit a PowerPoint
-  (see `../presentation.md`).
+- One zip containing the source repo, the Word report, and the PowerPoint deck, uploaded to the
+  Week 14 Group Project #2 folder.
+- Filename: `Traffic_Collisions_Group4_Section402_COMP309Project.zip`. The pattern as written in
+  the PDF — `Bicycle_theft_Group_Group#_section_section#COMP309Project` — does not apply; names
+  are arbitrary (answer 1 below).
+- Two artifacts, both inside the zip: a **detailed Word report** and a **summarized PowerPoint
+  deck**. One deck alone does not cover both the Report and the Presentation rubric items
+  (answer 2 below). `../presentation.md` plans both.
 
 ## Presentation requirements
 
 Live code execution during the demo, code excerpts where useful, and an explicit statement
 of every assumption, constraint, and technology used.
 
-## Open questions for the professor
+## Answers from the professor (2026-11-26)
 
-1. Filename: does the literal `Bicycle_theft_…` prefix still apply if we choose a different dashboard?
-2. Submission: is one PowerPoint deck acceptable as both the report and the presentation artifact?
-3. Confirmation of group number (4) and section (402), taken from the repo name and course shell.
+Asked in issue #24. These replace the three open questions this file used to carry.
+
+1. **Filename** — arbitrary, no `Bicycle_theft_` prefix required. We submit
+   `Traffic_Collisions_Group4_Section402_COMP309Project.zip`.
+2. **Submission artifact** — both. The report is a detailed Word document; the presentation is a
+   summarized PowerPoint deck. Both go in the zip. The deck is not the report.
+3. **Identity** — Group 4, Section 402, confirmed.
+
+Consequences: the six sections below are argued at length in the Word report and summarized in
+`../presentation.md`'s deck, so the week now carries two documents over one set of numbers — the
+budget change C3 in `scope.md` records. Issue #27 has the exact filename.
 
 ## Reference links
 

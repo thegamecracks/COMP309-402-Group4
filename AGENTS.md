@@ -41,7 +41,7 @@ rather than a list kept here.
 | finding a package, a command, or where an artifact goes | `docs/build/layout.md` |
 | adding or reordering a pipeline stage | `docs/build/pipeline.md` |
 | building the API, client, or demo | `docs/build/api.md` |
-| drafting slides or the demo script | `docs/presentation.md` |
+| drafting the report, the slides, or the demo script | `docs/presentation.md` |
 | reopening a settled decision | `docs/adr/` |
 
 Task ownership and status live in GitHub issues, not in these docs.

@@ -28,7 +28,8 @@ person or address (C1).
 - Exploration, cleaning, feature selection, training, scoring, and model selection.
 - Two algorithms minimum (logistic regression, decision tree), compared on held-out data.
 - A pickled model behind a Flask API, plus a client that posts real feature values.
-- A deck carrying the six required report sections and a live demo script.
+- A Word report carrying the six required report sections, and a summarizing deck with a live
+  demo script (`../presentation.md`).
 
 ## Out of scope
 
@@ -57,7 +58,10 @@ person or address (C1).
 - **C2** The data carries no personal information under MFIPPA, and we add none: user inputs are
   scored and discarded.
 - **C3** One week, five students working part-time. Logistic regression and decision trees are
-  the floor; extra models happen only if the training gate in `../schedule.md` is met.
+  the floor; extra models happen only if the training gate in `../schedule.md` is met. The week
+  carries two submission documents (detailed Word report, summarized deck) over one set of
+  numbers, so the report is written from the evidence the deck needs rather than as a separate
+  analysis pass.
 - **C4** The model loads from a `pickle` file inside Flask with no external service and no live
   data feed, so the demo runs from the committed checkout.
 - **C5** Every number in the deck is reproducible by a committed script.
@@ -66,5 +70,6 @@ person or address (C1).
 
 - The API returns a prediction and probability for every row of the held-out test set, and the
   scores on the slides match a fresh run of the scripts.
-- All six report sections are present under their required headings.
+- All six report sections are present in the Word report under their required headings, and the
+  deck summarizes each.
 - The demo runs from a clean checkout.

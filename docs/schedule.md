@@ -29,7 +29,7 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
   `docs/data/exploration.md`.
 - Feature set decided and written to `docs/build/modeling.md`, including the encoding and
   imbalance strategy.
-- Deck sections 3 and 4 drafted.
+- Report sections 3 and 4 drafted, and the deck slides summarizing them.
 
 ## G3 — model chosen (Nov 30)
 
@@ -37,7 +37,7 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
   ROC curves saved as files, not screenshots.
 - Best model pickled to `models/`; choice and rejected alternatives in `docs/build/modeling.md`
   plus an ADR.
-- Deck sections 5 and 6 drafted.
+- Report sections 5 and 6 drafted, and the deck slides summarizing them.
 
 ## G4 — deployment working (Dec 1)
 
@@ -47,9 +47,12 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
 
 ## G5 — rehearsal (Dec 2)
 
-- Deck complete including executive summary and solution overview.
+- Word report complete: all six sections, the first two written last.
+- Deck complete: a summary of every report section, including executive summary and solution
+  overview.
 - Dry run from a clean checkout, timed, with dependencies installed ahead of time.
-- Zip assembled and named per `brief/assignment.md`.
+- Zip assembled, containing the repo, the report, and the deck, and named per
+  `brief/assignment.md`.
 
 ## G6 — present and submit (Dec 3)
 

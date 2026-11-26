@@ -87,8 +87,8 @@ The rule, exactly as accepted in ADR 0001:
 1. Drop rows where any of `AUTOMOBILE`, `MOTORCYCLE`, `PASSENGER`, `BICYCLE`, `PEDESTRIAN` is null
    (4 rows) or `N/R` (6,642 rows). `N/R` is not missing at random — its injury rate is 5.0%
    against 13.7% overall — so it cannot be folded into the negative class.
-2. Drop rows whose neighbourhood is `NSA` (136,730 rows, 16.3%): no location, zeroed coordinates,
-   and a bucket the API can never receive.
+2. Drop rows whose neighbourhood is `NSA` (136,730 rows, 16.3%): no location, with both
+   coordinates exactly `0.0` — a point the model could never legitimately receive.
 3. The exclusions overlap; 141,271 rows drop in total, leaving **699,821**.
 
 On the kept rows, positive means `BICYCLE = 'YES'` **or** `PEDESTRIAN = 'YES'`; negative means
@@ -130,12 +130,13 @@ resolve. `OBJECTID` is snapshot-local and must not travel into features or outpu
 | `OCC_MONTH` | 12 | none | one-hot (or ordinal), complete |
 | `OCC_DOW` | 7 | none | one-hot, complete |
 | `OCC_HOUR` | 24 | none | treat as categorical; the effect is not linear |
-| `DIVISION` | 17 | `NSA` (118,175 rows) | unused feature; `NSA` rows already dropped by the neighbourhood rule |
+| `DIVISION` | 17 | `NSA` (118,175 rows) | unused feature; `NSA` rows already dropped by the location rule |
 | `HOOD_158` | 159 | `NSA` (136,730 rows) | numeric id, unused as a feature |
-| `NEIGHBOURHOOD_158` | 159 | `NSA` (136,730 rows) | the location feature; `NSA` rows dropped, leaving 158 values |
+| `NEIGHBOURHOOD_158` | 159 | `NSA` (136,730 rows) | unused as a model feature; the model takes the coordinates in §3.6 |
 
-After cleaning there are 158 neighbourhoods, 156 of them with ≥1,000 collisions. All 158 must be
-accepted by the API, since the training set enumerates them.
+After cleaning there are 158 neighbourhoods, 156 of them with ≥1,000 collisions. They are used for
+exploration, the descriptive figures, and the ablation baseline — not as model inputs — so the API
+enumerates none of them (ADR 0003).
 
 ### 3.6 Numeric outliers
 
@@ -146,7 +147,13 @@ accepted by the API, since the training set enumerates them.
   Ghana. Filtering on `NEIGHBOURHOOD_158 = 'NSA'` removes them; filtering on coordinates would be
   the wrong test.
 - `x`/`y` duplicate `LONG_WGS84`/`LAT_WGS84` in a different projection. Keeping both invites
-  double-counting; we keep neither as a feature.
+  double-counting, so the model takes `LAT_WGS84` and `LONG_WGS84` and drops `x`/`y`.
+- **The coordinates are the location feature** (ADR 0003). After cleaning they span 43.58649 to
+  43.85316 north and −79.63925 to −79.12204 east, in 18,632 distinct pairs — the offset
+  road-intersection nodes, which is finer than a neighbourhood and is what a client can supply by
+  clicking a map. A pair can straddle two neighbourhoods, so the coordinates are not a hood
+  lookup in disguise. `../adr/0003-coordinate-features.md` records the measurement and the
+  interpolation caveat that comes with them.
 
 ### 3.7 Leakage candidates
 
@@ -159,9 +166,9 @@ A3:
 - `AUTOMOBILE`, `MOTORCYCLE`, `PASSENGER` — participant flags, measured at the same moment as the
   label; `PASSENGER = 'YES'` alone nearly determines a negative.
 
-The feature set is `OCC_HOUR`, `OCC_DOW`, `OCC_MONTH`, `NEIGHBOURHOOD_158` and nothing else. All
-four are known before a collision and all four can be supplied by a client, so A3 holds without
-an exclusion list at prediction time.
+The feature set is `OCC_HOUR`, `OCC_DOW`, `OCC_MONTH`, `LAT_WGS84`, `LONG_WGS84` and nothing else.
+All five are known before a collision and all five can be supplied by a client, so A3 holds
+without an exclusion list at prediction time.
 
 ### 3.8 Split
 

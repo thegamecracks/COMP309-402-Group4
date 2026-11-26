@@ -12,7 +12,8 @@ plus a probability. Delivered as a Flask API with a client that exercises it.
 The categorical outcome — the **label** — is fixed by `../adr/0001-dataset-selection.md`: a
 collision is positive when it involved a vulnerable road user (`BICYCLE` or `PEDESTRIAN`). Its
 derivation, exclusions, and balance are recorded in `../data/dataset.md` §3, and the feature set
-is time (`OCC_HOUR`, `OCC_DOW`, `OCC_MONTH`) plus neighbourhood (`NEIGHBOURHOOD_158`).
+is time (`OCC_HOUR`, `OCC_DOW`, `OCC_MONTH`) plus the collision's offset coordinates
+(`LAT_WGS84`, `LONG_WGS84`).
 
 ## Audiences
 

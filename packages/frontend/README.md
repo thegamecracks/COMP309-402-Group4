@@ -2,6 +2,8 @@
 
 ## Setup
 
+Install [Bun](https://bun.sh/), then you can run the commands below:
+
 ```bash
 bun install
 # Build or run:

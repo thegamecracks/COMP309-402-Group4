@@ -5,27 +5,17 @@ datasets.
 
 ## Installation
 
-Python 3.14 or greater is required.
-
-For a conventional [Python](https://www.python.org/downloads/) installation:
-
-```sh
-        $ python -m venv .venv
-        $ source .venv/bin/activate  # Windows: .venv\Scripts\activate
-(.venv) $ pip install .
-(.venv) $ python main.py
-...
-```
-
-If you use [uv](https://docs.astral.sh/uv/), simply use `uv run` and it will
-automatically create a virtual environment for you:
+[uv](https://docs.astral.sh/uv/) is required. That's it! uv will setup your
+Python installation and virtual environment as soon as you run one of the
+submodules below:
 
 ```sh
-uv run main.py
+uv run comp309-api
+uv run comp309-predictor
 ```
 
-For Anaconda, I'm not sure about the installation instructions.
-You may already have the necessary packages to run the scripts.
+Except for the JS frontend, you'll need [Bun](https://bun.sh/) too.
+See the [readme](packages/frontend/README.md) there.
 
 ## Task map
 

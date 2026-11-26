@@ -1,0 +1,21 @@
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "comp309-predictor"
+version = "1.0.0"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.1",
+    "scikit-learn>=1.9.1",
+    "seaborn>=0.13.2",
+]
+
+[project.scripts]
+comp309-predictor = "comp309.predictor.cli:main"
+
+[tool.uv.build-backend]
+module-name = "comp309.predictor"

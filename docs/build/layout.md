@@ -17,8 +17,8 @@ distributions — there is no `comp309/__init__.py`, and adding one would hide t
 
 The root `pyproject.toml` is the workspace: `comp309` holds no code and depends only on the two
 members, so one `uv sync` at the root installs both into one `.venv` behind one `uv.lock`. The API
-depends on the predictor package, so the feature-spec code that training writes and the validation
-the API runs are the same code.
+depends on the predictor package, so the artifact's class — and the validation data it carries —
+comes from the package that trained the model.
 
 ## Commands
 

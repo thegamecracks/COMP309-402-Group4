@@ -7,13 +7,13 @@ depend on which dataset we end up with.
 ## App
 
 - `packages/api/src/comp309/api/app.py` — Flask app; loads `models/best.pkl` **once** at startup,
-  not per request.
+  not per request. The file unpickles into a `ModelBundle` (`pipeline.md`).
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the app.
 - `packages/frontend/` — the client; `bun run build` writes the bundle that the app serves at
   `GET /`.
 
-`comp309-api` depends on `comp309-predictor`, so the API imports the feature spec's loader and the
-label constants from the package that wrote them rather than restating them.
+`comp309-api` depends on `comp309-predictor`, so the bundle's class and the label constants come
+from the package that trained the model rather than being restated on the serving side.
 
 ## Endpoints
 
@@ -36,16 +36,17 @@ Response:
 ```
 
 `prediction` is the class the model chooses; `probability` is its confidence in that class. Both
-come straight from the pickled pipeline, so the API never re-derives a transform.
+come straight from the bundle's pipeline, so the API never re-derives a transform.
 
 ## Validation
 
 - Missing required feature → `400` with `{"errors": {"<feature>": "required"}}`.
-- Value outside the trained range or not in the known category set → `400` naming the field and
-  the accepted values.
-- Validation rules come from the feature spec written in stage 3 (`pipeline.md`), so the API's
-  accepted values cannot drift from training. The API reads that spec through its dependency on
-  `comp309-predictor`, the same package that writes it.
+- Value outside the trained bounds, or not one of the trained categories → `400` naming the field
+  and what it accepts: the numeric range, or the accepted values.
+- The coordinates are validated against the trained bounding box, so a point the model never saw
+  a neighbour of is rejected rather than extrapolated (ADR 0003).
+- Validation rules come from the `ModelBundle` the app loads (`pipeline.md`), so the API's
+  accepted values are the model's own — no sidecar file to fall out of step with a retrain.
 - Any unexpected exception returns `500` with a message and no stack trace.
 
 ## Serialization
@@ -59,6 +60,10 @@ written with and the demo runs inside that environment.
 The shipped client is the Solid 2.0 app in `packages/frontend/`, built with Bun and using Leaflet
 for the map (#20). It is a separate toolchain from the uv workspace: `bun install` once, then
 `bun run build` to produce the bundle the API serves at `GET /`.
+
+A click on the map is snapped to the nearest training node with at least N collisions (N derived
+in #12), so the pin lands visibly on an intersection and the posted point is one the model has
+seen rather than an interpolation between nodes.
 
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
 because it is one process and one URL to show. For development the two halves run

@@ -7,7 +7,7 @@ order, so a missing stage is a missing graded component rather than a style pref
 data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see dataset.md)
   → 1 explore     figures/ + docs/data/exploration.md
   → 2 clean       data/processed/clean.*
-  → 3 features    data/processed/features.* + the feature spec
+  → 3 features    data/processed/features.*
   → 4 split       data/processed/train.* , data/processed/test.*
   → 5 train       models/<name>.pkl + models/metrics.json
   → 6 evaluate    figures/confusion-*.png , figures/roc-*.png , models/comparison.md
@@ -37,9 +37,15 @@ committed snapshot.
 - Fixed `random_state` on every split and model; record the value next to the scores.
 - The test set is locked the moment stage 4 writes it. Touch it in stage 6 only, and only for
   final scoring — no tuning against it.
-- Stage 5 writes one pickle per candidate model plus `metrics.json`; stage 6 reads those files
-  rather than retraining, so the deck's numbers and the API's model cannot diverge.
-- Preprocessing that must travel with the model (encoders, scaler, imputer) lives inside a
-  scikit-learn `Pipeline` and is pickled with it, so the API never reimplements the transforms.
+- Stage 5 pickles one `ModelBundle` per candidate plus `metrics.json`; stage 6 reads those
+  bundles' pipelines rather than retraining, so the deck's numbers and the API's model cannot
+  diverge.
+- The artifact is a `ModelBundle` (`comp309.predictor.model`): the fitted `Pipeline`, the required
+  features in training order, the accepted values per categorical feature, and the trained bounds
+  per numeric feature. Stage 5 assembles it from the fitted pipeline and the training matrix, so
+  the validation data is derived from the model rather than kept in a file beside it. The winner
+  is copied to `models/best.pkl`.
+- Preprocessing that must travel with the model (encoders, scaler, imputer) lives inside the
+  bundle's `Pipeline` and is pickled with it, so the API never reimplements the transforms.
 - Every artifact path above is the single source of truth for where a thing lives; docs and code
   point at these paths rather than describing them again.

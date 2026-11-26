@@ -11,11 +11,11 @@ report sections under their exact headings, then the live demo.
 | 1–3 | Executive summary | Problem, solution in one line, the headline finding with its number |
 | 4–5 | Overview of the solution | Architecture: `data/` → predictor stages → pickle → Flask → Solid client, and the technologies (uv workspaces, scikit-learn, Flask, Bun/Solid) |
 | 6–10 | Data exploration and findings | Field table, missingness chart, correlation heatmap, two or three distribution plots; tools named |
-| 11–12 | Feature selection | The feature sets tried and their scores, ending on the set we kept |
+| 11–12 | Feature selection | The spatial encodings tried and their scores, ending on the one we kept (ADR 0003) |
 | 13–14 | Data modelling | Cleaning decisions with the count each one changed, encoding and imbalance strategy, assumptions and constraints cited as A#/C# |
 | 15–17 | Model building | Train/test protocol, algorithms tested, confusion matrices, ROC curves, comparison table, recommended model |
 | 18–19 | Demo | What the audience is about to watch, then results of the live run |
-| 20 | Close | Limitations, next steps, references |
+| 20 | Close | Limitations (including that a click between intersections is an interpolation), next steps, references |
 
 Executive summary and solution overview are written last (G5 in `schedule.md`), once the numbers
 exist.

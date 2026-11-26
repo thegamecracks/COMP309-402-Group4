@@ -19,18 +19,12 @@ instead. See the [readme](packages/frontend/README.md) there.
 
 ## Layout
 
-Two Python packages in one uv workspace, plus a frontend outside it:
-
-| Path | What it is | Run with |
-| --- | --- | --- |
-| `packages/predictor/` | the model: data loading, pipeline stages, training, artifacts | `uv run comp309-predictor` |
-| `packages/api/` | the Flask API that serves the pickled model | `uv run comp309-api` |
-| `packages/frontend/` | the Solid client, managed by Bun rather than uv | `bun run dev` |
-| `data/`, `models/`, `figures/` | artifacts, addressed relative to the repository root | — |
-
-The directory, the distribution and the import name differ per package, and
-dependencies belong to one package rather than the root. Both rules, and every
-other path, are in [`docs/build/layout.md`](docs/build/layout.md).
+| Path                           | What it is          | Run with                   |
+| ------------------------------ | ------------------- | -------------------------- |
+| `packages/predictor/`          | Model pipeline      | `uv run comp309-predictor` |
+| `packages/api/`                | Flask API           | `uv run comp309-api`       |
+| `packages/frontend/`           | JavaScript frontend | `bun run dev`              |
+| `data/`, `models/`, `figures/` | Data artifacts      | —                          |
 
 ## Task map
 

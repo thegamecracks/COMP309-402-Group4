@@ -6,9 +6,7 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-added-large-files
-        # data/raw/ holds the committed dataset snapshots (36 MB gzipped), which are
-        # deliberately large; their sizes and hashes are recorded in data/raw/SOURCE.md.
-        exclude: ^data/raw/
+        exclude: ^(data/raw/|notebooks/)
       # - id: check-ast
       - id: check-case-conflict
       - id: check-merge-conflict

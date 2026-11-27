@@ -34,8 +34,6 @@ committed snapshot.
   addressed relative to the working directory, so every stage runs from the root. `data/raw/` and
   `models/` are committed so the demo runs from the committed checkout (C4); `data/processed/` and `figures/` are
   ignored, and the deck's figures come from a fresh run (C5).
-- `notebooks/` — exploration scratch space. Notebooks may be messy and may be deleted; anything
-  whose number reaches the deck or an artifact gets promoted into a stage module (C5).
 
 ## Conventions
 

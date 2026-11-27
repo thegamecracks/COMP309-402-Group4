@@ -228,4 +228,3 @@ __marimo__/
 # data/raw/ stays committed; models/*.pkl is committed too, so the demo runs offline (C4).
 data/processed/
 figures/
-notebooks/

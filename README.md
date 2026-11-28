@@ -30,13 +30,13 @@ See the [readme](packages/frontend/README.md) there.
 
 ```mermaid
 flowchart TD
-  subgraph G0["G0 · repo ready (Nov 24)"]
+  subgraph G0["G0 · repo ready"]
     i01["#1 · Pin Python version and add matplotlib"]
     i02["#2 · Review candidate datasets against ADR 0001's criteria"]
     i03["#3 · File and label this issue set"]
   end
 
-  subgraph G1["G1 · dataset locked (Nov 26)"]
+  subgraph G1["G1 · dataset locked"]
     i04{"#4 · Select dataset and agree on classification labels"}
     i05["#5 · Add dataset file and metadata"]
     i06["#6 · Document schema table, label derivation, and class balance"]
@@ -44,14 +44,14 @@ flowchart TD
     i24{"#24 · Ask about submission requirements (report vs. presentation, filename)"}
   end
 
-  subgraph G2["G2 · exploration done (Nov 28)"]
+  subgraph G2["G2 · exploration done"]
     i08["#8 · Explore dataset for correlations"]
     i09["#9 · Write script to clean dataset"]
     i10{"#10 · Decide encoding, imbalance, and the client's snap radius"}
     i11["#11 · Deck sections 3–4: Data exploration and findings; Feature selection"]
   end
 
-  subgraph G3["G3 · model chosen (Nov 30)"]
+  subgraph G3["G3 · model chosen"]
     i12["#12 · Create model features"]
     i13["#13 · Split data into training and testing sets"]
     i14["#14 · Train logistic regression and decision tree models"]
@@ -61,7 +61,7 @@ flowchart TD
     i18["#18 · (Optional) Add fancy features like models and visualizations"]
   end
 
-  subgraph G4["G4 · deployment working (Dec 1)"]
+  subgraph G4["G4 · deployment working"]
     i19["#19 · Create Flask API to run model predictions"]
     i20{"#20 · Choose frontend client to demonstrate API"}
     i21["#21 · Build frontend client and try predictions from test set"]
@@ -69,13 +69,13 @@ flowchart TD
     i23["#23 · Update api.md with final architecture"]
   end
 
-  subgraph G5["G5 · rehearsal (Dec 2)"]
+  subgraph G5["G5 · rehearsal"]
     i25["#25 · Deck sections 1–2: Executive summary; Overview of the solution"]
     i26["#26 · Dry run from a clean checkout, timed"]
     i27["#27 · Assemble and name the submission zip"]
   end
 
-  subgraph G6["G6 · present and submit (Dec 3)"]
+  subgraph G6["G6 · present and submit"]
     i28["#28 · Present live and upload the zip"]
   end
 

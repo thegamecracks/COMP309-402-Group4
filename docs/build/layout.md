@@ -44,7 +44,9 @@ else. Run from the root.
 | `figures/` | no | stages 1 and 6 |
 
 `pipeline.md` owns the stage contract; this table only says which of its paths git tracks. Ignored
-artifacts are rebuilt by re-running the stage that writes them (C5).
+artifacts are rebuilt by re-running the stage that writes them (C5). `data/processed/clean.*` and
+`features.*` are inspection snapshots for exploration and the report; stages 5–6 read only
+`train.*` and `test.*` (`pipeline.md`).
 
 ## scripts/
 

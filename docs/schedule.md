@@ -28,13 +28,14 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
 - Column descriptions, ranges, missingness, correlations, and the figure inventory recorded in
   `docs/data/exploration.md`.
 - Feature set decided and written to `docs/build/modeling.md`, including the encoding and
-  imbalance strategy.
+  imbalance strategy, and the `Pipeline` steps that implement them.
 - Report sections 3 and 4 drafted, and the deck slides summarizing them.
 
 ## G3: model chosen
 
-- Logistic regression and decision tree trained, scored, and compared; confusion matrices and
-  ROC curves saved as files, not screenshots.
+- Logistic regression and decision tree each trained as a single `sklearn` `Pipeline` that shares
+  the cleaning and encoding steps, scored, and compared; confusion matrices and ROC curves saved
+  as files, not screenshots.
 - Best model pickled to `models/`; choice and rejected alternatives in `docs/build/modeling.md`
   plus an ADR.
 - Report sections 5 and 6 drafted, and the deck slides summarizing them.

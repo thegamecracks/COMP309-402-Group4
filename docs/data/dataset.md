@@ -134,6 +134,9 @@ resolve. `OBJECTID` is snapshot-local and must not travel into features or outpu
 | `HOOD_158` | 159 | `NSA` (136,730 rows) | numeric id, unused as a feature |
 | `NEIGHBOURHOOD_158` | 159 | `NSA` (136,730 rows) | unused as a model feature; the model takes the coordinates in §3.6 |
 
+The encodings in the Action column are `ColumnTransformer` steps inside the model's `Pipeline`
+(`../build/pipeline.md`); this table records the choice, not where it runs.
+
 After cleaning there are 158 neighbourhoods, 156 of them with ≥1,000 collisions. They are used for
 exploration, the descriptive figures, and the ablation baseline — not as model inputs — so the API
 enumerates none of them (ADR 0003).
@@ -174,4 +177,5 @@ without an exclusion list at prediction time.
 
 Temporal, not random: train on `OCC_YEAR` 2014–2024 (600,350 rows), test on 2025–2026 (99,471
 rows). The test years are never seen during training or tuning. The split is fixed here and
-locked when stage 4 writes it (`../build/pipeline.md`).
+locked when stage 4 writes it (`../build/pipeline.md`). It happens before any learned transform:
+the Pipeline's imputer, encoder, and scaler are fitted on the training partition only.

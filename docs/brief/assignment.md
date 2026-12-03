@@ -26,6 +26,11 @@ anti-theft measures by neighbourhood) and the public (decide on locks and other 
 Deployment is the single heaviest item. Nothing in the assignment relates to data
 warehousing or ETL despite the course title.
 
+The professor has strongly recommended building the cleaning, transformation, and modelling as one
+`sklearn.pipeline.Pipeline` rather than as separate scripts. `../build/pipeline.md` makes that the
+stage contract: the rubric's data-modelling and model-building items are evidenced by the
+pipeline's steps and by the artifacts in `models/`.
+
 ## The six report sections
 
 The written artifact must carry these headings, with the first two written last:

@@ -7,7 +7,8 @@ depend on which dataset we end up with.
 ## App
 
 - `packages/api/src/comp309/api/app.py` — Flask app; loads `models/best.pkl` **once** at startup,
-  not per request. The file unpickles into a `ModelBundle` (`pipeline.md`).
+  not per request. The file unpickles into a `ModelBundle` (`pipeline.md`) whose `pipeline` is the
+  fitted scikit-learn `Pipeline`.
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the app.
 - `packages/frontend/` — the client; `bun run build` writes the bundle that the app serves at
   `GET /`.
@@ -36,8 +37,9 @@ Response:
 {"prediction": "<label>", "probability": 0.0, "model": "<pickle filename>"}
 ```
 
-`prediction` is the class the model chooses; `probability` is its confidence in that class. Both
-come straight from the bundle's pipeline, so the API never re-derives a transform.
+`prediction` is the class the model chooses; `probability` is its confidence in that class.
+`POST /predict` builds a one-row frame in the bundle's `features` order and calls the pipeline's
+`predict_proba`; both values come straight from it, and the app contains no transform code.
 
 ## Validation
 
@@ -54,7 +56,10 @@ come straight from the bundle's pipeline, so the API never re-derives a transfor
 
 Stage 5 pickles each candidate; the winner is copied to `models/best.pkl`. `pickle` is
 version-sensitive across scikit-learn releases, so `uv.lock` pins the version the pickle was
-written with and the demo runs inside that environment.
+written with and the demo runs inside that environment. A `Pipeline` is pickled with its step
+classes by reference, so every custom transformer lives in an importable module of
+`comp309.predictor` (`pipeline.md`); a class defined in a stage script or notebook would fail to
+unpickle here.
 
 ## Client
 

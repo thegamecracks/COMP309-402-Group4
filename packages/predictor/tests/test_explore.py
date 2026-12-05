@@ -1,6 +1,7 @@
 """The exploration stage's compute seam and written artifacts."""
 
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -201,3 +202,15 @@ def test_field_table_md_names_every_schema_column(tmp_path: Path) -> None:
         assert f"`{column}`" in text
     assert "January / February / June" in text
     assert "Monday / Friday / Sunday" in text
+
+
+def test_docs_name_only_figures_the_stage_writes() -> None:
+    """Done-when 3: every figure the doc names must be a file the stage emits."""
+    root = Path.cwd()
+    for doc in (
+        root / "docs" / "data" / "exploration.md",
+        root / "docs" / "report" / "section-3-data-exploration.md",
+    ):
+        named = set(re.findall(r"figures/[A-Za-z0-9_.]+", doc.read_text()))
+        written = {f"figures/{name}" for name in FIGURE_FILES}
+        assert named <= written, f"{doc.name} names unknown figures: {named - written}"

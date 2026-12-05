@@ -18,13 +18,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from comp309.predictor.data import load_raw
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
 from scipy.stats import chi2_contingency
-
-mpl.use("Agg")
-
-from comp309.predictor.data import load_raw
 
 FIGURES_DIR: Final = Path("figures")
 """Stage output, relative to the repository root (``docs/build/layout.md``)."""
@@ -231,6 +228,9 @@ class ExplorationStats(TypedDict):
 
 def run() -> None:
     """Stage entry point: read the snapshot and write ``figures/``."""
+    # Only the CLI forces headless; doing it at import time would override the
+    # backend of anything that imports these helpers, such as a notebook.
+    mpl.use("Agg")
     payload = explore(load_raw(), FIGURES_DIR)
     kept = payload["kept"]
     print(

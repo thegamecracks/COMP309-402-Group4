@@ -1,12 +1,14 @@
 """The exploration stage's compute seam and written artifacts."""
 
+import importlib
 import json
 import re
 from pathlib import Path
 
+import matplotlib as mpl
 import pandas as pd
 import pytest
-from comp309.predictor.stages import STAGES
+from comp309.predictor.stages import STAGES, explore as explore_module
 from comp309.predictor.stages.explore import (
     MONTH_ORDER,
     column_missing,
@@ -98,6 +100,21 @@ def _row(
         "x": -8840000.0 if located else 0.0,
         "y": 5410000.0 if located else 0.0,
     }
+
+
+def test_stage_import_leaves_the_matplotlib_backend_alone() -> None:
+    """The stage must not force a backend on anything that imports it.
+
+    It used to call ``mpl.use("Agg")`` at import time, which silently killed the
+    inline backend in any notebook that imported these helpers.
+    """
+    original = mpl.get_backend()
+    try:
+        mpl.use("pdf")
+        importlib.reload(explore_module)
+        assert mpl.get_backend().lower() == "pdf"
+    finally:
+        mpl.use(original)
 
 
 def test_explore_is_the_first_registered_stage() -> None:

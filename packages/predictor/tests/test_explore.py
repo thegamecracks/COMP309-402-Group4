@@ -1,0 +1,203 @@
+"""The exploration stage's compute seam and written artifacts."""
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from comp309.predictor.stages import STAGES
+from comp309.predictor.stages.explore import (
+    MONTH_ORDER,
+    column_missing,
+    cramers_v,
+    explore,
+    kept_frame,
+    missingness,
+    rate_table,
+    render_field_table_md,
+    v_matrix,
+)
+
+FIGURE_FILES = (
+    "field_table.md",
+    "field_table.png",
+    "missingness.png",
+    "cramers_v.png",
+    "vru_by_hour.png",
+    "vru_by_month.png",
+    "collisions_by_year.png",
+    "vru_by_neighbourhood.png",
+    "exploration_stats.json",
+)
+
+
+def _raw() -> pd.DataFrame:
+    """Eleven rows covering every exclusion branch of ADR 0001's rule."""
+    rows = [
+        # kept, VRU-positive via BICYCLE
+        _row(1, "A (1)", "D11", "January", "Monday", 2024, 8, "YES", "NO", "NO", "NO", "NO"),
+        # kept, VRU-positive via PEDESTRIAN
+        _row(2, "B (2)", "D55", "June", "Friday", 2025, 21, "NO", "YES", "NO", "NO", "NO"),
+        # kept, negative
+        _row(3, "A (1)", "D11", "January", "Monday", 2024, 8, "NO", "NO", "NO", "NO", "YES"),
+        _row(4, "B (2)", "D55", "June", "Friday", 2025, 21, "NO", "NO", "NO", "NO", "YES"),
+        _row(9, "A (1)", "D11", "February", "Sunday", 2024, 3, "NO", "NO", "YES", "NO", "NO"),
+        # kept, VRU-positive via both
+        _row(10, "B (2)", "D55", "June", "Friday", 2025, 21, "YES", "YES", "NO", "NO", "NO"),
+        _row(11, "B (2)", "D55", "February", "Sunday", 2024, 3, "NO", "NO", "NO", "NO", "NO"),
+        # N/R participant flag: excluded
+        _row(5, "A (1)", "D11", "January", "Monday", 2024, 8, "N/R", "NO", "NO", "NO", "NO"),
+        # null participant flag: excluded
+        _row(6, "B (2)", "D55", "June", "Friday", 2025, 21, "NO", None, "NO", "NO", "NO"),
+        # NSA neighbourhood without coordinates: excluded
+        _row(7, "NSA", "NSA", "January", "Monday", 2024, 8, "NO", "NO", "NO", "NO", "NO"),
+        # NSA neighbourhood, still carries a division: excluded
+        _row(8, "NSA", "D11", "June", "Friday", 2025, 21, "YES", "NO", "NO", "NO", "NO"),
+    ]
+    return pd.DataFrame(rows)
+
+
+def _row(
+    objectid: int,
+    hood: str,
+    division: str,
+    month: str,
+    dow: str,
+    year: int,
+    hour: int,
+    bicycle: str | None,
+    pedestrian: str | None,
+    motorcycle: str | None,
+    passenger: str | None,
+    injury: str,
+) -> dict[str, object]:
+    located = hood != "NSA"
+    return {
+        "OBJECTID": objectid,
+        "EVENT_UNIQUE_ID": f"GO-{objectid}",
+        "OCC_DATE": f"1/{objectid}/2024 12:00:00 AM",
+        "OCC_MONTH": month,
+        "OCC_DOW": dow,
+        "OCC_YEAR": year,
+        "OCC_HOUR": hour,
+        "DIVISION": division,
+        "FATALITIES": 0,
+        "INJURY_COLLISIONS": injury,
+        "FTR_COLLISIONS": "NO",
+        "PD_COLLISIONS": "NO",
+        "HOOD_158": "NSA" if hood == "NSA" else hood.split(" (", 1)[0].zfill(3),
+        "NEIGHBOURHOOD_158": hood,
+        "LONG_WGS84": -79.4 if located else 0.0,
+        "LAT_WGS84": 43.7 if located else 0.0,
+        "AUTOMOBILE": "NO",
+        "MOTORCYCLE": motorcycle,
+        "PASSENGER": passenger,
+        "BICYCLE": bicycle,
+        "PEDESTRIAN": pedestrian,
+        "x": -8840000.0 if located else 0.0,
+        "y": 5410000.0 if located else 0.0,
+    }
+
+
+def test_explore_is_the_first_registered_stage() -> None:
+    assert STAGES[0].name == "explore"
+
+
+def test_kept_frame_applies_the_exclusion_rule_and_derives_the_label() -> None:
+    kept = kept_frame(_raw())
+
+    assert len(kept) == 7
+    assert kept["VRU"].tolist() == [1, 1, 0, 0, 0, 1, 0]
+    assert (kept["BICYCLE"] == "N/R").sum() == 0
+    assert (kept["NEIGHBOURHOOD_158"] == "NSA").sum() == 0
+
+
+def test_missingness_counts_sentinels_and_their_overlap() -> None:
+    miss = missingness(_raw())
+
+    assert miss["null_cells"] == 1
+    assert miss["null_rows"] == 1
+    assert miss["nr_rows"] == 1
+    assert miss["nsa_rows"] == 2
+    assert miss["nsa_share"] == pytest.approx(2 / 11)
+    assert miss["coord_zero_rows"] == 2
+    assert miss["nsa_rows_with_real_coords"] == 0
+    assert miss["nsa_rows_with_division"] == 1
+    assert miss["nr_injury_share"] == pytest.approx(0.0)
+    assert miss["overall_injury_share"] == pytest.approx(2 / 11)
+
+
+def test_column_missing_assigns_sentinels_to_their_columns() -> None:
+    per_column = column_missing(_raw()).set_index("column")
+
+    assert per_column.loc["BICYCLE", "not_reported"] == 1
+    assert per_column.loc["PEDESTRIAN", "not_reported"] == 0
+    assert per_column.loc["PEDESTRIAN", "nulls"] == 1
+    assert per_column.loc["HOOD_158", "placeholder"] == 2
+    assert per_column.loc["LONG_WGS84", "placeholder"] == 2
+    assert per_column.loc["x", "placeholder"] == 2
+    assert per_column.loc["y", "placeholder"] == 2
+    assert per_column.loc["OCC_HOUR", "nulls"] == 0
+
+
+def test_rate_table_orders_categories_and_drops_absent_ones() -> None:
+    table = rate_table(kept_frame(_raw()), "OCC_MONTH", order=MONTH_ORDER)
+
+    assert table.index.tolist() == ["January", "February", "June"]
+    assert table.loc["January", "size"] == 2
+    assert table.loc["June", "mean"] == pytest.approx(2 / 3)
+
+
+def test_cramers_v_bounds() -> None:
+    tied = pd.Series(["a", "a", "b", "b", "a", "b", "a", "b"])
+    mirrored = pd.Series(["p", "p", "q", "q", "p", "q", "p", "q"])
+    independent_x = pd.Series(["a"] * 50 + ["b"] * 50)
+    independent_y = pd.Series(["p", "q"] * 50)
+
+    assert cramers_v(tied, mirrored) == pytest.approx(1.0)
+    assert cramers_v(independent_x, independent_y) == pytest.approx(0.0)
+
+
+def test_v_matrix_is_symmetric_with_a_unit_diagonal() -> None:
+    vmat = v_matrix(kept_frame(_raw()))
+
+    assert vmat.shape == (6, 6)
+    assert vmat.index.tolist() == vmat.columns.tolist()
+    assert (vmat.to_numpy().diagonal() == 1.0).all()
+    assert (vmat.to_numpy() == vmat.to_numpy().T).all()
+
+
+def test_explore_writes_every_figure_and_a_serializable_stats_file(
+    tmp_path: Path,
+) -> None:
+    payload = explore(_raw(), tmp_path, hood_min_rows=1)
+
+    written = sorted(path.name for path in tmp_path.iterdir())
+    assert written == sorted(FIGURE_FILES)
+    assert len(payload["figures"]) == 8
+    assert payload["kept"]["rows"] == 7
+    assert payload["kept"]["vru_positive"] == 3
+    assert payload["kept"]["vru_rate"] == pytest.approx(3 / 7, abs=1e-6)
+    assert payload["raw"]["rows"] == 11
+
+    stats = json.loads((tmp_path / "exploration_stats.json").read_text())
+    assert stats["kept"]["vru_rate"] == payload["kept"]["vru_rate"]
+    assert stats["vru_rate_by_hour"]["8"] == pytest.approx(0.5)
+    assert stats["vru_rate_by_hour"]["21"] == pytest.approx(2 / 3)
+    assert stats["figures"] == payload["figures"]
+
+
+def test_field_table_md_names_every_schema_column(tmp_path: Path) -> None:
+    path = render_field_table_md(_raw(), missingness(_raw()), tmp_path)
+
+    text = path.read_text()
+    for column in (
+        "OBJECTID",
+        "EVENT_UNIQUE_ID",
+        "BICYCLE",
+        "NEIGHBOURHOOD_158",
+        "x",
+    ):
+        assert f"`{column}`" in text
+    assert "January / February / June" in text
+    assert "Monday / Friday / Sunday" in text

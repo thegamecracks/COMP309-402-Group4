@@ -11,7 +11,7 @@ cleaned file is stage 2's job, not this one.
 import json
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any, Final
+from typing import Final, TypedDict
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -134,6 +134,101 @@ RATE_COLOR: Final = "#1f6f8b"
 COUNT_COLOR: Final = "#c3ccd3"
 
 
+class RawStats(TypedDict):
+    """Shape of the raw snapshot."""
+
+    rows: int
+    columns: int
+
+
+class KeptStats(TypedDict):
+    """The label's balance on the modelling frame."""
+
+    rows: int
+    vru_positive: int
+    vru_rate: float
+    bicycle_positive: int
+    bicycle_rate: float
+
+
+class MeanStats(TypedDict):
+    """Means of the numeric features."""
+
+    occ_hour: float
+    latitude: float
+    longitude: float
+
+
+class PearsonStats(TypedDict):
+    """Pearson correlation between each numeric column and the label."""
+
+    occ_hour: float
+    occ_year: float
+    latitude: float
+    longitude: float
+    fatalities: float
+
+
+class CramersVStats(TypedDict):
+    """The Cramér's V matrix and the labels for its axes."""
+
+    labels: list[str]
+    matrix: list[list[float]]
+
+
+class NeighbourhoodRecord(TypedDict):
+    """One ranked neighbourhood."""
+
+    neighbourhood: str
+    collisions: int
+    vru_share: float
+
+
+class NeighbourhoodStats(TypedDict):
+    """The neighbourhood ranking counts and its extremes."""
+
+    kept_count: int
+    ranked_count: int
+    top: list[NeighbourhoodRecord]
+    bottom: list[NeighbourhoodRecord]
+
+
+class MissingnessStats(TypedDict):
+    """Counts behind the missing-data analysis."""
+
+    null_cells: int
+    null_rows: int
+    nr_rows: int
+    nr_injury_share: float
+    overall_injury_share: float
+    nsa_rows: int
+    nsa_share: float
+    coord_zero_rows: int
+    nsa_rows_with_real_coords: int
+    nsa_rows_with_division: int
+
+
+class ExplorationStats(TypedDict):
+    """Every number the exploration doc cites, as written to disk."""
+
+    raw: RawStats
+    kept: KeptStats
+    means: MeanStats
+    pearson_r_vs_vru: PearsonStats
+    cramers_v: CramersVStats
+    vru_rate_by_hour: dict[str, float]
+    collisions_by_hour: dict[str, int]
+    vru_rate_by_month: dict[str, float]
+    collisions_by_month: dict[str, int]
+    vru_rate_by_dow: dict[str, float]
+    collisions_by_dow: dict[str, int]
+    vru_rate_by_year: dict[str, float]
+    collisions_by_year: dict[str, int]
+    neighbourhoods: NeighbourhoodStats
+    missingness: MissingnessStats
+    figures: list[str]
+
+
 def run() -> None:
     """Stage entry point: read the snapshot and write ``figures/``."""
     payload = explore(load_raw(), FIGURES_DIR)
@@ -150,7 +245,7 @@ def explore(
     out_dir: Path,
     *,
     hood_min_rows: int = HOOD_MIN_ROWS,
-) -> dict[str, Any]:
+) -> ExplorationStats:
     """Compute every exploration statistic and write the figures under ``out_dir``."""
     out_dir.mkdir(parents=True, exist_ok=True)
     _apply_style()
@@ -176,8 +271,18 @@ def explore(
         render_neighbourhoods(hood_t, base, out_dir, hood_min_rows),
     ]
 
-    payload = _stats_payload(raw, kept, hour_t, month_t, dow_t, year_t, hood_t, vmat, miss)
-    payload["figures"] = [str(path) for path in written]
+    payload = _stats_payload(
+        raw,
+        kept,
+        hour_t,
+        month_t,
+        dow_t,
+        year_t,
+        hood_t,
+        vmat,
+        miss,
+        figures=[str(path) for path in written],
+    )
     (out_dir / "exploration_stats.json").write_text(json.dumps(payload, indent=2) + "\n")
     return payload
 
@@ -239,7 +344,7 @@ def pearson_r(x: pd.Series, y: pd.Series) -> float:
     return float(np.corrcoef(x.to_numpy(dtype=float), y.to_numpy(dtype=float))[0, 1])
 
 
-def missingness(raw: pd.DataFrame) -> dict[str, float]:
+def missingness(raw: pd.DataFrame) -> MissingnessStats:
     """Counts behind the missing-data analysis, on the raw snapshot."""
     participants = raw.loc[:, list(PARTICIPANTS)]
     nr = (participants == "N/R").any(axis=1)
@@ -250,10 +355,10 @@ def missingness(raw: pd.DataFrame) -> dict[str, float]:
         "null_cells": int(raw.isna().to_numpy().sum()),
         "null_rows": int(raw.isna().any(axis=1).sum()),
         "nr_rows": int(nr.sum()),
-        "nr_injury_share": float(injury[nr].mean()),
-        "overall_injury_share": float(injury.mean()),
+        "nr_injury_share": round(float(injury[nr].mean()), 6),
+        "overall_injury_share": round(float(injury.mean()), 6),
         "nsa_rows": int(nsa.sum()),
-        "nsa_share": float(nsa.mean()),
+        "nsa_share": round(float(nsa.mean()), 6),
         "coord_zero_rows": int(coord_zero.sum()),
         "nsa_rows_with_real_coords": int((nsa & ~coord_zero).sum()),
         "nsa_rows_with_division": int((nsa & (raw["DIVISION"] != "NSA")).sum()),
@@ -342,7 +447,7 @@ def _calendar_order(values: Iterable[object]) -> list[str]:
     return sorted(str(value) for value in as_set)
 
 
-def render_field_table_md(raw: pd.DataFrame, miss: dict[str, float], out_dir: Path) -> Path:
+def render_field_table_md(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path) -> Path:
     """The full 23-row field table as generated markdown."""
     per_column = column_missing(raw)
     lines = [
@@ -374,7 +479,7 @@ def render_field_table_md(raw: pd.DataFrame, miss: dict[str, float], out_dir: Pa
     return path
 
 
-def render_field_table_png(raw: pd.DataFrame, miss: dict[str, float], out_dir: Path) -> Path:
+def render_field_table_png(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path) -> Path:
     """A slide-sized excerpt of the field table: features, label inputs, one location field."""
     kept = kept_frame(raw)
     excerpt = (
@@ -445,7 +550,7 @@ def render_field_table_png(raw: pd.DataFrame, miss: dict[str, float], out_dir: P
     return _save(fig, out_dir / "field_table.png")
 
 
-def render_missingness(raw: pd.DataFrame, miss: dict[str, float], out_dir: Path) -> Path:
+def render_missingness(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path) -> Path:
     """Per-column share of null, N/R, and placeholder rows, in schema order."""
     per_column = column_missing(raw)
     rows = len(raw)
@@ -652,7 +757,7 @@ def _counts(table: pd.DataFrame) -> dict[str, int]:
     return {str(key): int(value) for key, value in table["size"].items()}
 
 
-def _hood_records(table: pd.DataFrame) -> list[dict[str, object]]:
+def _hood_records(table: pd.DataFrame) -> list[NeighbourhoodRecord]:
     return [
         {
             "neighbourhood": str(name),
@@ -672,8 +777,10 @@ def _stats_payload(
     year_t: pd.DataFrame,
     hood_t: pd.DataFrame,
     vmat: pd.DataFrame,
-    miss: dict[str, float],
-) -> dict[str, Any]:
+    miss: MissingnessStats,
+    *,
+    figures: list[str],
+) -> ExplorationStats:
     """Every number the exploration doc cites, in one JSON-serializable dict."""
     vru = kept["VRU"]
     return {
@@ -715,8 +822,6 @@ def _stats_payload(
             "top": _hood_records(hood_t.head(10)),
             "bottom": _hood_records(hood_t.tail(10)),
         },
-        "missingness": {
-            key: round(value, 6) if isinstance(value, float) else value
-            for key, value in miss.items()
-        },
+        "missingness": miss,
+        "figures": figures,
     }

@@ -63,7 +63,8 @@ person or address (C1).
   training gate in `../schedule.md` is met. No report or deck is produced, so the evidence lives in
   the docs and the artifacts an iteration is answered from rather than in a separate write-up.
 - **C4** The model loads from a `pickle` file inside Flask with no external service and no live
-  data feed, so the demo runs from the committed checkout.
+  data feed, so the demo runs offline from a checkout, with `models/` either committed or rebuilt
+  by `uv run comp309-predictor --all`.
 - **C5** Every number shown at an iteration is reproducible by a committed script.
 
 ## Definition of done

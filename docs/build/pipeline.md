@@ -75,9 +75,11 @@ figure script, or API handler applies a transform outside it.
   ```
 - `scripts/` — standalone entry points outside every package (`scripts/verify_adr_0001.py`).
 - `data/raw/`, `data/processed/`, `models/`, `figures/` — artifacts at the repository root,
-  addressed relative to the working directory, so every stage runs from the root. `data/raw/` and
-  `models/` are committed so the demo runs from the committed checkout (C4); `data/processed/` and `figures/` are
-  ignored, and the figures an iteration shows come from a fresh run (C5).
+  addressed relative to the working directory, so every stage runs from the root. `data/raw/` is
+  committed, and so is `models/` while the submission archive stays under Luminate's 100 MB cap
+  (`../submission.md`); if it has to be ignored, `uv run comp309-predictor --all` rebuilds it
+  before the demo (C4). `data/processed/` and
+  `figures/` are ignored, and the figures an iteration shows come from a fresh run (C5).
 
 ## Conventions
 

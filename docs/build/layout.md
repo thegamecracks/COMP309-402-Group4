@@ -40,7 +40,7 @@ else. Run from the root.
 | --- | --- | --- |
 | `data/raw/` | yes — read-only snapshot | `../data/dataset.md` §1 |
 | `data/processed/` | no | stages 2–4 |
-| `models/` | yes — the demo runs from the committed checkout (C4) | stages 5–6 |
+| `models/` | yes — while the archive fits Luminate's cap (C4, `../submission.md`) | stages 5–6 |
 | `figures/` | no | stages 1 and 6 |
 
 `pipeline.md` owns the stage contract; this table only says which of its paths git tracks. Ignored

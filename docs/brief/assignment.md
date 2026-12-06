@@ -88,8 +88,8 @@ still support a categorical label, which is what the "returned or not" example w
   are arbitrary (answer 1 below).
 - Uploaded to the school's Luminate platform by 2026-12-17. The peer review tied to the submission
   is due the same day, so 12-17 is the deadline for the archive too.
-- Luminate caps uploads at 100 MB. `data/raw/` stays in the archive while the result fits;
-  `../submission.md` has the pre-flight check.
+- Luminate caps uploads at 100 MB. `data/raw/` stays in the archive while the result fits, and
+  `models/` is committed only while it fits too; `../submission.md` has the pre-flight check.
 
 ## Class demo (2026-12-17)
 

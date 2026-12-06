@@ -225,6 +225,7 @@ __marimo__/
 !docs/build/**
 
 # Pipeline artifacts (see docs/build/pipeline.md).
-# data/raw/ stays committed; models/*.pkl is committed too, so the demo runs offline (C4).
+# data/raw/ stays committed; models/*.pkl stays committed while the submission archive fits
+# Luminate's 100 MB cap (C4, docs/submission.md).
 data/processed/
 figures/

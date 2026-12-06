@@ -11,6 +11,8 @@ demo on 2026-12-17 is ungraded.
   day, so the archive is due then too.
 - **Notebooks are included**, and their output is what shows the exploratory figures: `figures/`
   and `data/processed/` are gitignored, so they are rebuilt by the stages rather than shipped.
+- **Size cap:** Luminate rejects uploads over 100 MB. `data/raw/` stays in the archive while the
+  result fits, and `models/` is committed only while it fits too (`build/layout.md`).
 - **Filename:** `Traffic_Collisions_Group4_Section402_COMP309Project.zip`, per the answer recorded
   in `brief/assignment.md`.
 
@@ -20,10 +22,14 @@ Pre-flight:
 git switch main && git status --short          # nothing uncommitted
 uv run comp309-predictor --all                 # artifacts rebuild from the snapshot
 git archive --format=zip --output=Traffic_Collisions_Group4_Section402_COMP309Project.zip main
+du -h Traffic_Collisions_Group4_Section402_COMP309Project.zip   # under 100 MB
 unzip -l Traffic_Collisions_Group4_Section402_COMP309Project.zip
 ```
 
-The archive must unzip into a checkout that runs: `uv sync`, then `uv run comp309-api`.
+The archive must unzip into a checkout that runs: `uv sync`, `uv run comp309-predictor --all` if
+`models/` is not in the archive, then `uv run comp309-api`. If the size check fails, `models/` is
+the first thing to leave git — it is rebuilt by the pipeline — and `data/raw/` the last, because
+the verifiers re-derive the ADR figures from it.
 
 ## Class demo (2026-12-17)
 

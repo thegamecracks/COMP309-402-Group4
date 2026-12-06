@@ -1,4 +1,4 @@
-# Schedule: one week to 2026-12-03
+# Schedule: three iterations to 2026-12-10
 
 Gates and their exit criteria only. Task ownership, status, and discussion live in GitHub
 issues; this file never lists who is doing what. Each gate is met when its criteria are
@@ -7,7 +7,15 @@ observable in the repo, not when they are reported as done.
 Some gates create a document that does not exist yet: a path inside a gate's criteria names that
 gate's output, not something to go and read today.
 
-Today is 2026-11-24. Presentation is Thursday 2026-12-03.
+Today is 2026-12-06. Grading is by iterations on measured progress: 2026-12-03 (completed),
+2026-12-08, and 2026-12-10. An iteration asks what the work is and why, so the docs have to answer
+for it, not merely exist.
+
+| Iteration | Gates whose output it looks at |
+| --- | --- |
+| 2026-12-03 (completed) | G0, G1 |
+| 2026-12-08 | G2, G3 |
+| 2026-12-10 | G4 |
 
 ## G0: repo ready
 
@@ -29,7 +37,8 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
   `docs/data/exploration.md`.
 - Feature set decided and written to `docs/build/modeling.md`, including the encoding and
   imbalance strategy, and the `Pipeline` steps that implement them.
-- Report sections 3 and 4 drafted, and the deck slides summarizing them.
+- `docs/data/exploration.md` and `docs/build/modeling.md` answer the exploration and
+  feature-selection topics at iteration 2.
 
 ## G3: model chosen
 
@@ -38,7 +47,8 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
   as files, not screenshots.
 - Best model pickled to `models/`; choice and rejected alternatives in `docs/build/modeling.md`
   plus an ADR.
-- Report sections 5 and 6 drafted, and the deck slides summarizing them.
+- `docs/build/modeling.md` and `models/comparison.md` answer the modelling and model-building
+  topics at iteration 2.
 
 ## G4: deployment working
 
@@ -48,17 +58,12 @@ Today is 2026-11-24. Presentation is Thursday 2026-12-03.
 
 ## G5: rehearsal
 
-- Word report complete: all six sections, the first two written last.
-- Deck complete: a summary of every report section, including executive summary and solution
-  overview.
 - Dry run from a clean checkout, timed, with dependencies installed ahead of time.
-- Zip assembled, containing the repo, the report, and the deck, and named per
-  `brief/assignment.md`.
 
-## G6: present and submit
+## G6: demo and submission
 
-- Live demo executed; assumptions, constraints, and technologies stated on the slides.
-- Zip uploaded to the Week 14 folder.
+- Live demo executed, with the assumptions, constraints, and technologies explained.
+- Submission assembled and uploaded per `brief/assignment.md`.
 
 ## If a gate slips
 

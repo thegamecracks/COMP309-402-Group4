@@ -42,13 +42,13 @@ flowchart TD
     i06["#6 · Document schema table, label derivation, and class balance"]
     i07["#7 · Scaffold data processing pipeline"]
     i24{"#24 · Ask about submission requirements (report vs. presentation, filename)"}
+    i30{"#30 · Record iteration grading, the archive submission, and the ungraded demo"}
   end
 
   subgraph G2["G2 · exploration done"]
     i08["#8 · Explore dataset for correlations"]
     i09["#9 · Write script to clean dataset"]
     i10{"#10 · Decide encoding, imbalance, and the client's snap radius"}
-    i11["#11 · Deck sections 3–4: Data exploration and findings; Feature selection"]
   end
 
   subgraph G3["G3 · model chosen"]
@@ -57,7 +57,6 @@ flowchart TD
     i14["#14 · Train logistic regression and decision tree models"]
     i15["#15 · Score and evaluate models"]
     i16{"#16 · Choose best fitting model from evaluation"}
-    i17["#17 · Deck sections 5–6: Data modelling; Model building"]
     i18["#18 · (Optional) Add fancy features like models and visualizations"]
   end
 
@@ -70,13 +69,12 @@ flowchart TD
   end
 
   subgraph G5["G5 · rehearsal"]
-    i25["#25 · Deck sections 1–2: Executive summary; Overview of the solution"]
-    i26["#26 · Dry run from a clean checkout, timed"]
-    i27["#27 · Assemble and name the submission zip"]
+    i26["#26 · Rehearse the clean checkout, the demo, and the archive"]
+    i27["#27 · Submit git archive main to Luminate"]
   end
 
-  subgraph G6["G6 · present and submit"]
-    i28["#28 · Present live and upload the zip"]
+  subgraph G6["G6 · demo and submission"]
+    i28["#28 · Demo the project to the class on 2026-12-17"]
   end
 
   i02 --> i04
@@ -88,37 +86,30 @@ flowchart TD
   i07 --> i08
   i07 --> i09
   i08 --> i10
-  i08 --> i11
   i09 --> i10
-  i10 --> i11
   i10 --> i12
   i12 --> i13
   i12 --> i19
   i13 --> i14
   i14 --> i15
   i15 --> i16
-  i15 --> i17
   i15 --> i18
   i15 --> i19
-  i16 --> i17
   i19 --> i20
   i19 --> i22
   i19 --> i23
   i20 --> i21
   i21 --> i26
   i22 --> i23
-  i22 --> i25
-  i11 --> i25
-  i17 --> i25
   i23 --> i26
-  i24 --> i27
-  i25 --> i26
+  i24 --> i30
+  i30 --> i27
   i26 --> i27
   i27 --> i28
 
   classDef decision fill:#fdf0d5,stroke:#b8860b,stroke-width:2px,color:#000
   classDef optional fill:#f6f6f6,stroke:#888,stroke-dasharray:5 4,color:#444
-  class i04,i10,i16,i20,i24 decision
+  class i04,i10,i16,i20,i24,i30 decision
   class i18 optional
 
   click i01 "https://github.com/thegamecracks/COMP309-402-Group4/issues/1"
@@ -131,13 +122,11 @@ flowchart TD
   click i08 "https://github.com/thegamecracks/COMP309-402-Group4/issues/8"
   click i09 "https://github.com/thegamecracks/COMP309-402-Group4/issues/9"
   click i10 "https://github.com/thegamecracks/COMP309-402-Group4/issues/10"
-  click i11 "https://github.com/thegamecracks/COMP309-402-Group4/issues/11"
   click i12 "https://github.com/thegamecracks/COMP309-402-Group4/issues/12"
   click i13 "https://github.com/thegamecracks/COMP309-402-Group4/issues/13"
   click i14 "https://github.com/thegamecracks/COMP309-402-Group4/issues/14"
   click i15 "https://github.com/thegamecracks/COMP309-402-Group4/issues/15"
   click i16 "https://github.com/thegamecracks/COMP309-402-Group4/issues/16"
-  click i17 "https://github.com/thegamecracks/COMP309-402-Group4/issues/17"
   click i18 "https://github.com/thegamecracks/COMP309-402-Group4/issues/18"
   click i19 "https://github.com/thegamecracks/COMP309-402-Group4/issues/19"
   click i20 "https://github.com/thegamecracks/COMP309-402-Group4/issues/20"
@@ -145,8 +134,8 @@ flowchart TD
   click i22 "https://github.com/thegamecracks/COMP309-402-Group4/issues/22"
   click i23 "https://github.com/thegamecracks/COMP309-402-Group4/issues/23"
   click i24 "https://github.com/thegamecracks/COMP309-402-Group4/issues/24"
-  click i25 "https://github.com/thegamecracks/COMP309-402-Group4/issues/25"
   click i26 "https://github.com/thegamecracks/COMP309-402-Group4/issues/26"
   click i27 "https://github.com/thegamecracks/COMP309-402-Group4/issues/27"
   click i28 "https://github.com/thegamecracks/COMP309-402-Group4/issues/28"
+  click i30 "https://github.com/thegamecracks/COMP309-402-Group4/issues/30"
 ```

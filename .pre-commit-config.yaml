@@ -21,8 +21,8 @@ repos:
     hooks:
       # https://github.com/biomejs/pre-commit
       - id: bun-check
-        name: bun check
-        entry: bun check
+        name: bun run check
+        entry: bun run check
         language: system
         types: [text]
         files: \.(jsx?|tsx?|c(js|ts)|m(js|ts)|d\.(ts|cts|mts)|jsonc?|css|svelte|vue|astro|graphql|gql|md|yml|yaml)$

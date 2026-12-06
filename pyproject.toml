@@ -58,7 +58,9 @@ ignore = [
     "ANN401",  # Any types
     "ARG",     # unused arguments
     "CPY",     # copyright
-    "D",       # docstrings
+    "D105",    # magic docstring
+    "D203",    # incorrect blank line before class
+    "D213",    # multi line summary second line
     "EM101",   # raw strings in exceptions
     "EM102",   # f-strings in exceptions
     "ERA001",  # commented code

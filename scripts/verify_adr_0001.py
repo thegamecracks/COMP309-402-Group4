@@ -381,6 +381,7 @@ def _report(title: str, measurements: dict[str, str]) -> int:
 
 
 def main() -> None:
+    """Re-derive every ADR 0001 figure and exit non-zero if one disagrees with the prose."""
     started = perf_counter()
     auto = _load("Auto_Theft_Open_Data_*.csv*")
     raw = _load("Traffic_Collisions_Open_Data_*.csv*")

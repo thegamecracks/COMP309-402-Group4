@@ -228,6 +228,7 @@ def _report(title: str, measurements: dict[str, str]) -> int:
 
 
 def main() -> None:
+    """Re-derive every ADR 0003 figure and exit non-zero if one disagrees with the prose."""
     started = perf_counter()
     frame = _clean(_load())
 

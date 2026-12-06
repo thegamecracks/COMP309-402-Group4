@@ -20,6 +20,7 @@ def _stages(calls: list[str]) -> tuple[Stage, ...]:
 
 
 def test_empty_registry_lists_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+    """Say so instead of crashing: listing computes a column width from the stage names."""
     main([], stages=())
 
     assert capsys.readouterr().out == "No stages registered.\n"
@@ -28,6 +29,7 @@ def test_empty_registry_lists_nothing(capsys: pytest.CaptureFixture[str]) -> Non
 def test_listing_shows_stages_in_registry_order(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """Show the pipeline order: the registry is the only place it is defined."""
     main([], stages=_stages([]))
 
     out = capsys.readouterr().out
@@ -39,6 +41,7 @@ def test_listing_shows_stages_in_registry_order(
 
 
 def test_named_stage_runs_only_that_stage(capsys: pytest.CaptureFixture[str]) -> None:
+    """Run one stage alone, so a rerun does not redo the whole chain."""
     calls: list[str] = []
 
     main(["clean"], stages=_stages(calls))
@@ -48,6 +51,7 @@ def test_named_stage_runs_only_that_stage(capsys: pytest.CaptureFixture[str]) ->
 
 
 def test_all_runs_every_stage_in_order(capsys: pytest.CaptureFixture[str]) -> None:
+    """Run the chain in registry order, because each stage reads the previous one's artifact."""
     calls: list[str] = []
 
     main(["--all"], stages=_stages(calls))
@@ -59,6 +63,7 @@ def test_all_runs_every_stage_in_order(capsys: pytest.CaptureFixture[str]) -> No
 def test_unknown_stage_exits_with_a_usage_error(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """Fail loudly on a typo rather than exiting successfully having run nothing."""
     with pytest.raises(SystemExit) as excinfo:
         main(["missing"], stages=_stages([]))
 
@@ -69,6 +74,7 @@ def test_unknown_stage_exits_with_a_usage_error(
 def test_stage_name_and_all_are_mutually_exclusive(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """Refuse the ambiguous invocation instead of silently picking one of the two."""
     with pytest.raises(SystemExit) as excinfo:
         main(["clean", "--all"], stages=_stages([]))
 
@@ -80,6 +86,7 @@ def test_empty_chain_creates_no_artifacts(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Leave directory creation to the stages, so the CLI cannot invent artifact paths."""
     monkeypatch.chdir(tmp_path)
 
     main(["--all"], stages=())
@@ -88,6 +95,7 @@ def test_empty_chain_creates_no_artifacts(
 
 
 def test_chain_stops_at_the_first_failing_stage() -> None:
+    """Stop the chain, so later stages do not run against the artifact that failed to appear."""
     calls: list[str] = []
 
     def fail() -> None:

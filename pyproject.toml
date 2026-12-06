@@ -12,6 +12,9 @@ dev = [
     "ty>=0.0.110",
 ]
 
+[tool.uv]
+exclude-newer = "3 days"
+
 [tool.uv.sources]
 comp309-api = { workspace = true }
 comp309-predictor = { workspace = true }

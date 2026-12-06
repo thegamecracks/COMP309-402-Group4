@@ -37,7 +37,7 @@ them.
 - **The data is preliminary and unverified** — supplied by reporting parties, not confirmed by
   investigation (A4).
 - **No personal information** is released under MFIPPA, and we introduce none (C2).
-- Records describe *reported* occurrences only (A1).
+- Records describe _reported_ occurrences only (A1).
 
 ## 3. Traffic Collisions (ASR-T-TBL-001)
 
@@ -51,31 +51,31 @@ descriptions below are the PDF's, quoted or paraphrased; observed values are mea
 `dtype` is what pandas 3 reads without hints. "Nulls" counts empty cells; a sentinel value such as
 `N/R` is not a null and is called out separately.
 
-| # | Column | dtype | Observed values / range | Nulls | Description and notes |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `OBJECTID` | int64 | 1–841,092, unique | 0 | Portal row identifier, not in the PDF's field list. Stable only for this snapshot. |
-| 2 | `EVENT_UNIQUE_ID` | str | 841,092 distinct; `GO-` + digits, 2 rows lower-case `go-` | 0 | PDF: "Offence Number". Natural key. Compare case-insensitively; the 2 lower-case rows are 2019 and 2025 offences. |
-| 3 | `OCC_DATE` | str | 2014-01-01 – 2026-09-30 | 0 | PDF: "Date Collision Occurred (time is displayed in UTC format when downloaded as a CSV)". The time component is always `04:00:00` under daylight time and `05:00:00` otherwise — local midnight rendered in UTC, not a real time of day. Date part agrees with `OCC_YEAR`/`OCC_MONTH`/`OCC_DOW` on 100% of rows. |
-| 4 | `OCC_MONTH` | str | 12 English month names | 0 | Month of occurrence. No padding or whitespace. |
-| 5 | `OCC_DOW` | str | 7 English day names | 0 | Day of week of occurrence. |
-| 6 | `OCC_YEAR` | int64 | 2014–2026 | 0 | 2026 is partial (ends 2026-09-30). |
-| 7 | `OCC_HOUR` | int64 | 0–23 | 0 | Hour of occurrence, local time. The only usable source of time of day. |
-| 8 | `DIVISION` | str | `D11`…`D55`, `NSA` | 0 | Police division of occurrence. 16 real divisions; `NSA` on 118,175 rows (a subset of the unlocated rows below). |
-| 9 | `FATALITIES` | int64 | 0–4 | 0 | PDF: "Number of Person's Killed associated with the Collision". Non-zero on 695 rows (0.08%). |
-| 10 | `INJURY_COLLISIONS` | str | `YES`, `NO` | 4 | PDF: "Indicates whether a Collision had an associated Injury". 13.7% `YES`. |
-| 11 | `FTR_COLLISIONS` | str | `YES`, `NO` | 4 | PDF: "…associated to Fail to Remain". 17.4% `YES`. |
-| 12 | `PD_COLLISIONS` | str | `YES`, `NO` | 4 | PDF: "…associated to Property Damage". 70.9% `YES`. |
-| 13 | `HOOD_158` | str | `001`–`158` zero-padded, `NSA` | 0 | PDF: "Identifier of Neighbourhood". 159 values: 158 hoods + `NSA`. |
-| 14 | `NEIGHBOURHOOD_158` | str | `Name (code)`, `NSA` | 0 | PDF: "Name of Neighbourhood where Collision Occurred". 159 values, one per `HOOD_158`. |
-| 15 | `LONG_WGS84` | float64 | −79.6392 – 0.0 | 0 | PDF: "Longitude Coordinate (Offset to nearest intersection)". Exactly `0.0` on the 136,730 unlocated rows. |
-| 16 | `LAT_WGS84` | float64 | 0.0 – 43.8532 | 0 | PDF: same offset caveat. Exactly `0.0` on the same rows. |
-| 17 | `AUTOMOBILE` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a person in an automobile". `N/R` = not reported. |
-| 18 | `MOTORCYCLE` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a person in a motorcycle". |
-| 19 | `PASSENGER` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a passenger in a motor vehicle". |
-| 20 | `BICYCLE` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a cyclist". Label input. 13,658 `YES`. |
-| 21 | `PEDESTRIAN` | str | `YES`, `NO`, `N/R` | 4 | PDF: "…involved a pedestrian". Label input. 20,931 `YES`. |
-| 22 | `x` | float64 | −8,865,400 – 0.0 | 0 | Web Mercator easting (EPSG:3857), same location as `LONG_WGS84` at finer precision. `0` on the unlocated rows. Not a feature. |
-| 23 | `y` | float64 | 0.0 – 5,442,747 | 0 | Web Mercator northing, pairs with `x`. `0` on the unlocated rows. Not a feature. |
+| #   | Column              | dtype   | Observed values / range                                   | Nulls | Description and notes                                                                                                                                                                                                                                                                                             |
+| --- | ------------------- | ------- | --------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `OBJECTID`          | int64   | 1–841,092, unique                                         | 0     | Portal row identifier, not in the PDF's field list. Stable only for this snapshot.                                                                                                                                                                                                                                |
+| 2   | `EVENT_UNIQUE_ID`   | str     | 841,092 distinct; `GO-` + digits, 2 rows lower-case `go-` | 0     | PDF: "Offence Number". Natural key. Compare case-insensitively; the 2 lower-case rows are 2019 and 2025 offences.                                                                                                                                                                                                 |
+| 3   | `OCC_DATE`          | str     | 2014-01-01 – 2026-09-30                                   | 0     | PDF: "Date Collision Occurred (time is displayed in UTC format when downloaded as a CSV)". The time component is always `04:00:00` under daylight time and `05:00:00` otherwise — local midnight rendered in UTC, not a real time of day. Date part agrees with `OCC_YEAR`/`OCC_MONTH`/`OCC_DOW` on 100% of rows. |
+| 4   | `OCC_MONTH`         | str     | 12 English month names                                    | 0     | Month of occurrence. No padding or whitespace.                                                                                                                                                                                                                                                                    |
+| 5   | `OCC_DOW`           | str     | 7 English day names                                       | 0     | Day of week of occurrence.                                                                                                                                                                                                                                                                                        |
+| 6   | `OCC_YEAR`          | int64   | 2014–2026                                                 | 0     | 2026 is partial (ends 2026-09-30).                                                                                                                                                                                                                                                                                |
+| 7   | `OCC_HOUR`          | int64   | 0–23                                                      | 0     | Hour of occurrence, local time. The only usable source of time of day.                                                                                                                                                                                                                                            |
+| 8   | `DIVISION`          | str     | `D11`…`D55`, `NSA`                                        | 0     | Police division of occurrence. 16 real divisions; `NSA` on 118,175 rows (a subset of the unlocated rows below).                                                                                                                                                                                                   |
+| 9   | `FATALITIES`        | int64   | 0–4                                                       | 0     | PDF: "Number of Person's Killed associated with the Collision". Non-zero on 695 rows (0.08%).                                                                                                                                                                                                                     |
+| 10  | `INJURY_COLLISIONS` | str     | `YES`, `NO`                                               | 4     | PDF: "Indicates whether a Collision had an associated Injury". 13.7% `YES`.                                                                                                                                                                                                                                       |
+| 11  | `FTR_COLLISIONS`    | str     | `YES`, `NO`                                               | 4     | PDF: "…associated to Fail to Remain". 17.4% `YES`.                                                                                                                                                                                                                                                                |
+| 12  | `PD_COLLISIONS`     | str     | `YES`, `NO`                                               | 4     | PDF: "…associated to Property Damage". 70.9% `YES`.                                                                                                                                                                                                                                                               |
+| 13  | `HOOD_158`          | str     | `001`–`158` zero-padded, `NSA`                            | 0     | PDF: "Identifier of Neighbourhood". 159 values: 158 hoods + `NSA`.                                                                                                                                                                                                                                                |
+| 14  | `NEIGHBOURHOOD_158` | str     | `Name (code)`, `NSA`                                      | 0     | PDF: "Name of Neighbourhood where Collision Occurred". 159 values, one per `HOOD_158`.                                                                                                                                                                                                                            |
+| 15  | `LONG_WGS84`        | float64 | −79.6392 – 0.0                                            | 0     | PDF: "Longitude Coordinate (Offset to nearest intersection)". Exactly `0.0` on the 136,730 unlocated rows.                                                                                                                                                                                                        |
+| 16  | `LAT_WGS84`         | float64 | 0.0 – 43.8532                                             | 0     | PDF: same offset caveat. Exactly `0.0` on the same rows.                                                                                                                                                                                                                                                          |
+| 17  | `AUTOMOBILE`        | str     | `YES`, `NO`, `N/R`                                        | 4     | PDF: "…involved a person in an automobile". `N/R` = not reported.                                                                                                                                                                                                                                                 |
+| 18  | `MOTORCYCLE`        | str     | `YES`, `NO`, `N/R`                                        | 4     | PDF: "…involved a person in a motorcycle".                                                                                                                                                                                                                                                                        |
+| 19  | `PASSENGER`         | str     | `YES`, `NO`, `N/R`                                        | 4     | PDF: "…involved a passenger in a motor vehicle".                                                                                                                                                                                                                                                                  |
+| 20  | `BICYCLE`           | str     | `YES`, `NO`, `N/R`                                        | 4     | PDF: "…involved a cyclist". Label input. 13,658 `YES`.                                                                                                                                                                                                                                                            |
+| 21  | `PEDESTRIAN`        | str     | `YES`, `NO`, `N/R`                                        | 4     | PDF: "…involved a pedestrian". Label input. 20,931 `YES`.                                                                                                                                                                                                                                                         |
+| 22  | `x`                 | float64 | −8,865,400 – 0.0                                          | 0     | Web Mercator easting (EPSG:3857), same location as `LONG_WGS84` at finer precision. `0` on the unlocated rows. Not a feature.                                                                                                                                                                                     |
+| 23  | `y`                 | float64 | 0.0 – 5,442,747                                           | 0     | Web Mercator northing, pairs with `x`. `0` on the unlocated rows. Not a feature.                                                                                                                                                                                                                                  |
 
 The four nulls in rows 10–12 and 17–21 are the same four rows: every one of those columns is
 blank together, so those rows carry neither a label nor a collision type.
@@ -125,14 +125,14 @@ resolve. `OBJECTID` is snapshot-local and must not travel into features or outpu
 
 ### 3.5 Categorical buckets
 
-| Column | Cardinality | Unknown bucket | Action |
-| --- | --- | --- | --- |
-| `OCC_MONTH` | 12 | none | one-hot (or ordinal), complete |
-| `OCC_DOW` | 7 | none | one-hot, complete |
-| `OCC_HOUR` | 24 | none | treat as categorical; the effect is not linear |
-| `DIVISION` | 17 | `NSA` (118,175 rows) | unused feature; `NSA` rows already dropped by the location rule |
-| `HOOD_158` | 159 | `NSA` (136,730 rows) | numeric id, unused as a feature |
-| `NEIGHBOURHOOD_158` | 159 | `NSA` (136,730 rows) | unused as a model feature; the model takes the coordinates in §3.6 |
+| Column              | Cardinality | Unknown bucket       | Action                                                             |
+| ------------------- | ----------- | -------------------- | ------------------------------------------------------------------ |
+| `OCC_MONTH`         | 12          | none                 | one-hot (or ordinal), complete                                     |
+| `OCC_DOW`           | 7           | none                 | one-hot, complete                                                  |
+| `OCC_HOUR`          | 24          | none                 | treat as categorical; the effect is not linear                     |
+| `DIVISION`          | 17          | `NSA` (118,175 rows) | unused feature; `NSA` rows already dropped by the location rule    |
+| `HOOD_158`          | 159         | `NSA` (136,730 rows) | numeric id, unused as a feature                                    |
+| `NEIGHBOURHOOD_158` | 159         | `NSA` (136,730 rows) | unused as a model feature; the model takes the coordinates in §3.6 |
 
 The encodings in the Action column are `ColumnTransformer` steps inside the model's `Pipeline`
 (`../build/pipeline.md`); this table records the choice, not where it runs.

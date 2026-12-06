@@ -31,16 +31,16 @@ neighbourhood) and the public (decide on locks and other precautions).
 
 ## Graded components
 
-| Component | Weight | What earns it |
-| --- | --- | --- |
-| Data exploration | 10% | Column descriptions, types, ranges and values; means, averages, correlations; missing-data analysis; graphs and visualizations |
-| Data modelling | 15% | Missing-data handling, categorical management, normalization and standardization, feature selection, train/test split, class-imbalance handling |
-| Predictive model building | 15% | Logistic regression **and** decision trees at minimum, in scikit-learn |
-| Model scoring and evaluation | 10% | Scores, confusion matrices, ROC; select and recommend the best model |
-| Model deployment | 25% | Flask API; `pickle` serialization and deserialization; client tested on held-out data (Postman is the bare minimum client; Jinja, JS, or React are acceptable and richer) |
-| Report | ~~10%~~ | **Superseded 2026-12-06** — no report is written; the six topics below are what an iteration asks the group to explain |
-| Presentation | ~~10%~~ | **Superseded 2026-12-06** — no deck is made; the 2026-12-17 demo is ungraded |
-| Innovation and creativity | 5% | Open-ended |
+| Component                    | Weight  | What earns it                                                                                                                                                             |
+| ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data exploration             | 10%     | Column descriptions, types, ranges and values; means, averages, correlations; missing-data analysis; graphs and visualizations                                            |
+| Data modelling               | 15%     | Missing-data handling, categorical management, normalization and standardization, feature selection, train/test split, class-imbalance handling                           |
+| Predictive model building    | 15%     | Logistic regression **and** decision trees at minimum, in scikit-learn                                                                                                    |
+| Model scoring and evaluation | 10%     | Scores, confusion matrices, ROC; select and recommend the best model                                                                                                      |
+| Model deployment             | 25%     | Flask API; `pickle` serialization and deserialization; client tested on held-out data (Postman is the bare minimum client; Jinja, JS, or React are acceptable and richer) |
+| Report                       | ~~10%~~ | **Superseded 2026-12-06** — no report is written; the six topics below are what an iteration asks the group to explain                                                    |
+| Presentation                 | ~~10%~~ | **Superseded 2026-12-06** — no deck is made; the 2026-12-17 demo is ungraded                                                                                              |
+| Innovation and creativity    | 5%      | Open-ended                                                                                                                                                                |
 
 The weights are the PDF's; the two superseded rows are no longer part of the total, and the
 professor has not published weights for the iterations.

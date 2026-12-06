@@ -11,11 +11,11 @@ Today is 2026-12-06. Grading is by iterations on measured progress: 2026-12-03 (
 2026-12-08, and 2026-12-10. An iteration asks what the work is and why, so the docs have to answer
 for it, not merely exist.
 
-| Iteration | Gates whose output it looks at |
-| --- | --- |
-| 2026-12-03 (completed) | G0, G1 |
-| 2026-12-08 | G2, G3 |
-| 2026-12-10 | G4 |
+| Iteration              | Gates whose output it looks at |
+| ---------------------- | ------------------------------ |
+| 2026-12-03 (completed) | G0, G1                         |
+| 2026-12-08             | G2, G3                         |
+| 2026-12-10             | G4                             |
 
 ## G0: repo ready
 

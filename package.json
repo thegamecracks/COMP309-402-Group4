@@ -1,5 +1,14 @@
 {
   "name": "comp309",
   "version": "1.0.0",
-  "workspaces": ["packages/*"]
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "biome check --write --no-errors-on-unmatched",
+    "format": "biome format --write --no-errors-on-unmatched"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10"
+  }
 }

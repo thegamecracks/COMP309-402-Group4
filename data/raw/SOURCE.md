@@ -15,11 +15,11 @@ nothing here is edited after download (see `../../docs/data/dataset.md` §1).
 
 ### Files
 
-| File | Bytes | SHA-256 |
-| --- | --- | --- |
+| File                                                      | Bytes      | SHA-256                                                            |
+| --------------------------------------------------------- | ---------- | ------------------------------------------------------------------ |
 | `Traffic_Collisions_Open_Data_8128730402587031536.csv.gz` | 35,917,885 | `2955f4a90c3abf103e5cf4820bf58d4364d4884550b326d004d8454514117737` |
-| `PSDP_Open_Data_Documentation_2026-11-10.pdf` | 722,537 | `406d313f6a714bca8a9821811918b5d2da7d164528afa723846349a8151a6844` |
-| `LICENSE.md` | 5,276 | — |
+| `PSDP_Open_Data_Documentation_2026-11-10.pdf`             | 722,537    | `406d313f6a714bca8a9821811918b5d2da7d164528afa723846349a8151a6844` |
+| `LICENSE.md`                                              | 5,276      | —                                                                  |
 
 The CSV was downloaded plain, hashed
 (`fac7a69cb86a4e998affcd232b32930800d9a30b23ab781adc52d24ae63a81d5`, 158,993,652 bytes,

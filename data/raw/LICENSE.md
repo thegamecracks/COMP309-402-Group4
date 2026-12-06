@@ -20,7 +20,7 @@ If the information provider does not provide a specific attribution statement, o
 
 Contains information licensed under the Open Government Licence – Ontario.
 
-- To reproduce the information accurately.  You must not misrepresent the information or its source;
+- To reproduce the information accurately. You must not misrepresent the information or its source;
 - To use the information in a manner that does not breach or infringe any applicable laws including, but not limited to, the Criminal Code, the Youth Criminal Justice Act, the Human Rights Code, or any Federal or Provincial Privacy Acts;
 - Not to merge or link the information with any other databases for the purpose of attempting to identify an individual person, business, or organization;
 - Not to present the information in such a manner that gives the appearance that you may have received, or had access to, information held by the Toronto Police Service or the Toronto Police Services Board about any identifiable individual person, business, or organization; and,

@@ -5,11 +5,11 @@ Run commands from the repository root, because artifacts are addressed relative 
 
 ## Packages
 
-| Directory | Distribution | Import name | Owns |
-| --- | --- | --- | --- |
+| Directory             | Distribution        | Import name         | Owns                                                            |
+| --------------------- | ------------------- | ------------------- | --------------------------------------------------------------- |
 | `packages/predictor/` | `comp309-predictor` | `comp309.predictor` | `data/raw/` → stages → `data/processed/`, `models/`, `figures/` |
-| `packages/api/` | `comp309-api` | `comp309.api` | the Flask app, its routes, and serving the built client |
-| `packages/frontend/` | — (Bun) | — | the Solid client, described in `packages/frontend/README.md` |
+| `packages/api/`       | `comp309-api`       | `comp309.api`       | the Flask app, its routes, and serving the built client         |
+| `packages/frontend/`  | — (Bun)             | —                   | the Solid client, described in `packages/frontend/README.md`    |
 
 Three names, one package: the directory says `predictor`, uv installs `comp309-predictor`, and
 Python imports `comp309.predictor`. `comp309` is a namespace package split across both Python
@@ -22,12 +22,12 @@ comes from the package that trained the model.
 
 ## Commands
 
-| Task | Command |
-| --- | --- |
-| install both packages | `uv sync` |
-| run the pipeline | `uv run comp309-predictor` |
-| serve the app | `uv run comp309-api` |
-| add a dependency | `uv add --package comp309-predictor <pkg>` |
+| Task                       | Command                                              |
+| -------------------------- | ---------------------------------------------------- |
+| install both packages      | `uv sync`                                            |
+| run the pipeline           | `uv run comp309-predictor`                           |
+| serve the app              | `uv run comp309-api`                                 |
+| add a dependency           | `uv add --package comp309-predictor <pkg>`           |
 | install and run the client | `cd packages/frontend && bun install && bun run dev` |
 
 `uv run` from a member directory resolves to the same workspace `.venv`, but the artifact paths
@@ -36,12 +36,12 @@ else. Run from the root.
 
 ## Artifacts
 
-| Path | Tracked | Written by |
-| --- | --- | --- |
-| `data/raw/` | yes — read-only snapshot | `../data/dataset.md` §1 |
-| `data/processed/` | no | stages 2–4 |
-| `models/` | yes — while the archive fits Luminate's cap (C4, `../submission.md`) | stages 5–6 |
-| `figures/` | no | stages 1 and 6 |
+| Path              | Tracked                                                              | Written by              |
+| ----------------- | -------------------------------------------------------------------- | ----------------------- |
+| `data/raw/`       | yes — read-only snapshot                                             | `../data/dataset.md` §1 |
+| `data/processed/` | no                                                                   | stages 2–4              |
+| `models/`         | yes — while the archive fits Luminate's cap (C4, `../submission.md`) | stages 5–6              |
+| `figures/`        | no                                                                   | stages 1 and 6          |
 
 `pipeline.md` owns the stage contract; this table only says which of its paths git tracks. Ignored
 artifacts are rebuilt by re-running the stage that writes them (C5). `data/processed/clean.*` and

@@ -19,7 +19,6 @@
     "solid-js": "^2.0.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
     "@rsbuild/core": "^2.3.3",
     "@rsbuild/plugin-solid": "^2.1.0",
     "@rsbuild/plugin-tailwindcss": "^2.0.3",

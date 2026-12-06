@@ -58,7 +58,7 @@ criterion 3 is deliberately traded away and the trade is recorded here.
 3. **Feature variety — traded away.** The original wording asked for features beyond date and
    location "so feature selection has something to select". Restricting to time and neighbourhood
    is what removes the circularity that killed the first draft (see Consequences), and it leaves
-   nothing to *select*. The graded feature-selection section is satisfied by **combination
+   nothing to _select_. The graded feature-selection section is satisfied by **combination
    ablation** instead — fitting hour-only, month-only, neighbourhood-only, and their unions, and
    reporting each result. For `BICYCLE` that ablation is the interesting result: hour alone gives
    AUC 0.538, month 0.665, neighbourhood 0.716, month + neighbourhood 0.778. This is a deliberate
@@ -68,7 +68,7 @@ criterion 3 is deliberately traded away and the trade is recorded here.
    feature set is fabricated.
 5. **Defensible in Q&A.** "Collisions here at this hour are disproportionately likely to involve a
    cyclist or a pedestrian" is a claim the data supports and a person can act on. See the exposure
-   caveat under Consequences for the claim it does *not* support.
+   caveat under Consequences for the claim it does _not_ support.
 6. **Both audiences.** Police: the bicycle share of collisions ranges from 9.37%
    (Palmerston-Little Italy) to 0.24% (Parkwoods-O'Connor Hills) across the 156 neighbourhoods
    with ≥1,000 collisions, and pedestrian collisions run 14.7 per 1,000 at 04:00 against 45.6 at
@@ -80,19 +80,19 @@ criterion 3 is deliberately traded away and the trade is recorded here.
 Measured on the downloaded files, not on the Open Data pages' prose. All model figures are logistic
 regression on time + neighbourhood, temporal holdout.
 
-| Candidate | Evidence | Verdict |
-| --- | --- | --- |
-| **Traffic Collisions — VRU** | 699,821 rows; 4.57% positive; AUC 0.652, top decile 11.5% (2.44× base rate) | **chosen** |
-| Traffic Collisions — `BICYCLE` | 1.83% positive; AUC 0.780, top decile 8.30% (3.89×), bottom decile 0.12% | strongest signal; secondary label |
-| Traffic Collisions — `INJURY_COLLISIONS` | 13.7% positive but AUC 0.553 | rejected: barely beats the base rate |
-| Traffic Collisions — `FTR_COLLISIONS` | 17.4% positive, AUC 0.549 | rejected: same |
-| Traffic Collisions — `PD_COLLISIONS` | 70.9% positive, AUC 0.542 | rejected: near-constant and uninformative |
-| Traffic Collisions — `FATALITIES > 0` | 695 rows (0.08%) | rejected: disqualified by A2 |
-| **Auto Theft** | 82,746 rows, 74,604 distinct; `OFFENCE`, `UCR_CODE`, `UCR_EXT`, `CSI_CATEGORY` all single-valued; no recovery or clearance column | **rejected: no label exists** |
-| Bicycle Thefts | not downloaded | still the fallback if Traffic Collisions is rejected at the meeting |
-| Break & Enter, Robbery, Theft Over, Theft From Motor Vehicle, Assault | not downloaded | the Auto Theft result suggests the Open Data offence files are occurrence-only; each needs its label checked before it can be shortlisted |
-| Shootings, Homicide, Fatal Collisions | small row counts | unchanged: strains an honest split |
-| Hate Crimes, Community Safety Indicators | small sensitive population; aggregate rather than occurrence-level | unchanged: breaks criteria 1 and 3 |
+| Candidate                                                             | Evidence                                                                                                                          | Verdict                                                                                                                                   |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Traffic Collisions — VRU**                                          | 699,821 rows; 4.57% positive; AUC 0.652, top decile 11.5% (2.44× base rate)                                                       | **chosen**                                                                                                                                |
+| Traffic Collisions — `BICYCLE`                                        | 1.83% positive; AUC 0.780, top decile 8.30% (3.89×), bottom decile 0.12%                                                          | strongest signal; secondary label                                                                                                         |
+| Traffic Collisions — `INJURY_COLLISIONS`                              | 13.7% positive but AUC 0.553                                                                                                      | rejected: barely beats the base rate                                                                                                      |
+| Traffic Collisions — `FTR_COLLISIONS`                                 | 17.4% positive, AUC 0.549                                                                                                         | rejected: same                                                                                                                            |
+| Traffic Collisions — `PD_COLLISIONS`                                  | 70.9% positive, AUC 0.542                                                                                                         | rejected: near-constant and uninformative                                                                                                 |
+| Traffic Collisions — `FATALITIES > 0`                                 | 695 rows (0.08%)                                                                                                                  | rejected: disqualified by A2                                                                                                              |
+| **Auto Theft**                                                        | 82,746 rows, 74,604 distinct; `OFFENCE`, `UCR_CODE`, `UCR_EXT`, `CSI_CATEGORY` all single-valued; no recovery or clearance column | **rejected: no label exists**                                                                                                             |
+| Bicycle Thefts                                                        | not downloaded                                                                                                                    | still the fallback if Traffic Collisions is rejected at the meeting                                                                       |
+| Break & Enter, Robbery, Theft Over, Theft From Motor Vehicle, Assault | not downloaded                                                                                                                    | the Auto Theft result suggests the Open Data offence files are occurrence-only; each needs its label checked before it can be shortlisted |
+| Shootings, Homicide, Fatal Collisions                                 | small row counts                                                                                                                  | unchanged: strains an honest split                                                                                                        |
+| Hate Crimes, Community Safety Indicators                              | small sensitive population; aggregate rather than occurrence-level                                                                | unchanged: breaks criteria 1 and 3                                                                                                        |
 
 The Auto Theft rejection falsifies a claim the first draft made: that Open Data offence datasets
 carry "recovery or clearance style outcomes". Auto Theft has 31 columns and none of them is an
@@ -100,7 +100,7 @@ outcome. Whether that generalizes to the other offence files is unchecked.
 
 ## Consequences
 
-- **The circularity is gone.** In the first draft, participant flags were candidate *features* for
+- **The circularity is gone.** In the first draft, participant flags were candidate _features_ for
   an injury label, which is close to asking the model to read the answer off the question: a
   collision with a pedestrian involved is an injury collision 79.9% of the time, against a 13.7%
   base rate (bicycle: 74.3%). Making participation the label and time+location the features

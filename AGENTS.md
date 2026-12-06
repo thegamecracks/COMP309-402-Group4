@@ -33,17 +33,17 @@ rather than a list kept here.
 
 ## Docs
 
-| When you are… | Read |
-| --- | --- |
-| checking what's graded, submitting, or a course rule | `docs/brief/assignment.md` |
-| framing the problem or citing an assumption | `docs/brief/scope.md` |
-| picking the next milestone | `docs/schedule.md` |
-| loading, cleaning, or deriving features | `docs/data/dataset.md` |
-| finding a package, a command, or where an artifact goes | `docs/build/layout.md` |
-| adding or reordering a pipeline stage | `docs/build/pipeline.md` |
-| building the API, client, or demo | `docs/build/api.md` |
-| preparing the demo, the archive, or an iteration answer | `docs/submission.md` |
-| reopening a settled decision | `docs/adr/` |
+| When you are…                                           | Read                       |
+| ------------------------------------------------------- | -------------------------- |
+| checking what's graded, submitting, or a course rule    | `docs/brief/assignment.md` |
+| framing the problem or citing an assumption             | `docs/brief/scope.md`      |
+| picking the next milestone                              | `docs/schedule.md`         |
+| loading, cleaning, or deriving features                 | `docs/data/dataset.md`     |
+| finding a package, a command, or where an artifact goes | `docs/build/layout.md`     |
+| adding or reordering a pipeline stage                   | `docs/build/pipeline.md`   |
+| building the API, client, or demo                       | `docs/build/api.md`        |
+| preparing the demo, the archive, or an iteration answer | `docs/submission.md`       |
+| reopening a settled decision                            | `docs/adr/`                |
 
 Task ownership and status live in GitHub issues, not in these docs.
 

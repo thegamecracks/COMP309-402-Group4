@@ -32,14 +32,14 @@ Temporal holdout as in ADR 0001 (train 2014–2024, test 2025–2026). All rows 
 regression or a depth-10, leaf-100 tree over `OCC_HOUR`, `OCC_DOW`, `OCC_MONTH` plus the encoding
 named. AUC on the held-out years:
 
-| Spatial encoding | LR · VRU | LR · `BICYCLE` | Tree · VRU | Tree · `BICYCLE` | Verdict |
-| --- | --- | --- | --- | --- | --- |
-| `NEIGHBOURHOOD_158` one-hot | 0.658 | 0.780 | 0.555 | 0.666 | baseline; no polygons, so a click cannot be mapped to it |
-| **raw coordinates** | 0.623 | 0.738 | **0.640** | **0.761** | **chosen** |
-| coordinates + quadratic terms | 0.628 | 0.749 | — | — | rejected: recovers little for the added terms |
-| coordinates + spline basis (12 knots) | 0.644 | 0.771 | — | — | rejected: closest to the hood and still below it, for more machinery |
-| coordinates + hood one-hot | 0.657 | 0.779 | 0.641 | 0.763 | rejected: the hood does the work and brings the 158 values back |
-| 40×40 quantile grid | not recorded | not recorded | — | — | tried; its AUC moved in the third decimal between runs, so it is not a figure this ADR can assert |
+| Spatial encoding                      | LR · VRU     | LR · `BICYCLE` | Tree · VRU | Tree · `BICYCLE` | Verdict                                                                                           |
+| ------------------------------------- | ------------ | -------------- | ---------- | ---------------- | ------------------------------------------------------------------------------------------------- |
+| `NEIGHBOURHOOD_158` one-hot           | 0.658        | 0.780          | 0.555      | 0.666            | baseline; no polygons, so a click cannot be mapped to it                                          |
+| **raw coordinates**                   | 0.623        | 0.738          | **0.640**  | **0.761**        | **chosen**                                                                                        |
+| coordinates + quadratic terms         | 0.628        | 0.749          | —          | —                | rejected: recovers little for the added terms                                                     |
+| coordinates + spline basis (12 knots) | 0.644        | 0.771          | —          | —                | rejected: closest to the hood and still below it, for more machinery                              |
+| coordinates + hood one-hot            | 0.657        | 0.779          | 0.641      | 0.763            | rejected: the hood does the work and brings the 158 values back                                   |
+| 40×40 quantile grid                   | not recorded | not recorded   | —          | —                | tried; its AUC moved in the third decimal between runs, so it is not a figure this ADR can assert |
 
 ## Consequences
 

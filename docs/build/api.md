@@ -18,23 +18,23 @@ from the package that trained the model rather than being restated on the servin
 
 ## Endpoints
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/` | The built client, which posts to `/predict` |
-| `GET` | `/health` | `{"status": "ok", "model": "<pickle filename>"}` — first thing the demo hits |
-| `GET` | `/nodes` | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
-| `POST` | `/predict` | JSON in, JSON out |
+| Method | Path       | Purpose                                                                                   |
+| ------ | ---------- | ----------------------------------------------------------------------------------------- |
+| `GET`  | `/`        | The built client, which posts to `/predict`                                               |
+| `GET`  | `/health`  | `{"status": "ok", "model": "<pickle filename>"}` — first thing the demo hits              |
+| `GET`  | `/nodes`   | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
+| `POST` | `/predict` | JSON in, JSON out                                                                         |
 
 `POST /predict` request — one flat object of feature name → value:
 
 ```json
-{"<feature>": "<value>", "...": "..."}
+{ "<feature>": "<value>", "...": "..." }
 ```
 
 Response:
 
 ```json
-{"prediction": "<label>", "probability": 0.0, "model": "<pickle filename>"}
+{ "prediction": "<label>", "probability": 0.0, "model": "<pickle filename>" }
 ```
 
 `prediction` is the class the model chooses; `probability` is its confidence in that class.

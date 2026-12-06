@@ -97,13 +97,13 @@ in section 4.
 For the categorical fields we use Cramér's V, which measures association between two categoricals
 and runs from 0, independent, to 1, tied. Against the label:
 
-| Field | V |
-| --- | --- |
+| Field             | V     |
+| ----------------- | ----- |
 | NEIGHBOURHOOD_158 | 0.104 |
-| DIVISION | 0.080 |
-| OCC_HOUR | 0.048 |
-| OCC_MONTH | 0.037 |
-| OCC_DOW | 0.013 |
+| DIVISION          | 0.080 |
+| OCC_HOUR          | 0.048 |
+| OCC_MONTH         | 0.037 |
+| OCC_DOW           | 0.013 |
 
 **[Figure 2 here: `figures/cramers_v.png`]**
 

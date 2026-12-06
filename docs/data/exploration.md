@@ -40,7 +40,7 @@ not missing at random:
 - **`N/R` participant flags** on 6,642 rows (0.79% of the file). Their injury rate is 5.04%
   against 13.67% overall, so `N/R` is not a random sample of collisions — folding it into the
   negative class would bias the label, which is why ADR 0001 drops it instead.
-- **`NSA` neighbourhood** on 136,730 rows (16.26%). These are *exactly* the coordinate-zero rows:
+- **`NSA` neighbourhood** on 136,730 rows (16.26%). These are _exactly_ the coordinate-zero rows:
   not one `NSA` row carries real coordinates, and the `x`/`y` projections hold ~1e-9 noise rather
   than an exact zero on the same rows. Filtering on the neighbourhood is the correct test;
   filtering on coordinates would also work here but is the wrong habit (dataset.md §3.6).
@@ -62,13 +62,13 @@ terms, and it is the input to the encoding decision in #10.
 **Categorical association is led by location** (Cramér's V against the VRU label, plain and
 uncorrected; with n = 699,821 every χ² p-value is effectively zero, so magnitude is the story):
 
-| Field | V |
-| --- | --- |
+| Field               | V     |
+| ------------------- | ----- |
 | `NEIGHBOURHOOD_158` | 0.104 |
-| `DIVISION` | 0.080 |
-| `OCC_HOUR` | 0.048 |
-| `OCC_MONTH` | 0.037 |
-| `OCC_DOW` | 0.013 |
+| `DIVISION`          | 0.080 |
+| `OCC_HOUR`          | 0.048 |
+| `OCC_MONTH`         | 0.037 |
+| `OCC_DOW`           | 0.013 |
 
 The full 6×6 matrix is `figures/cramers_v.png`. Two cells matter beyond the label column:
 
@@ -105,17 +105,17 @@ so a pairs plot renders as stripes. The V matrix carries the same associations q
 
 ## Figure inventory
 
-| File | Shows | Used by |
-| --- | --- | --- |
-| `figures/field_table.md` | all 23 columns: role, values, nulls, placeholders | report §3 |
-| `figures/field_table.png` | field-table excerpt: features, label inputs | deck slide 6 |
-| `figures/missingness.png` | null / N/R / placeholder share per column | report §3, deck slide 7 |
-| `figures/cramers_v.png` | 6×6 Cramér's V heatmap | report §3–4, deck slide 8 |
-| `figures/vru_by_hour.png` | counts and VRU rate per hour | report §3, deck slide 9 |
-| `figures/vru_by_month.png` | counts and VRU rate per month | report §3 |
-| `figures/collisions_by_year.png` | counts per year with VRU-rate line | report §3 |
-| `figures/vru_by_neighbourhood.png` | bottom and top ten neighbourhoods by VRU share | report §3, deck slide 10 |
-| `figures/exploration_stats.json` | every number above, machine-readable | C5 guard |
+| File                               | Shows                                             | Used by                   |
+| ---------------------------------- | ------------------------------------------------- | ------------------------- |
+| `figures/field_table.md`           | all 23 columns: role, values, nulls, placeholders | report §3                 |
+| `figures/field_table.png`          | field-table excerpt: features, label inputs       | deck slide 6              |
+| `figures/missingness.png`          | null / N/R / placeholder share per column         | report §3, deck slide 7   |
+| `figures/cramers_v.png`            | 6×6 Cramér's V heatmap                            | report §3–4, deck slide 8 |
+| `figures/vru_by_hour.png`          | counts and VRU rate per hour                      | report §3, deck slide 9   |
+| `figures/vru_by_month.png`         | counts and VRU rate per month                     | report §3                 |
+| `figures/collisions_by_year.png`   | counts per year with VRU-rate line                | report §3                 |
+| `figures/vru_by_neighbourhood.png` | bottom and top ten neighbourhoods by VRU share    | report §3, deck slide 10  |
+| `figures/exploration_stats.json`   | every number above, machine-readable              | C5 guard                  |
 
 Slide numbering follows `../presentation.md`'s deck table. Re-running the stage regenerates
 every file byte-identically from `data/raw/`.

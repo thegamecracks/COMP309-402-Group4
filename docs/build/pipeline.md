@@ -11,7 +11,7 @@ recommended this shape, and it is what keeps the evaluation and the API on the s
 ```
 data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see dataset.md)
   → 1 explore     figures/ + docs/data/exploration.md
-  → 2 clean       data/processed/clean.*       deterministic; inspection only
+  → 2 clean       data/processed/clean.csv.gz , clean_stats.json   deterministic; inspection only
   → 3 features    data/processed/features.*    deterministic; inspection only
   → 4 split       data/processed/train.* , data/processed/test.*   locked before any fit
   → 5 train       Pipeline fit on train.* → models/<name>.pkl + models/metrics.json

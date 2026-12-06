@@ -9,7 +9,8 @@ stage's files count as evidence.
 Rates are computed on the kept frame — ADR 0001's exclusion rule applied read-only (null or `N/R`
 participant flags dropped, `NSA` neighbourhoods dropped), leaving 699,821 of 841,092 rows with
 31,962 VRU positives (4.57%) and 12,787 `BICYCLE` positives (1.83%). Writing the cleaned file is
-stage 2's job. The rows describe reported occurrences only (A1).
+stage 2's job, and it is done: `cleaning.md` records what each decision moved. The rows describe
+reported occurrences only (A1).
 
 ## Tools
 

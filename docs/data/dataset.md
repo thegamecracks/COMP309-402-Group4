@@ -102,6 +102,8 @@ both are `'NO'`. There is no third value left after step 1.
 - Both classes are populated in every year 2014–2026; no year is single-class.
 
 Imbalance handling is G2's decision (`../build/modeling.md`); the label rule itself is fixed here.
+Stage 2 applies the rule and writes the cleaned frame; `cleaning.md` records what each decision
+moved.
 
 ### 3.3 Identifiers and duplicates
 

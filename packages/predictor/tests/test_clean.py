@@ -333,3 +333,28 @@ def test_the_cleaning_doc_cites_the_stage_s_numbers() -> None:
         + stats.exclusions.no_location,
     }
     assert cited <= produced | {158}  # 158 is the neighbourhood count, from stage 1
+
+
+def test_the_dataset_doc_states_the_counts_the_stage_produces() -> None:
+    """§3.2 is the rule everyone quotes, and nothing else checks the numbers in it.
+
+    Equality rather than containment: a count added to that section has to be one the stage
+    produces, and a count the stage produces cannot quietly leave the section.
+    """
+    _, stats = clean(load_raw())
+    doc = (Path.cwd() / "docs" / "data" / "dataset.md").read_text()
+
+    section = doc.split("### 3.2", 1)[1].split("### 3.3", 1)[0]
+    stated = {
+        int(match.replace(",", "")) for match in re.findall(r"\b\d{1,3}(?:,\d{3})+\b", section)
+    }
+    produced = {
+        stats.exclusions.not_reported,
+        stats.exclusions.no_location,
+        stats.exclusions.removed,
+        stats.exclusions.kept,
+        stats.labels.vru_positive,
+        stats.labels.bicycle_positive,
+    }
+
+    assert stated == produced, f"stated {sorted(stated)} vs produced {sorted(produced)}"

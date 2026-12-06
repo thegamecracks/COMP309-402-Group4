@@ -565,7 +565,9 @@ def render_missingness(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path)
     left = np.zeros(len(columns))
     positions = np.arange(len(columns))
     for (label, values), color in zip(
-        shares.items(), (NULL_COLOR, NR_COLOR, SENTINEL_COLOR), strict=True,
+        shares.items(),
+        (NULL_COLOR, NR_COLOR, SENTINEL_COLOR),
+        strict=True,
     ):
         ax.barh(positions, values.to_numpy(), left=left, color=color, label=label, height=0.7)
         left += values.to_numpy()

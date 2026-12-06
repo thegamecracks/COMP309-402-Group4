@@ -30,7 +30,7 @@ about it. `docs/build/layout.md` carries the resulting map.
 | --- | --- |
 | One flat package with `src/steps/` and `src/api/` | The two halves would share a dependency list, so the deployed API would install matplotlib and seaborn, and nothing in the tree would say which half needs Flask. |
 | Two repositories | The demo is one clean checkout (C4); a second repository adds a clone step and a version pairing to keep in sync by hand. |
-| One distribution with optional extras | Still one installable, so the deployment story becomes "the same package with different extras" — harder to state on a slide than two named services, and the graded item is the API alone. |
+| One distribution with optional extras | Still one installable, so the deployment story becomes "the same package with different extras" — harder to explain than two named services, and the graded item is the API alone. |
 | Artifacts inside `packages/predictor/` | The API would reach into another distribution's directory for `models/best.pkl`. Root paths keep the seam at file level, at the cost of requiring every command to run from the root. |
 
 ## Consequences
@@ -42,5 +42,5 @@ about it. `docs/build/layout.md` carries the resulting map.
   `uv add` at the root lands in `comp309`, which ships no code.
 - Artifact paths resolve against the working directory, so a stage started from inside a member
   writes elsewhere instead of failing. `pipeline.md` states running from the root as a rule.
-- The deck's "technologies used" slide names uv workspaces, and the architecture slide shows three
-  packages rather than one `src/` tree (`docs/presentation.md`).
+- The docs' architecture description names uv workspaces and shows three packages rather than one
+  `src/` tree (`docs/build/layout.md`).

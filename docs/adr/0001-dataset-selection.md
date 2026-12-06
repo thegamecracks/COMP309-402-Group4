@@ -109,13 +109,13 @@ outcome. Whether that generalizes to the other offence files is unchecked.
   cyclist counts, no pedestrian volumes, no vehicle-kilometres. Palmerston-Little Italy's 9.37%
   bicycle share reflects that more people cycle there, so more cyclist collisions land in the mix;
   it is not evidence that cycling is more dangerous per trip there. Every output, comment, and
-  slide must say "collisions in this place at this hour disproportionately involve cyclists", never
-  "you are more likely to be hit". This is also why the scope's aggregate-only framing (C1) is the
+  demo answer must say "collisions in this place at this hour disproportionately involve cyclists",
+  never "you are more likely to be hit". This is also why the scope's aggregate-only framing (C1) is the
   right one.
 - **Logistic regression wins on the main label**, so the two-algorithm comparison ends with LR
   recommended: `BICYCLE` AUC 0.780 against 0.665 for a depth-10 tree, and VRU 0.652 against 0.578.
   One-hot LR captures the season × neighbourhood structure that a depth-limited tree flattens. The
-  trees are still trained and reported, per the assignment.
+  trees are still trained and compared, per the assignment.
 - **The label does not depend on ambiguous column names.** VRU reads `BICYCLE` and `PEDESTRIAN`,
   which are self-describing. The `FTR_COLLISIONS` and `PD_COLLISIONS` interpretations we rejected
   were guesses made without the metadata file. The file has since landed
@@ -125,5 +125,4 @@ outcome. Whether that generalizes to the other offence files is unchecked.
   disagrees with `HOOD_140` on 20.2% of Auto Theft's rows) is not a choice we have to make.
 - Accepting this ADR fixes the dataset for the rest of the week (C3 leaves no room to restart), so
   it must name the label rule exactly as written above. The submission filename in
-  `../brief/assignment.md` assumes bicycle thefts and becomes an open question for the professor
-  regardless of which candidate wins.
+  `../brief/assignment.md` no longer assumes bicycle thefts: #24 settled it as arbitrary.

@@ -3,12 +3,27 @@
 Source: `group_project.pdf` (COMP309-402 course shell), read 2026-11-24. This file records
 what the course demands; our own decisions live in `scope.md`.
 
+## Update 2026-12-06 — grading by iterations
+
+The professor has replaced the written deliverables. What now holds:
+
+- **No report and no PowerPoint deck**, for grading or for submission.
+- **Grading is by iterations on measured progress**, at 2026-12-03 (completed), 2026-12-08, and
+  2026-12-10. An iteration also probes the group's grasp of the underlying data analytics — the
+  analysis of the dataset and the thinking that turned it into a prediction API — so the evidence
+  has to be explainable, not only committed.
+- The 20% the rubric gave Report and Presentation is the professor's discretion over the iteration
+  performance; no weights have been published for the iterations.
+
+The rest of this file keeps the PDF as read on 2026-11-24, with the sections this overturns marked
+superseded rather than deleted.
+
 ## Shape of the deliverable
 
-15% of the final grade, groups of 5, presented in Week 14. Build a **classifier** over a
-Toronto Police Service dataset, deploy it as a **Flask API**, and test it with a client
-against data the model never saw. The assignment names two audiences: the police (target
-anti-theft measures by neighbourhood) and the public (decide on locks and other precautions).
+15% of the final grade, groups of 5. Build a **classifier** over a Toronto Police Service
+dataset, deploy it as a **Flask API**, and test it with a client against data the model never
+saw. The assignment names two audiences: the police (target anti-theft measures by
+neighbourhood) and the public (decide on locks and other precautions).
 
 ## Graded components
 
@@ -19,9 +34,12 @@ anti-theft measures by neighbourhood) and the public (decide on locks and other 
 | Predictive model building | 15% | Logistic regression **and** decision trees at minimum, in scikit-learn |
 | Model scoring and evaluation | 10% | Scores, confusion matrices, ROC; select and recommend the best model |
 | Model deployment | 25% | Flask API; `pickle` serialization and deserialization; client tested on held-out data (Postman is the bare minimum client; Jinja, JS, or React are acceptable and richer) |
-| Report | 10% | The six sections below, in the Word report |
-| Presentation | 10% | The summarized deck: live code execution, assumptions and constraints, technologies used |
+| Report | ~~10%~~ | **Superseded 2026-12-06** — no report is written; the six topics below are what an iteration asks the group to explain |
+| Presentation | ~~10%~~ | **Superseded 2026-12-06** — no deck is made; the 2026-12-17 demo is ungraded |
 | Innovation and creativity | 5% | Open-ended |
+
+The weights are the PDF's; the two superseded rows are no longer part of the total, and the
+professor has not published weights for the iterations.
 
 Deployment is the single heaviest item. Nothing in the assignment relates to data
 warehousing or ETL despite the course title.
@@ -31,9 +49,11 @@ The professor has strongly recommended building the cleaning, transformation, an
 stage contract: the rubric's data-modelling and model-building items are evidenced by the
 pipeline's steps and by the artifacts in `models/`.
 
-## The six report sections
+## Evidence the iterations probe
 
-The written artifact must carry these headings, with the first two written last:
+No written artifact carries these headings now. The six topics are still what an iteration can ask
+the group to explain, so they stay as a checklist; the first two are explained last, once the
+numbers exist.
 
 1. **Executive summary** — problem, solution, key findings.
 2. **Overview of the solution.**
@@ -57,14 +77,9 @@ still support a categorical label, which is what the "returned or not" example w
 
 ## Submission mechanics
 
-- One zip containing the source repo, the Word report, and the PowerPoint deck, uploaded to the
-  Week 14 Group Project #2 folder.
 - Filename: `Traffic_Collisions_Group4_Section402_COMP309Project.zip`. The pattern as written in
   the PDF — `Bicycle_theft_Group_Group#_section_section#COMP309Project` — does not apply; names
   are arbitrary (answer 1 below).
-- Two artifacts, both inside the zip: a **detailed Word report** and a **summarized PowerPoint
-  deck**. One deck alone does not cover both the Report and the Presentation rubric items
-  (answer 2 below). `../presentation.md` plans both.
 
 ## Presentation requirements
 
@@ -73,24 +88,25 @@ of every assumption, constraint, and technology used.
 
 ## Answers from the professor (2026-11-26)
 
-Asked in issue #24. These replace the three open questions this file used to carry.
+Asked in issue #24. These replace the three open questions this file used to carry. Answer 2 was
+withdrawn on 2026-12-06 by the update above.
 
 1. **Filename** — arbitrary, no `Bicycle_theft_` prefix required. We submit
    `Traffic_Collisions_Group4_Section402_COMP309Project.zip`.
-2. **Submission artifact** — both. The report is a detailed Word document; the presentation is a
-   summarized PowerPoint deck. Both go in the zip. The deck is not the report.
+2. **Submission artifact** — ~~both~~. **Superseded 2026-12-06:** no report and no deck; the
+   submission is the source code and notebooks.
 3. **Identity** — Group 4, Section 402, confirmed.
 
-Consequences: the six sections below are argued at length in the Word report and summarized in
-`../presentation.md`'s deck, so the week now carries two documents over one set of numbers — the
-budget change C3 in `scope.md` records. Issue #27 has the exact filename.
+Consequences: the six topics above are answered from the docs and the artifacts an iteration runs,
+not written up as two documents — the budget change C3 in `scope.md` records it. Issue #27 has the
+exact filename.
 
 ## Reference links
 
 The PDF points at scikit-learn, pandas, numpy, Flask, Postman automated testing, and three
 tutorials (DataCamp "machine learning models as API", AnalyticsVidhya "ML models as APIs using
 Flask", EliteDataScience "imbalanced classes"). Use them for technique, and cite anything we
-adopt in the deck.
+adopt in the docs.
 
 Postman is a suggested testing tool, not a mandated client. The professor has not required any
 particular client, so the graded "client tested on held-out data" item is satisfied by whatever

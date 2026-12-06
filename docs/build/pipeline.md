@@ -20,7 +20,7 @@ data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see datas
   → 7 serve       comp309.api loads models/best.pkl (api.md)
 ```
 
-Stages 2–3 write snapshots for exploration, the report, and the feature-selection evidence; stage
+Stages 2–3 write snapshots for exploration and the feature-selection evidence; stage
 4 splits the feature frame. Stages 5–6 read only `train.*` and `test.*`, so no learned statistic
 is fitted before the split. Each stage creates the directories it writes to, and each is runnable
 on its own from the committed snapshot.
@@ -54,7 +54,8 @@ figure script, or API handler applies a transform outside it.
   retraining, and the API calls the same object. If a number in `models/` and a response from
   `POST /predict` disagree for the same row, something bypassed the pipeline.
 - **Stable step names.** `pipeline.named_steps` names (`clean`, `encode`, `model`) are what the
-  report, the deck, and `metrics.json` cite, so a step can be discussed without a code listing.
+  docs, an iteration answer, and `metrics.json` cite, so a step can be discussed without a code
+  listing.
 
 ## Layout
 
@@ -72,7 +73,7 @@ figure script, or API handler applies a transform outside it.
 - `data/raw/`, `data/processed/`, `models/`, `figures/` — artifacts at the repository root,
   addressed relative to the working directory, so every stage runs from the root. `data/raw/` and
   `models/` are committed so the demo runs from the committed checkout (C4); `data/processed/` and `figures/` are
-  ignored, and the deck's figures come from a fresh run (C5).
+  ignored, and the figures an iteration shows come from a fresh run (C5).
 
 ## Conventions
 
@@ -80,8 +81,8 @@ figure script, or API handler applies a transform outside it.
 - The test set is locked the moment stage 4 writes it. Touch it in stage 6 only, and only for
   final scoring — no tuning against it.
 - Stage 5 fits the Pipeline on `train.*` and pickles one `ModelBundle` per candidate plus
-  `metrics.json`; stage 6 reads those bundles' pipelines rather than retraining, so the deck's
-  numbers and the API's model cannot diverge.
+  `metrics.json`; stage 6 reads those bundles' pipelines rather than retraining, so the numbers an
+  iteration shows and the API's model cannot diverge.
 - The artifact is a `ModelBundle` (`comp309.predictor.model`): the fitted `Pipeline`, the required
   features in training order, the accepted values per categorical feature, the trained bounds per
   numeric feature, and the training nodes the client snaps a click to. Stage 5 assembles it from the fitted pipeline and the training matrix, so

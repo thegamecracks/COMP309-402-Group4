@@ -1,7 +1,8 @@
 # Scope and framing
 
 Our decisions, as distinct from the course's demands (`assignment.md`). Assumptions (A#) and
-constraints (C#) are numbered so the deck can cite them as bare tokens: "per A3", "see C1".
+constraints (C#) are numbered so any doc or iteration answer can cite them as bare tokens: "per
+A3", "see C1".
 
 ## The service
 
@@ -28,8 +29,8 @@ person or address (C1).
 - Exploration, cleaning, feature selection, training, scoring, and model selection.
 - Two algorithms minimum (logistic regression, decision tree), compared on held-out data.
 - A pickled model behind a Flask API, plus a client that posts real feature values.
-- A Word report carrying the six required report sections, and a summarizing deck with a live
-  demo script (`../presentation.md`).
+- The exploration, modelling, and comparison docs the iterations are answered from, plus a demo
+  script (`../submission.md`).
 
 ## Out of scope
 
@@ -54,22 +55,21 @@ person or address (C1).
 ## Constraints
 
 - **C1** TPS offsets every location to the nearest road-intersection node. No output, comment,
-  or slide claims address-level or individual-level detail.
+  or iteration answer claims address-level or individual-level detail.
 - **C2** The data carries no personal information under MFIPPA, and we add none: user inputs are
   scored and discarded.
-- **C3** One week, five students working part-time. Logistic regression and decision trees are
-  the floor; extra models happen only if the training gate in `../schedule.md` is met. The week
-  carries two submission documents (detailed Word report, summarized deck) over one set of
-  numbers, so the report is written from the evidence the deck needs rather than as a separate
-  analysis pass.
+- **C3** Three iterations to 2026-12-10, five students working part-time, then the demo and the
+  archive. Logistic regression and decision trees are the floor; extra models happen only if the
+  training gate in `../schedule.md` is met. No report or deck is produced, so the evidence lives in
+  the docs and the artifacts an iteration is answered from rather than in a separate write-up.
 - **C4** The model loads from a `pickle` file inside Flask with no external service and no live
   data feed, so the demo runs from the committed checkout.
-- **C5** Every number in the deck is reproducible by a committed script.
+- **C5** Every number shown at an iteration is reproducible by a committed script.
 
 ## Definition of done
 
 - The API returns a prediction and probability for every row of the held-out test set, and the
-  scores on the slides match a fresh run of the scripts.
-- All six report sections are present in the Word report under their required headings, and the
-  deck summarizes each.
+  numbers shown at an iteration match a fresh run of the scripts.
+- The six topics in `assignment.md` are answerable from `../data/exploration.md`,
+  `../build/modeling.md`, and `../../models/comparison.md`.
 - The demo runs from a clean checkout.

@@ -41,14 +41,15 @@ rather than a list kept here.
 | finding a package, a command, or where an artifact goes | `docs/build/layout.md` |
 | adding or reordering a pipeline stage | `docs/build/pipeline.md` |
 | building the API, client, or demo | `docs/build/api.md` |
-| drafting the report, the slides, or the demo script | `docs/presentation.md` |
+| preparing the demo, the archive, or an iteration answer | `docs/submission.md` |
 | reopening a settled decision | `docs/adr/` |
 
 Task ownership and status live in GitHub issues, not in these docs.
 
 ## Rules that hold on every task
 
-- Numbers and figures in the deck come from a committed script; a hand-typed number is a bug.
+- Numbers and figures shown at an iteration come from a committed script; a hand-typed number is
+  a bug.
 - `data/raw/` is a read-only snapshot; transformations write to `data/processed/`.
-- Locations are offset to road-intersection nodes, so no output, comment, or slide claims
-  address-level or individual-level detail (constraint C1 in `docs/brief/scope.md`).
+- Locations are offset to road-intersection nodes, so no output, comment, or iteration answer
+  claims address-level or individual-level detail (constraint C1 in `docs/brief/scope.md`).

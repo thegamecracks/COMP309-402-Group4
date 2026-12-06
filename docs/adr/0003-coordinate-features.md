@@ -54,10 +54,10 @@ named. AUC on the held-out years:
   client's accepted area is the box the model was trained on.
 - **A click between nodes is an interpolation.** 99.60% of test rows sit on a coordinate pair that
   also occurs in training, so the measured AUC describes the offset intersections, not an arbitrary
-  point. A click off a node is interpolated from its neighbours, and every output and slide says
-  "the intersections around here", never "this address" (C1).
+  point. A click off a node is interpolated from its neighbours, and every output and demo answer
+  says "the intersections around here", never "this address" (C1).
 - **Coordinates are not a hood lookup in disguise.** 2,233 coordinate pairs straddle more than one
   neighbourhood, so the encoding carries detail the hood cannot.
-- **The feature-selection slides change.** Slides 11–12 compare spatial encodings instead of
-  ablating four categoricals (`../presentation.md`), which is the graded feature-selection evidence
-  ADR 0001's criterion 3 traded away.
+- **The feature-selection evidence moves.** The encoding comparison in `../build/modeling.md`
+  replaces the slide range that compared spatial encodings, and it is the graded feature-selection
+  evidence ADR 0001's criterion 3 traded away.

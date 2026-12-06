@@ -46,8 +46,14 @@ else. Run from the root.
 `pipeline.md` owns the stage contract; this table only says which of its paths git tracks. Ignored
 artifacts are rebuilt by re-running the stage that writes them (C5). `data/processed/clean.*` and
 `features.*` are inspection snapshots for exploration and the iteration evidence; stages 5–6 read
-only
-`train.*` and `test.*` (`pipeline.md`).
+only `train.*` and `test.*` (`pipeline.md`).
+
+## notebooks/
+
+Tracked, and part of the submission (`../submission.md`). The exploration notebook is the working
+record behind `docs/data/exploration.md`, and its output is what carries exploratory figures into
+the submission, because `figures/` is ignored. A notebook is never the home of a transform or a
+model: the pipeline rules in `pipeline.md` still apply.
 
 ## scripts/
 

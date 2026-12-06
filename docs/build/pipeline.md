@@ -39,6 +39,10 @@ figure script, or API handler applies a transform outside it.
   `model.py`), never in a stage module or a notebook. Stages 2–3 reuse the stateless transformers
   the Pipeline also carries; pickle stores a class by reference, so a class defined in `stages/`
   or `__main__` cannot be unpickled by the API.
+- **Notebooks are submitted evidence, not code.** `notebooks/` ships with the source
+  (`../submission.md`), so its output is enough for the exploratory figures. Anything whose number
+  reaches an iteration answer or `models/` lives in a stage module instead, and a transform
+  written in a notebook cannot be pickled with the Pipeline.
 - **Only stateless steps run before the split.** Row exclusion and label derivation (ADR 0001)
   define the training set in stage 2; feature derivation writes `features.*` in stage 3. A
   transformer used there must be stateless. Anything that learns a statistic — imputer, encoder,

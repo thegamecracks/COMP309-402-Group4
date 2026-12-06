@@ -64,24 +64,28 @@ model: the pipeline rules in `pipeline.md` still apply.
 ## scripts/
 
 Standalone entry points that belong to no package, run as `uv run python scripts/<name>.py`.
-`scripts/verify_adr_0001.py` is the C5 guard: it re-derives ADR 0001's figures from `data/raw/`
-and fails when the prose goes stale. Ruff's per-file ignores treat `scripts/` as scripts rather
-than as a package.
+`scripts/verify_adr_0001.py` and `scripts/verify_adr_0003.py` are the C5 guards: each re-derives
+its ADR's figures from `data/raw/` and fails when the prose goes stale. Ruff's per-file ignores
+treat `scripts/` as scripts rather than as a package.
 
 ## Frontend
 
 The root `package.json` is the Bun workspace. It lists `packages/*` as workspaces and carries the
-`check` and `format` scripts, so one `bun install` at the root fills a single hoisted
-`node_modules` behind one `bun.lock`; `pyproject.toml` still excludes `packages/frontend`, so the
-Python workspace ignores it. Bun tooling therefore installs once for the whole repository rather
-than once per member.
+`check` and `format` scripts, so one `bun install` at the root installs every member's
+dependencies, all resolved from the one root `bun.lock`; `pyproject.toml` still excludes
+`packages/frontend`, so the Python workspace ignores it. Bun tooling therefore installs once for
+the whole repository rather than once per member, and a lockfile inside a member is never read.
 
 The root `biome.json` is the only Biome config in the tree, and it covers the whole repository:
 the client's JS, TS, CSS and JSON, plus the Markdown and YAML of `docs/` and the package READMEs.
 That is why a docs edit has to pass `bun run check` — Biome is the formatter those files obey.
 It reads `.gitignore`, so bundles and `node_modules` stay out of the run.
 
-`packages/frontend` keeps its own `package.json` (its scripts and dependencies), `AGENTS.md` and
-`README.md`, and nothing else: no lockfile, `biome.json` or `.gitignore` of its own, because all
-three now live at the root. `bun run --filter comp309-frontend build` writes the bundle that the
-API serves at `GET /` (`api.md`).
+`packages/frontend` keeps what is its own: `package.json` (its scripts and dependencies),
+`AGENTS.md`, `README.md`, the tool configs (`rsbuild.config.ts`, `rstest.config.ts`,
+`rslint.config.ts`, `tsconfig.json`), `.agents/skills/` with the `skills-lock.json` that pins it,
+and a `.pre-commit-config.yaml`. Prek discovers that nested config as a project of its own and
+runs its hooks from this directory, so they call the package's `check`, `lint` and `test` rather
+than the root's. It has no lockfile, `biome.json` or `.gitignore` of its own, because those live at
+the root. `bun run --filter comp309-frontend build` writes the bundle that the API serves at
+`GET /` (`api.md`).

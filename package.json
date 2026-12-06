@@ -5,8 +5,8 @@
     "packages/*"
   ],
   "scripts": {
-    "check": "biome check --write --no-errors-on-unmatched",
-    "format": "biome format --write --no-errors-on-unmatched"
+    "check": "biome check --write --files-ignore-unknown=true --no-errors-on-unmatched",
+    "format": "biome format --write --files-ignore-unknown=true --no-errors-on-unmatched"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10"

@@ -14,6 +14,8 @@ The professor has replaced the written deliverables. What now holds:
   has to be explainable, not only committed.
 - The 20% the rubric gave Report and Presentation is the professor's discretion over the iteration
   performance; no weights have been published for the iterations.
+- **The final submission is the source code and notebooks**, uploaded to the school's Luminate
+  platform by 2026-12-17 (see "Submission mechanics").
 
 The rest of this file keeps the PDF as read on 2026-11-24, with the sections this overturns marked
 superseded rather than deleted.
@@ -77,9 +79,15 @@ still support a categorical label, which is what the "returned or not" example w
 
 ## Submission mechanics
 
+- One archive of `main`, produced with `git archive`, carrying the source code and the notebooks.
+  No report and no deck.
 - Filename: `Traffic_Collisions_Group4_Section402_COMP309Project.zip`. The pattern as written in
   the PDF — `Bicycle_theft_Group_Group#_section_section#COMP309Project` — does not apply; names
   are arbitrary (answer 1 below).
+- Uploaded to the school's Luminate platform by 2026-12-17. The peer review tied to the submission
+  is due the same day, so 12-17 is the deadline for the archive too.
+- Luminate caps uploads at 100 MB. `data/raw/` stays in the archive while the result fits;
+  `../submission.md` has the pre-flight check.
 
 ## Presentation requirements
 

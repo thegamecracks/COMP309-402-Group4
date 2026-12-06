@@ -59,11 +59,12 @@ for it, not merely exist.
 ## G5: rehearsal
 
 - Dry run from a clean checkout, timed, with dependencies installed ahead of time.
+- Archive assembled from `main` with `git archive`, named per `brief/assignment.md`.
 
 ## G6: demo and submission
 
 - Live demo executed, with the assumptions, constraints, and technologies explained.
-- Submission assembled and uploaded per `brief/assignment.md`.
+- Archive uploaded to Luminate, named per `brief/assignment.md`.
 
 ## If a gate slips
 

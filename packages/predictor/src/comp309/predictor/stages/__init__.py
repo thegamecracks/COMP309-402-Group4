@@ -7,6 +7,8 @@ This tuple is the only place stage order is defined; ``cli.py`` reads it.
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from comp309.predictor.stages.explore import run as run_explore
+
 
 @dataclass(frozen=True)
 class Stage:
@@ -20,5 +22,11 @@ class Stage:
     """The stage's entry point."""
 
 
-STAGES: tuple[Stage, ...] = ()
+STAGES: tuple[Stage, ...] = (
+    Stage(
+        name="explore",
+        description="Statistics and figures from the raw snapshot into figures/.",
+        run=run_explore,
+    ),
+)
 """Stages 1-6 in pipeline order. Stage 7 (serve) is the API, not a stage."""

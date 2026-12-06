@@ -93,7 +93,12 @@ feature. `OCC_DATE` stays as a parsed date, though only its date part, as above.
   `OCC_MONTH`, and `OCC_DOW` on every row of the snapshot: 0 disagreements, as `dataset.md` §3.4
   claims.
 - **No placeholder reaches the cleaned file.** After the exclusions, 0 rows still carry `N/R` or
-  `NSA`.
+  `NSA`. Encoding a placeholder as its own category is right when the missing value sits on a
+  feature and the label is still known, which is what issue #9 asks for. Neither placeholder
+  qualifies: `N/R` sits on the participant flags the label is derived from, so those 6,642 rows
+  have no label to learn from, and `NSA` is the location itself, at coordinates `0.0`. The stage
+  settles the spelling so no comparison can miss it, then proves nothing survives, instead of
+  inventing a label for a row whose cyclist status was never recorded.
 - **No row vanishes unrecorded.** The stats document refuses to build unless the steps chain, the
   cleaned row count follows from the steps, the column count follows from the drops plus the two
   labels, the reason counts minus their overlap equal the removed rows, and a bicycle positive

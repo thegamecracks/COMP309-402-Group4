@@ -209,10 +209,7 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
         raise ValueError(f"cleaned frame lost named columns: {sorted(missing)}")
     frame = frame.loc[:, list(COLUMN_ORDER)]
 
-    summed = {
-        name: int(reasons[name].sum())
-        for name in reasons.columns
-    }
+    summed = {name: int(reasons[name].sum()) for name in reasons.columns}
     removed = int(reasons.any(axis=1).sum())
     stats = CleanStats(
         raw=ShapeStats(rows=len(raw), columns=int(raw.shape[1])),

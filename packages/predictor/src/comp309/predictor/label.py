@@ -48,10 +48,10 @@ def exclusion_reasons(raw: pd.DataFrame) -> pd.DataFrame:
 def add_labels(frame: pd.DataFrame) -> pd.DataFrame:
     """Derive the two labels from the participant flags already on the frame."""
     labelled = frame.copy()
-    labelled[LABEL] = (
-        (labelled["BICYCLE"] == "YES") | (labelled["PEDESTRIAN"] == "YES")
-    ).astype(int)
-    labelled[SECONDARY_LABEL] = (labelled["BICYCLE"] == "YES").astype(int)
+    cyclist = labelled["BICYCLE"] == "YES"
+    pedestrian = labelled["PEDESTRIAN"] == "YES"
+    labelled[LABEL] = (cyclist | pedestrian).astype(int)
+    labelled[SECONDARY_LABEL] = cyclist.astype(int)
     return labelled
 
 

@@ -384,7 +384,7 @@ def pearson_r(x: pd.Series, y: pd.Series) -> float:
 
 
 def missingness(raw: pd.DataFrame) -> MissingnessStats:
-    """Counts behind the missing-data analysis, on the raw snapshot."""
+    """Count the sentinels behind the missing-data analysis, on the raw snapshot."""
     participants = raw.loc[:, list(PARTICIPANTS)]
     nr = (participants == "N/R").any(axis=1)
     nsa = raw["NEIGHBOURHOOD_158"] == "NSA"
@@ -487,7 +487,7 @@ def _calendar_order(values: Iterable[object]) -> list[str]:
 
 
 def render_field_table_md(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path) -> Path:
-    """The full 23-row field table as generated markdown."""
+    """Render the full 23-row field table as generated markdown."""
     per_column = column_missing(raw)
     lines = [
         "# Field table (generated)",
@@ -519,7 +519,7 @@ def render_field_table_md(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Pa
 
 
 def render_field_table_png(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path) -> Path:
-    """A slide-sized excerpt of the field table: features, label inputs, one location field."""
+    """Render a slide-sized excerpt: features, label inputs, one location field."""
     kept = kept_frame(raw)
     excerpt = (
         ("OCC_HOUR", "feature", _value_summary(raw["OCC_HOUR"], "OCC_HOUR"), "complete"),
@@ -631,7 +631,7 @@ saturating cells are division x neighbourhood (0.915) and nothing else."""
 
 
 def render_cramers_v(vmat: pd.DataFrame, out_dir: Path) -> Path:
-    """The Cramér's V heatmap over label, time, and location categoricals."""
+    """Render the Cramér's V heatmap over label, time, and location categoricals."""
     values = vmat.to_numpy().copy()
     np.fill_diagonal(values, np.nan)
     display = pd.DataFrame(values, index=vmat.index, columns=vmat.columns)

@@ -144,10 +144,12 @@ def test_stage_import_leaves_the_matplotlib_backend_alone() -> None:
 
 
 def test_explore_is_the_first_registered_stage() -> None:
+    """Guard the registry order: the pipeline and docs name exploration as the first stage."""
     assert STAGES[0].name == "explore"
 
 
 def test_kept_frame_applies_the_exclusion_rule_and_derives_the_label() -> None:
+    """Drop every exclusion branch and derive the VRU label from the participant flags."""
     kept = kept_frame(_raw())
 
     assert len(kept) == 7
@@ -157,6 +159,7 @@ def test_kept_frame_applies_the_exclusion_rule_and_derives_the_label() -> None:
 
 
 def test_missingness_counts_sentinels_and_their_overlap() -> None:
+    """Count nulls, N/R, NSA, and zero coordinates, including where the sentinels overlap."""
     miss = missingness(_raw())
 
     assert miss.null_cells == 1
@@ -172,6 +175,7 @@ def test_missingness_counts_sentinels_and_their_overlap() -> None:
 
 
 def test_column_missing_assigns_sentinels_to_their_columns() -> None:
+    """Attribute each sentinel to its own column, so one column cannot inflate another's count."""
     per_column = column_missing(_raw()).set_index("column")
 
     assert per_column.loc["BICYCLE", "not_reported"] == 1
@@ -185,6 +189,7 @@ def test_column_missing_assigns_sentinels_to_their_columns() -> None:
 
 
 def test_rate_table_orders_categories_and_drops_absent_ones() -> None:
+    """Follow the calendar order passed in, and leave out categories the frame never holds."""
     table = rate_table(kept_frame(_raw()), "OCC_MONTH", order=MONTH_ORDER)
 
     assert table.index.tolist() == ["January", "February", "June"]
@@ -193,6 +198,7 @@ def test_rate_table_orders_categories_and_drops_absent_ones() -> None:
 
 
 def test_cramers_v_bounds() -> None:
+    """Pin both bounds, since the heatmap's colour scale reads the raw value."""
     tied = pd.Series(["a", "a", "b", "b", "a", "b", "a", "b"])
     mirrored = pd.Series(["p", "p", "q", "q", "p", "q", "p", "q"])
     independent_x = pd.Series(["a"] * 50 + ["b"] * 50)
@@ -203,6 +209,7 @@ def test_cramers_v_bounds() -> None:
 
 
 def test_v_matrix_is_symmetric_with_a_unit_diagonal() -> None:
+    """Keep the matrix square and symmetric, so the heatmap shows each pair exactly once."""
     vmat = v_matrix(kept_frame(_raw()))
 
     assert vmat.shape == (6, 6)
@@ -214,6 +221,7 @@ def test_v_matrix_is_symmetric_with_a_unit_diagonal() -> None:
 def test_explore_writes_every_figure_and_a_serializable_stats_file(
     tmp_path: Path,
 ) -> None:
+    """Write every declared figure and round-trip the stats file through the same model."""
     payload = explore(_raw(), tmp_path, hood_min_rows=1)
 
     written = sorted(path.name for path in tmp_path.iterdir())
@@ -234,6 +242,7 @@ def test_explore_writes_every_figure_and_a_serializable_stats_file(
 
 
 def test_stats_models_reject_impossible_numbers() -> None:
+    """Reject counts, shares, and matrices that cannot describe the data, not render them."""
     with pytest.raises(ValidationError, match="vru_positive exceeds rows"):
         KeptStats(rows=7, vru_positive=8, vru_rate=0.5, bicycle_positive=1, bicycle_rate=0.1)
     with pytest.raises(ValidationError):
@@ -247,6 +256,7 @@ def test_stats_models_reject_impossible_numbers() -> None:
 
 
 def test_field_table_md_names_every_schema_column(tmp_path: Path) -> None:
+    """Name every schema column and calendar order, so the generated table stays complete."""
     path = render_field_table_md(_raw(), missingness(_raw()), tmp_path)
 
     text = path.read_text()

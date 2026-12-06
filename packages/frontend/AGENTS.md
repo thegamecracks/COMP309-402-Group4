@@ -2,6 +2,9 @@
 
 ## Commands
 
+Install once from the repository root (`bun install`), then run these here,
+or from the root as `bun run --filter comp309-frontend <script>`.
+
 - `bun run dev` - Start the dev server
 - `bun run build` - Build the app for production
 - `bun run preview` - Preview the production build locally
@@ -26,8 +29,13 @@
 
 ### Biome
 
-- Run `bun run check` to lint your code
-- Run `bun run format` to format your code
+Biome's config (`../../biome.json`) and dependency live at the repository root,
+so these run from the root and cover the whole repository:
+
+- Run `bun run check` to lint and fix
+- Run `bun run format` to format
+
+The same two scripts exist in this package for a frontend-only pass.
 
 ## Solid 2.0
 

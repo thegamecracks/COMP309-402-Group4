@@ -21,12 +21,14 @@ Pre-flight:
 ```sh
 git switch main && git status --short          # nothing uncommitted
 uv run comp309-predictor --all                 # artifacts rebuild from the snapshot
+bun install && bun run --filter comp309-frontend build   # the client the API serves
 git archive --format=zip --output=Traffic_Collisions_Group4_Section402_COMP309Project.zip main
 du -h Traffic_Collisions_Group4_Section402_COMP309Project.zip   # under 100 MB
 unzip -l Traffic_Collisions_Group4_Section402_COMP309Project.zip
 ```
 
-The archive must unzip into a checkout that runs: `uv sync`, `uv run comp309-predictor --all` if
+The archive must unzip into a checkout that runs: `uv sync`, `bun install` and
+`bun run --filter comp309-frontend build` for the client, `uv run comp309-predictor --all` if
 `models/` is not in the archive, then `uv run comp309-api`. If the size check fails, `models/` is
 the first thing to leave git — it is rebuilt by the pipeline — and `data/raw/` the last, because
 the verifiers re-derive the ADR figures from it.

@@ -18,7 +18,9 @@ about it. `docs/build/layout.md` carries the resulting map.
   its console script, and the route that serves the built client.
 - `comp309` is a namespace package: neither member ships `comp309/__init__.py`, so the two
   distributions share one import root without one owning the other.
-- `packages/frontend` is excluded from the workspace and managed by Bun.
+- `packages/frontend` is excluded from the uv workspace and managed by Bun. Since 2026-12-06 it is
+  a member of a root Bun workspace (`package.json`, `bun.lock`, `biome.json`), so "the workspace"
+  here always means the uv one.
 - Each member ships a console script (`comp309-predictor`, `comp309-api`). There is no root
   `main.py`; `docs/build/pipeline.md` and `docs/build/api.md` name the entry points.
 - Artifact directories stay at the repository root and are addressed relative to the working
@@ -44,3 +46,7 @@ about it. `docs/build/layout.md` carries the resulting map.
   writes elsewhere instead of failing. `pipeline.md` states running from the root as a rule.
 - The docs' architecture description names uv workspaces and shows three packages rather than one
   `src/` tree (`docs/build/layout.md`).
+- Two workspaces now sit at the root, one per language: `uv` owns the Python packages and `bun`
+  owns the client and the repository-wide Biome formatting. The separation this ADR asks for is
+  intact — neither tool installs the other's packages — but a reader has to know which workspace a
+  command belongs to.

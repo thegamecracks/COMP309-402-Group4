@@ -13,9 +13,9 @@ are fixed in `docs/data/dataset.md`; read them there rather than re-deriving the
 
 `packages/predictor` (`comp309-predictor`, import `comp309.predictor`) holds every pipeline
 stage; `packages/api` (`comp309-api`, import `comp309.api`) holds the Flask app; both are members
-of one uv workspace. `packages/frontend` is a Bun project the workspace excludes. Directory,
-distribution and import names differ — `docs/build/layout.md` has the map, the commands, and
-where artifacts land.
+of one uv workspace. `packages/frontend` is a member of a Bun workspace rooted at the repository
+root, and the uv workspace excludes it. Directory, distribution and import names differ —
+`docs/build/layout.md` has the map, the commands, and where artifacts land.
 
 ## Commands
 
@@ -24,11 +24,14 @@ Run from the repository root; artifact paths are relative to it.
 - `uv run comp309-predictor` — the pipeline CLI.
 - `uv run comp309-api` — the Flask server.
 - `uv add --package <member> <pkg>` — change one member's dependencies.
-- `cd packages/frontend && bun install && bun run dev` — the client.
+- `bun install` — the client's dependencies, once, from the root.
+- `bun run --filter comp309-frontend dev` — the client's dev server.
+- `bun run check` / `bun run format` — Biome over the whole repository, Markdown included.
 - `uv run python scripts/verify_adr_0001.py` — re-derives every figure in ADR 0001 from
   `data/raw/` and fails if the prose has gone stale.
 
-The `pyproject.toml` files and `uv.lock` are the source of truth for the environment — read them
+The `pyproject.toml` files and `uv.lock` are the source of truth for the Python environment, and
+the root `package.json`, `biome.json` and `bun.lock` are the same for the JS side — read them
 rather than a list kept here.
 
 ## Docs
@@ -54,5 +57,6 @@ Task ownership and status live in GitHub issues, not in these docs.
 - `data/raw/` is a read-only snapshot; transformations write to `data/processed/`.
 - Locations are offset to road-intersection nodes, so no output, comment, or iteration answer
   claims address-level or individual-level detail (constraint C1 in `docs/brief/scope.md`).
-- Before a task is done, all four gates pass: `uv run ruff check`, `uv run ruff format`,
-  `uv run ty check`, `uv run pytest`.
+- Before a task is done, all five gates pass: `uv run ruff check`, `uv run ruff format`,
+  `uv run ty check`, `uv run pytest`, `bun run check`. Biome is the only gate that reads Markdown,
+  so a docs-only change still has to pass it.

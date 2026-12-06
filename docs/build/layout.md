@@ -1,7 +1,8 @@
 # Repository layout
 
-One uv workspace holds the Python packages; the frontend is a Bun project the workspace excludes.
-Run commands from the repository root, because artifacts are addressed relative to it.
+One uv workspace holds the Python packages and one Bun workspace holds the client; each excludes
+the other's packages, so `uv sync` and `bun install` never install into each other. Run commands
+from the repository root, because artifacts are addressed relative to it.
 
 ## Packages
 
@@ -9,10 +10,11 @@ Run commands from the repository root, because artifacts are addressed relative 
 | --------------------- | ------------------- | ------------------- | --------------------------------------------------------------- |
 | `packages/predictor/` | `comp309-predictor` | `comp309.predictor` | `data/raw/` → stages → `data/processed/`, `models/`, `figures/` |
 | `packages/api/`       | `comp309-api`       | `comp309.api`       | the Flask app, its routes, and serving the built client         |
-| `packages/frontend/`  | — (Bun)             | —                   | the Solid client, described in `packages/frontend/README.md`    |
+| `packages/frontend/`  | `comp309-frontend`  | —                   | the Solid client, described in `packages/frontend/README.md`    |
 
 Three names, one package: the directory says `predictor`, uv installs `comp309-predictor`, and
-Python imports `comp309.predictor`. `comp309` is a namespace package split across both Python
+Python imports `comp309.predictor`. `comp309-frontend` is the client's Bun workspace name — the
+name `bun run --filter` matches — not a Python distribution. `comp309` is a namespace package split across both Python
 distributions — there is no `comp309/__init__.py`, and adding one would hide the other half.
 
 The root `pyproject.toml` is the workspace: `comp309` holds no code and depends only on the two
@@ -22,17 +24,21 @@ comes from the package that trained the model.
 
 ## Commands
 
-| Task                       | Command                                              |
-| -------------------------- | ---------------------------------------------------- |
-| install both packages      | `uv sync`                                            |
-| run the pipeline           | `uv run comp309-predictor`                           |
-| serve the app              | `uv run comp309-api`                                 |
-| add a dependency           | `uv add --package comp309-predictor <pkg>`           |
-| install and run the client | `cd packages/frontend && bun install && bun run dev` |
+| Task                        | Command                                    |
+| --------------------------- | ------------------------------------------ |
+| install both packages       | `uv sync`                                  |
+| run the pipeline            | `uv run comp309-predictor`                 |
+| serve the app               | `uv run comp309-api`                       |
+| add a dependency            | `uv add --package comp309-predictor <pkg>` |
+| install the client          | `bun install`                              |
+| run the client's dev server | `bun run --filter comp309-frontend dev`    |
+| build the client bundle     | `bun run --filter comp309-frontend build`  |
+| lint and format the repo    | `bun run check`, `bun run format`          |
 
 `uv run` from a member directory resolves to the same workspace `.venv`, but the artifact paths
 below are relative to the root, so a stage started inside a member writes its output somewhere
-else. Run from the root.
+else. Run from the root. `bun run --filter <name> <script>` runs one workspace member's script
+from the root too; the filter matches the package name (`comp309-frontend`), not the directory.
 
 ## Artifacts
 
@@ -64,6 +70,18 @@ than as a package.
 
 ## Frontend
 
-`packages/frontend` has its own `package.json`, lockfile, `AGENTS.md`, and pre-commit config, and
-the workspace root excludes it. The toolchains stay separate: `uv` owns the Python packages, `bun`
-owns the client. `bun run build` writes the bundle that the API serves at `GET /` (`api.md`).
+The root `package.json` is the Bun workspace. It lists `packages/*` as workspaces and carries the
+`check` and `format` scripts, so one `bun install` at the root fills a single hoisted
+`node_modules` behind one `bun.lock`; `pyproject.toml` still excludes `packages/frontend`, so the
+Python workspace ignores it. Bun tooling therefore installs once for the whole repository rather
+than once per member.
+
+The root `biome.json` is the only Biome config in the tree, and it covers the whole repository:
+the client's JS, TS, CSS and JSON, plus the Markdown and YAML of `docs/` and the package READMEs.
+That is why a docs edit has to pass `bun run check` — Biome is the formatter those files obey.
+It reads `.gitignore`, so bundles and `node_modules` stay out of the run.
+
+`packages/frontend` keeps its own `package.json` (its scripts and dependencies), `AGENTS.md` and
+`README.md`, and nothing else: no lockfile, `biome.json` or `.gitignore` of its own, because all
+three now live at the root. `bun run --filter comp309-frontend build` writes the bundle that the
+API serves at `GET /` (`api.md`).

@@ -10,8 +10,8 @@ depend on which dataset we end up with.
   not per request. The file unpickles into a `ModelBundle` (`pipeline.md`) whose `pipeline` is the
   fitted scikit-learn `Pipeline`.
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the app.
-- `packages/frontend/` — the client; `bun run build` writes the bundle that the app serves at
-  `GET /`.
+- `packages/frontend/` — the client; `bun run --filter comp309-frontend build` writes the bundle
+  that the app serves at `GET /`.
 
 `comp309-api` depends on `comp309-predictor`, so the bundle's class and the label constants come
 from the package that trained the model rather than being restated on the serving side.
@@ -64,8 +64,9 @@ unpickle here.
 ## Client
 
 The shipped client is the Solid 2.0 app in `packages/frontend/`, built with Bun and using Leaflet
-for the map (#20). It is a separate toolchain from the uv workspace: `bun install` once, then
-`bun run build` to produce the bundle the API serves at `GET /`.
+for the map (#20). It is a member of the root Bun workspace rather than the uv one, so it is
+installed from the root: `bun install` once, then `bun run --filter comp309-frontend build` to
+produce the bundle the API serves at `GET /`.
 
 A click on the map is snapped to the nearest of the nodes `GET /nodes` returns — the training
 nodes with at least N collisions, with N decided in #10 — so the pin lands visibly on an
@@ -74,8 +75,8 @@ nodes.
 
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
 because it is one process and one URL to show. For development the two halves run
-separately (`uv run comp309-api` and `bun run dev`) with the client configured to call the API's
-origin; that loop is not part of the class demo.
+separately (`uv run comp309-api` and `bun run --filter comp309-frontend dev`) with the client
+configured to call the API's origin; that loop is not part of the class demo.
 
 Postman stays useful for replaying raw requests and is not the graded artifact. `GET /` belongs to
 the client, so the Flask app serves its build and nothing else.
@@ -85,7 +86,8 @@ shows the prediction beside the row's true label.
 
 ## Demo path
 
-1. `bun run build` in `packages/frontend/`, then `uv run comp309-api` from the root; `GET /health`.
+1. `bun run --filter comp309-frontend build`, then `uv run comp309-api`, both from the root;
+   `GET /health`.
 2. Load `GET /` and submit one test row through the client; show the response.
 3. Replay the same row with `curl` to show the JSON contract.
 4. Post a handful of test rows and read the predictions against their true labels.

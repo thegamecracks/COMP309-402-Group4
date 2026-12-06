@@ -1,33 +1,38 @@
 # Frontend
 
-The client for the API, and the one part of the repository outside the uv workspace: Bun owns it,
-and `uv sync` ignores this folder. `bun run build` writes the bundle that the Flask app serves at
-`GET /` (see `docs/build/api.md`).
+The client for the API, and the one part of the repository outside the uv workspace: `uv sync`
+ignores this folder. It belongs to the root Bun workspace instead, so its dependencies and its
+Biome config live at the repository root. `bun run --filter comp309-frontend build` writes the
+bundle that the Flask app serves at `GET /` (see `docs/build/api.md`).
 
 ## Setup
 
-Install [Bun](https://bun.sh/), then you can run the commands below:
+Install [Bun](https://bun.sh/), then run these from the repository root:
 
 ```bash
 bun install
 # Build or run:
-bun run dev
-bun run build
-bun run preview
+bun run --filter comp309-frontend dev
+bun run --filter comp309-frontend build
+bun run --filter comp309-frontend preview
 # Tests:
+bun run --filter comp309-frontend lint
+bun run --filter comp309-frontend test
+# Formatting, shared with the rest of the repository:
 bun run check
 bun run format
-bun run lint
-bun run test
 ```
+
+`check` and `format` are root scripts, so they cover the whole repository, this package included.
+The same two scripts are also defined here for a frontend-only pass.
 
 ## Resources
 
 Project management tools:
 
-| Name                   | Description |
-| ---------------------- | ----------- |
-| [Bun](https://bun.sh/) | JS runtime  |
+| Name                   | Description                      |
+| ---------------------- | -------------------------------- |
+| [Bun](https://bun.sh/) | JS runtime and workspace manager |
 
 Runtime dependencies:
 
@@ -38,11 +43,11 @@ Runtime dependencies:
 
 Development tools:
 
-| Name                                          | Description          |
-| --------------------------------------------- | -------------------- |
-| [Biome](https://biomejs.dev/)                 | Formatter and linter |
-| [Rsbuild](https://rsbuild.rs)                 | Build tool           |
-| [Rslint](https://rslint.rs/)                  | Linter               |
-| [Rstest](https://rstest.rs/)                  | Test framework       |
-| [TailwindCSS](https://tailwindcss.com/)       | CSS utility classes  |
-| [TypeScript](https://www.typescriptlang.org/) | Strict typing        |
+| Name                                          | Description                           |
+| --------------------------------------------- | ------------------------------------- |
+| [Biome](https://biomejs.dev/)                 | Formatter and linter (root workspace) |
+| [Rsbuild](https://rsbuild.rs)                 | Build tool                            |
+| [Rslint](https://rslint.rs/)                  | Linter                                |
+| [Rstest](https://rstest.rs/)                  | Test framework                        |
+| [TailwindCSS](https://tailwindcss.com/)       | CSS utility classes                   |
+| [TypeScript](https://www.typescriptlang.org/) | Strict typing                         |

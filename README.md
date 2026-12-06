@@ -19,12 +19,12 @@ See the [readme](packages/frontend/README.md) there.
 
 ## Layout
 
-| Path                           | What it is          | Run with                   |
-| ------------------------------ | ------------------- | -------------------------- |
-| `packages/predictor/`          | Model pipeline      | `uv run comp309-predictor` |
-| `packages/api/`                | Flask API           | `uv run comp309-api`       |
-| `packages/frontend/`           | JavaScript frontend | `bun run dev`              |
-| `data/`, `models/`, `figures/` | Data artifacts      | —                          |
+| Path                           | What it is          | Run with                                |
+| ------------------------------ | ------------------- | --------------------------------------- |
+| `packages/predictor/`          | Model pipeline      | `uv run comp309-predictor`              |
+| `packages/api/`                | Flask API           | `uv run comp309-api`                    |
+| `packages/frontend/`           | JavaScript frontend | `bun run --filter comp309-frontend dev` |
+| `data/`, `models/`, `figures/` | Data artifacts      | —                                       |
 
 ## Task map
 

@@ -2,6 +2,13 @@
 repos:
   - repo: local
     hooks:
+      # Would rather this be in workspace root, but prek runs deepest to shallowest first
+      - id: install
+        name: install
+        entry: bun install --frozen-lockfile
+        language: system
+        pass_filenames: false
+
       - id: check
         name: check
         entry: bun run check

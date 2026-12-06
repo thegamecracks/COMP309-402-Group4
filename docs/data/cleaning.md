@@ -24,16 +24,16 @@ computed on.
 
 ## Row decisions
 
-| Decision                                                   | Rows    |
-| ---------------------------------------------------------- | ------- |
-| Rows in the snapshot                                       | 841,092 |
-| Duplicate offence numbers removed                          | 0       |
-| Dropped: blank participant flags                           | 4       |
-| Dropped: a participant flag is `N/R`                       | 6,642   |
-| Dropped: neighbourhood is `NSA`, so there is no location    | 136,730 |
-| Dropped by more than one reason at once                    | 2,105   |
-| Dropped in total                                           | 141,271 |
-| **Kept**                                                   | 699,821 |
+| Decision                                                 | Rows    |
+| -------------------------------------------------------- | ------- |
+| Rows in the snapshot                                     | 841,092 |
+| Duplicate offence numbers removed                        | 0       |
+| Dropped: blank participant flags                         | 4       |
+| Dropped: a participant flag is `N/R`                     | 6,642   |
+| Dropped: neighbourhood is `NSA`, so there is no location | 136,730 |
+| Dropped by more than one reason at once                  | 2,105   |
+| Dropped in total                                         | 141,271 |
+| **Kept**                                                 | 699,821 |
 
 The three reasons overlap, so the drops do not add up: 143,376 rows match at least one reason and
 141,271 of them are distinct. `N/R` is not missing at random (its injury rate is 5.0% against
@@ -44,10 +44,10 @@ wrong test, so the rule uses the neighbourhood (`dataset.md` §3.6).
 
 ## Labels
 
-| Label                     | Positive | Share  |
-| ------------------------- | -------- | ------ |
-| `VRU`                     | 31,962   | 4.57%  |
-| `BICYCLE_LABEL`           | 12,787   | 1.83%  |
+| Label           | Positive | Share |
+| --------------- | -------- | ----- |
+| `VRU`           | 31,962   | 4.57% |
+| `BICYCLE_LABEL` | 12,787   | 1.83% |
 
 `VRU` is 1 when a cyclist or pedestrian was involved. `BICYCLE_LABEL` is the secondary label of
 `dataset.md` §3.2, modelled beside the primary one and never part of the API's contract. Every
@@ -58,17 +58,17 @@ motor-vehicle-occupant collisions rather than collisions with nobody in them.
 
 Thirteen of the snapshot's twenty-three columns leave here, leaving ten plus the two labels.
 
-| Column                                              | Reason                                                 |
-| --------------------------------------------------- | ------------------------------------------------------ |
-| `FATALITIES`                                        | A3: describes the outcome of the collision              |
-| `INJURY_COLLISIONS`                                 | A3: describes the outcome of the collision              |
-| `FTR_COLLISIONS`                                    | A3: describes the outcome of the collision              |
-| `PD_COLLISIONS`                                     | A3: describes the outcome of the collision              |
-| `AUTOMOBILE`, `MOTORCYCLE`, `PASSENGER`             | A3: participant flags, measured at the same moment      |
-| `BICYCLE`, `PEDESTRIAN`                             | A3: the label itself; the derived labels replace them   |
-| `OBJECTID`                                          | a portal row id, stable only for this snapshot          |
-| `x`, `y`                                            | duplicate `LONG_WGS84`/`LAT_WGS84` in EPSG:3857         |
-| `HOOD_158`                                          | the numeric id of `NEIGHBOURHOOD_158`                   |
+| Column                                  | Reason                                                |
+| --------------------------------------- | ----------------------------------------------------- |
+| `FATALITIES`                            | A3: describes the outcome of the collision            |
+| `INJURY_COLLISIONS`                     | A3: describes the outcome of the collision            |
+| `FTR_COLLISIONS`                        | A3: describes the outcome of the collision            |
+| `PD_COLLISIONS`                         | A3: describes the outcome of the collision            |
+| `AUTOMOBILE`, `MOTORCYCLE`, `PASSENGER` | A3: participant flags, measured at the same moment    |
+| `BICYCLE`, `PEDESTRIAN`                 | A3: the label itself; the derived labels replace them |
+| `OBJECTID`                              | a portal row id, stable only for this snapshot        |
+| `x`, `y`                                | duplicate `LONG_WGS84`/`LAT_WGS84` in EPSG:3857       |
+| `HOOD_158`                              | the numeric id of `NEIGHBOURHOOD_158`                 |
 
 `EVENT_UNIQUE_ID` stays as the row key so a figure can be traced back to a row; it is not a
 feature. `OCC_DATE` stays as a parsed date, though the clock it arrived with is discarded: it is
@@ -80,7 +80,7 @@ source of time of day (`dataset.md` §3.4).
 - **The date agrees with its columns.** The parsed date is compared against `OCC_YEAR`,
   `OCC_MONTH`, and `OCC_DOW` on every row: 0 disagreements, as `dataset.md` §3.4 claims.
 - **No placeholder reaches the cleaned file.** After the exclusions, 0 rows still carry `N/R` or
-  `NSA`. Sentinel spellings are canonicalised before the rule runs, so ` n/r ` counts as `N/R`.
+  `NSA`. Sentinel spellings are canonicalised before the rule runs, so `n/r` counts as `N/R`.
 - **No row vanishes unrecorded.** The stats document refuses to build unless the cleaned row count
   follows from the raw count, the duplicates, and the exclusions, and unless the column count
   follows from the drops plus the two labels.

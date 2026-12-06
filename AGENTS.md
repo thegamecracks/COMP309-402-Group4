@@ -18,7 +18,7 @@ lands.
 | checking what's graded, or a course rule                                                | `docs/brief/assignment.md` |
 | framing the problem, or citing an assumption (A#) or constraint (C#)                    | `docs/brief/scope.md`      |
 | reading the schema, label rule, or feature set — fixed, not re-derived from `data/raw/` | `docs/data/dataset.md`     |
-| checking what the clean stage dropped, or citing a cleaning count | `docs/data/cleaning.md` |
+| checking what the clean stage dropped, or citing a cleaning count                       | `docs/data/cleaning.md`    |
 | exploring the data, or adding a figure or statistic                                     | `docs/data/exploration.md` |
 | adding, reordering, or debugging a pipeline stage                                       | `docs/build/pipeline.md`   |
 | changing the API, the client, or the demo path                                          | `docs/build/api.md`        |

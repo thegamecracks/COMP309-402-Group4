@@ -1,83 +1,48 @@
-# AGENTS.md
+# Frontend
+
+The Solid 2.0 client for the API, and the one part of the repository outside the uv workspace.
+`bun run --filter comp309-frontend build` writes the bundle the Flask app serves at `GET /`; the
+contract it exercises is `../../docs/build/api.md`.
 
 ## Commands
 
-Install once from the repository root (`bun install`), then run these here,
-or from the root as `bun run --filter comp309-frontend <script>`.
+Install once from the repository root (`bun install`), then run any script in `package.json` from
+the root as `bun run --filter comp309-frontend <script>`, or here as `bun run <script>`.
 
-- `bun run dev` - Start the dev server
-- `bun run build` - Build the app for production
-- `bun run preview` - Preview the production build locally
+## Tool docs and skills
 
-## Docs
+| When you are…                               | Read                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| configuring, building, or debugging Rsbuild | `.agents/skills/rsbuild-best-practices/SKILL.md`, <https://rsbuild.rs/llms.txt> |
+| writing, running, or debugging Rstest tests | `.agents/skills/rstest-best-practices/SKILL.md`, <https://rstest.rs/llms.txt>   |
+| writing or fixing Rslint rules              | <https://rslint.rs/llms.txt>                                                    |
+| reaching for Rspack internals in the build  | <https://rspack.rs/llms.txt>                                                    |
 
-- Rsbuild: https://rsbuild.rs/llms.txt
-- Rspack: https://rspack.rs/llms.txt
-- Rstest: https://rstest.rs/llms.txt
-- Rslint: https://rslint.rs/llms.txt
-
-## Tools
-
-### Rstest
-
-- Run `bun run test` to run tests
-- Run `bun run test:watch` to run tests in watch mode
-
-### Rslint
-
-- Run `bun run lint` to lint your code
-
-### Biome
-
-Biome's config (`../../biome.json`) and dependency live at the repository root,
-so these run from the root and cover the whole repository:
-
-- Run `bun run check` to lint and fix
-- Run `bun run format` to format
-
-The same two scripts exist in this package for a frontend-only pass.
+The two installed skills are pinned by `skills-lock.json`; reinstall them rather than editing them.
 
 ## Solid 2.0
 
-This project uses Solid 2.0 (`solid-js` 2.x with `@solidjs/web`). Components run once;
-there is no re-render. Read `node_modules/solid-js/CHEATSHEET.md` before writing Solid code,
-especially its last section, "What changed from 1.x".
+Solid 2.0 (`solid-js` 2.x, DOM APIs in `@solidjs/web`) — not React, and not 1.x. Both priors are
+the dominant bug source here. Read `node_modules/solid-js/skills/solid-2.0/SKILL.md` before writing
+or reviewing Solid code, and take every 1.x or React habit to the "What changed from 1.x" list in
+`node_modules/solid-js/CHEATSHEET.md`. That list, not memory, decides whether a name exists.
 
-Rules that matter most:
+Three rules that break silently when missed:
 
 - Props are read, never destructured: `props.name` inside JSX, a memo, or an effect.
   `function Comp({ name })` loses reactivity. Pass values, not accessors: `<Child count={count()} />`.
-- `createEffect(compute, apply)` takes two functions. The first reads reactive values and
-  returns a result; the second receives it and performs side effects. One argument is an error.
-- Stores are written through the draft: `setStore(s => { s.user.name = "Ada" })`.
-  There are no path setters and no `produce`.
-- Read reactive values inside JSX, a memo, or an effect, never at the top of a component body.
-- Do not write a signal or store from a memo, an effect's compute function, or a component body.
-  Write from event handlers, `onSettled`, or actions.
+- `createEffect(compute, apply)` takes two functions. The first reads reactive values and returns a
+  result; the second receives it and performs side effects. One argument is an error.
+- Stores are written through the draft: `setStore(s => { s.user.name = "Ada" })`. There are no path
+  setters and no `produce`.
 
-Names that no longer exist, and what to use:
+Read reactive values inside JSX, a memo, or an effect, never at the top of a component body, and
+write a signal or store from event handlers, `onSettled`, or actions.
 
-- `solid-js/web` -> `@solidjs/web`; `solid-js/store` -> `solid-js`
-- `Suspense` -> `Loading`; `SuspenseList` -> `Reveal`; `ErrorBoundary` -> `Errored`
-- `mergeProps` -> `merge`; `splitProps` -> `omit`; `unwrap` -> `snapshot`; `onMount` -> `onSettled`
-- `createResource` -> an async `createMemo` or `createStore(fn)` read under `<Loading>`
-- `createSelector` -> `createProjection`; `createComputed` -> `createMemo` or a two-function `createEffect`
-- `batch` -> writes batch on a microtask (`flush()` applies them now); `on()` -> the compute half of `createEffect`
-- `startTransition` / `useTransition` -> built in; `isPending()` reports an in-flight change
-- `Index` -> `<For keyed={false}>`; `indexArray` -> `mapArray`; `createMutable` -> `createStore` with draft setters
-- `onError` / `catchError` -> `<Errored>` or the `error` option of `createEffect`
-- `classList` -> `class={{ active: isActive() }}`; `use:` directives -> `ref={factory(args)}`
-- `Context.Provider` -> `<Context value={...}>`; `equalFn` -> `isEqual`; `getListener` -> `getObserver`
+A console warning with a bracketed code, such as `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, is a defect:
+repair it from `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md`, which maps every
+code to its cause. Severity `error` codes mean broken behaviour; `warn` codes mean code that works
+but is structurally wrong or expensive. Suppressing one hides the only sign of the bug.
 
-Tooling:
-
-- Skills: `node_modules/solid-js/skills/solid-2.0/SKILL.md` (primer),
-  `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md` (every warning code and its fix),
-  `node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md` (capture evidence, assert budgets),
-  `node_modules/@solidjs/web/skills/server-components/SKILL.md` (server components and slots).
-- A console warning with a bracketed code, such as `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, is a defect.
-  Look it up in the repair guide; do not suppress it.
-- Verify a reactive change with `captureArtifact` and `expectNoDiagnostics` from `@solidjs/diagnostics`,
-  or `POST /__solid/diagnostics` on the dev server with `{"method":"begin"}` ... `{"method":"end"}`.
-- Lint with `eslint-plugin-solid/configs/v2` (or `v2-strict`).
-- Docs: https://docs.solidjs.com/llms.txt; append `.md` to any page URL for its Markdown.
+Server components and slots: `node_modules/@solidjs/web/skills/server-components/SKILL.md`, when
+the client grows an SSR entry.

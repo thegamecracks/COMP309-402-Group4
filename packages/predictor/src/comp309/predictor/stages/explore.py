@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from comp309.predictor.data import load_raw
+from comp309.predictor.label import PARTICIPANTS, kept_frame
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -25,9 +26,6 @@ from scipy.stats import chi2_contingency
 
 FIGURES_DIR: Final = Path("figures")
 """Stage output, relative to the repository root (``docs/build/layout.md``)."""
-
-PARTICIPANTS: Final = ("AUTOMOBILE", "MOTORCYCLE", "PASSENGER", "BICYCLE", "PEDESTRIAN")
-"""The five participant flags, in dataset.md §3.1 order."""
 
 SCHEMA: Final = (
     "OBJECTID",
@@ -324,16 +322,6 @@ def explore(
     )
     (out_dir / "exploration_stats.json").write_text(payload.model_dump_json(indent=2) + "\n")
     return payload
-
-
-def kept_frame(raw: pd.DataFrame) -> pd.DataFrame:
-    """Apply ADR 0001's exclusion rule read-only and derive the label column."""
-    participants = raw.loc[:, list(PARTICIPANTS)]
-    excluded = participants.isna().any(axis=1) | (participants == "N/R").any(axis=1)
-    excluded |= raw["NEIGHBOURHOOD_158"] == "NSA"
-    kept = raw.loc[~excluded].copy()
-    kept["VRU"] = ((kept["BICYCLE"] == "YES") | (kept["PEDESTRIAN"] == "YES")).astype(int)
-    return kept
 
 
 def rate_table(

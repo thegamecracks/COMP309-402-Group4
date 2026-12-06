@@ -16,6 +16,8 @@ The professor has replaced the written deliverables. What now holds:
   performance; no weights have been published for the iterations.
 - **The final submission is the source code and notebooks**, uploaded to the school's Luminate
   platform by 2026-12-17 (see "Submission mechanics").
+- **A class demo on 2026-12-17** is expected, but it is ungraded and for the other students'
+  benefit (see "Class demo").
 
 The rest of this file keeps the PDF as read on 2026-11-24, with the sections this overturns marked
 superseded rather than deleted.
@@ -89,10 +91,12 @@ still support a categorical label, which is what the "returned or not" example w
 - Luminate caps uploads at 100 MB. `data/raw/` stays in the archive while the result fits;
   `../submission.md` has the pre-flight check.
 
-## Presentation requirements
+## Class demo (2026-12-17)
 
-Live code execution during the demo, code excerpts where useful, and an explicit statement
-of every assumption, constraint, and technology used.
+The professor expects the project demonstrated to the class on 2026-12-17. It is not graded and
+needs no slides; its purpose is to show the other students how the project works. The demo runs
+the pipeline and the API live, and explains the assumptions, constraints, and technologies that
+shaped them, because that is what the iterations probe.
 
 ## Answers from the professor (2026-11-26)
 

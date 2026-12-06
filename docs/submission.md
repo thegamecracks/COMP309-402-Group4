@@ -23,8 +23,35 @@ unzip -l Traffic_Collisions_Group4_Section402_COMP309Project.zip
 
 The archive must unzip into a checkout that runs: `uv sync`, then `uv run comp309-api`.
 
-## Demo script
+## Class demo (2026-12-17)
 
-Follow `build/api.md`'s demo path. Run it from a clean checkout during the rehearsal, with
-dependencies installed ahead of time, so the live version has no surprises. If the app fails live,
-fall back to a recording of the same run made during the rehearsal.
+The demo is not graded. It exists so other students can see how the project works, so it explains
+the pipeline and the API rather than pitching a result. No slides.
+
+1. What the dataset is and what the label means (`data/dataset.md` §3.2).
+2. The pipeline from `data/raw/` to a pickled `Pipeline` (`build/pipeline.md`), with one stage run
+   live.
+3. The API: `GET /health`, one row through the client, a raw replay with `curl`, then a handful of
+   held-out rows read against their true labels (`build/api.md`).
+4. The scores in `models/comparison.md`, and which model was kept and why.
+5. The assumptions and constraints that shaped it (`brief/scope.md`, `A1`–`A5`, `C1`–`C5`).
+
+Run it from a clean checkout during the rehearsal, with dependencies installed ahead of time, so
+the live version has no surprises. If the app fails live, fall back to a recording of the same run
+made during the rehearsal.
+
+## Iteration talking points
+
+An iteration asks what the work is and why, so answer from these rather than from memory:
+
+| Topic | Answer from |
+| --- | --- |
+| Executive summary | `models/comparison.md`, this file |
+| Overview of the solution | `build/layout.md`, `build/pipeline.md`, `build/api.md`, ADR 0002 |
+| Data exploration and findings | `data/dataset.md`, `data/exploration.md` |
+| Feature selection | `build/modeling.md`, ADR 0003 |
+| Data modelling | `build/modeling.md`, `build/pipeline.md`, `brief/scope.md` |
+| Model building | `build/modeling.md`, `models/comparison.md`, `models/` |
+
+The six topics are the PDF's report sections; no document carries them now, but they are what an
+iteration probes (`brief/assignment.md`).

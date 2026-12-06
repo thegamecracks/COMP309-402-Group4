@@ -75,7 +75,7 @@ nodes.
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
 because it is one process and one URL to show. For development the two halves run
 separately (`uv run comp309-api` and `bun run dev`) with the client configured to call the API's
-origin; that loop is not part of the graded demo.
+origin; that loop is not part of the class demo.
 
 Postman stays useful for replaying raw requests and is not the graded artifact. `GET /` belongs to
 the client, so the Flask app serves its build and nothing else.

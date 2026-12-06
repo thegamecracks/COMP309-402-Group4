@@ -63,7 +63,8 @@ for it, not merely exist.
 
 ## G6: demo and submission
 
-- Live demo executed, with the assumptions, constraints, and technologies explained.
+- Live demo executed for the class. It is ungraded and needs no slides; the assumptions,
+  constraints, and technologies are explained as part of it.
 - Archive uploaded to Luminate, named per `brief/assignment.md`.
 
 ## If a gate slips

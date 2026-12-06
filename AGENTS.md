@@ -2,7 +2,8 @@
 
 COMP309 (Data Warehousing and Analytics), section 402, group 4. Five students, one week:
 train a classifier over a Toronto Police Service open dataset and serve it from a Flask
-API. Grading is by iterations on 2026-12-03 (completed), 2026-12-08, and 2026-12-10.
+API. Grading is by iterations on 2026-12-03 (completed), 2026-12-08, and 2026-12-10; a class demo
+on 2026-12-17 is ungraded.
 
 The dataset is **Traffic Collisions (ASR-T-TBL-001)** with a vulnerable-road-user label, accepted
 2026-11-25 — see `docs/adr/0001-dataset-selection.md`. The schema, label rule, and feature set

@@ -54,3 +54,5 @@ Task ownership and status live in GitHub issues, not in these docs.
 - `data/raw/` is a read-only snapshot; transformations write to `data/processed/`.
 - Locations are offset to road-intersection nodes, so no output, comment, or iteration answer
   claims address-level or individual-level detail (constraint C1 in `docs/brief/scope.md`).
+- Before a task is done, all four gates pass: `uv run ruff check`, `uv run ruff format`,
+  `uv run ty check`, `uv run pytest`.

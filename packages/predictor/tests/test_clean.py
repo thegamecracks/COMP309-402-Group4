@@ -25,17 +25,8 @@ from comp309.predictor.stages.clean import (
 from comp309.predictor.transformers import CollisionCleaner
 from pydantic import ValidationError
 
-A3_COLUMNS = (
-    "FATALITIES",
-    "INJURY_COLLISIONS",
-    "FTR_COLLISIONS",
-    "PD_COLLISIONS",
-    "AUTOMOBILE",
-    "MOTORCYCLE",
-    "PASSENGER",
-    "BICYCLE",
-    "PEDESTRIAN",
-)
+A3_COLUMNS = tuple(name for name, reason in DROPPED_COLUMNS.items() if reason.startswith("A3"))
+"""The columns the stage records as leaving under A3, derived rather than re-listed."""
 
 
 def _row(**overrides: Any) -> dict[str, Any]:
@@ -126,7 +117,8 @@ def test_rows_without_a_label_or_a_location_are_dropped() -> None:
     frame, stats = clean(_raw())
 
     assert frame["EVENT_UNIQUE_ID"].to_list() == ["GO-1", "GO-2", "GO-3"]
-    assert stats.exclusions.kept == 3
+    assert stats.exclusions.kept == 4  # before the duplicate check
+    assert stats.cleaned.rows == 3
 
 
 def test_each_exclusion_is_counted_alone_and_together() -> None:
@@ -134,13 +126,15 @@ def test_each_exclusion_is_counted_alone_and_together() -> None:
     _, stats = clean(_raw())
 
     exclusions = stats.exclusions
-    assert exclusions.rows == 8  # nine rows less the duplicate
+    assert exclusions.rows == 9  # every row the rule saw, duplicates included
     assert exclusions.blank_participant_flag == 2  # rows 4 and 6
     assert exclusions.not_reported == 2  # rows 5 and 8
     assert exclusions.no_location == 2  # rows 6 and 9
     assert exclusions.overlap == 1  # row 6 is blank and unlocated
     assert exclusions.removed == 5
-    assert exclusions.kept == 3
+    assert exclusions.kept == 4  # rows 1, 2, 3, and 7 survive the rule
+    assert stats.duplicates_removed == 1  # and row 7 is the duplicate
+    assert stats.cleaned.rows == 3
 
 
 def test_the_secondary_label_is_a_subset_of_the_primary_one() -> None:
@@ -231,12 +225,13 @@ def test_stats_reject_rows_that_vanish_without_a_recorded_decision() -> None:
     """Done-when 2: every dropped row belongs to a reason on the record."""
     _, stats = clean(_raw())
 
-    with pytest.raises(ValidationError, match="cleaned rows"):
+    with pytest.raises(ValidationError, match="the last step leaves"):
         CleanStats(
             raw=stats.raw,
             cleaned=ShapeStats(rows=99, columns=stats.cleaned.columns),
-            output=stats.output,
+            steps=stats.steps,
             duplicates_removed=stats.duplicates_removed,
+            spellings_rewritten=stats.spellings_rewritten,
             exclusions=stats.exclusions,
             labels=stats.labels,
             date_mismatches=stats.date_mismatches,
@@ -311,14 +306,29 @@ def test_the_cleaned_file_is_built_from_the_committed_snapshot() -> None:
     assert stats.date_mismatches == 0
 
 
-def test_the_cleaning_doc_cites_the_stage_s_numbers() -> None:
-    """Every count the doc states must be one the stage produces."""
-    _, stats = clean(load_raw())
-    doc = (Path.cwd() / "docs" / "data" / "cleaning.md").read_text()
+def _table_counts(doc: str) -> set[int]:
+    """Every whole number appearing in a table cell of the doc."""
+    counts: set[int] = set()
+    for line in doc.splitlines():
+        if not line.startswith("|"):
+            continue
+        for cell in line.strip("|").split("|"):
+            digits = cell.strip().strip("*").replace(",", "")
+            if digits.isdigit():
+                counts.add(int(digits))
+    return counts
 
-    cited = {int(match.replace(",", "")) for match in re.findall(r"\b\d{1,3}(?:,\d{3})+\b", doc)}
-    produced = {
+
+def _produced_counts(stats: CleanStats) -> set[int]:
+    """Every whole number the stage records."""
+    return {
         stats.raw.rows,
+        stats.raw.columns,
+        stats.cleaned.rows,
+        stats.cleaned.columns,
+        stats.duplicates_removed,
+        stats.spellings_rewritten,
+        stats.exclusions.rows,
         stats.exclusions.blank_participant_flag,
         stats.exclusions.not_reported,
         stats.exclusions.no_location,
@@ -327,12 +337,68 @@ def test_the_cleaning_doc_cites_the_stage_s_numbers() -> None:
         stats.exclusions.kept,
         stats.labels.vru_positive,
         stats.labels.bicycle_positive,
-        # the sum of the reasons, which is larger than the union because they overlap
-        stats.exclusions.blank_participant_flag
-        + stats.exclusions.not_reported
-        + stats.exclusions.no_location,
+        stats.date_mismatches,
+        stats.sentinel_rows_remaining,
+        *(step.rows_in for step in stats.steps),
+        *(step.rows_out for step in stats.steps),
     }
-    assert cited <= produced | {158}  # 158 is the neighbourhood count, from stage 1
+
+
+def test_the_cleaning_doc_cites_only_counts_the_stage_produces() -> None:
+    """The doc's tables are the record an iteration answer cites, so they must be the stage's."""
+    _, stats = clean(load_raw())
+    doc = (Path.cwd() / "docs" / "data" / "cleaning.md").read_text()
+
+    stray = _table_counts(doc) - _produced_counts(stats)
+    assert not stray, f"cleaning.md states counts the stage does not produce: {sorted(stray)}"
+
+
+def test_the_cleaning_doc_names_the_stage_s_steps() -> None:
+    """A decision in the doc that the stage does not take would be a claim without a step."""
+    _, stats = clean(load_raw())
+    doc = (Path.cwd() / "docs" / "data" / "cleaning.md").read_text()
+
+    for step in stats.steps:
+        assert step.step in doc, f"cleaning.md does not record the step {step.step!r}"
+
+
+def test_a_duplicate_cannot_cost_us_a_usable_row() -> None:
+    """The rule runs before the duplicate check, so an unusable first row cannot win.
+
+    Deduplicating first would keep row 1 and then drop it as not reported, losing the
+    labelled collision row 2 carries. This is why the order in `clean` is not cosmetic.
+    """
+    raw = pd.DataFrame(
+        [
+            _row(EVENT_UNIQUE_ID="GO-9001", OBJECTID=1, AUTOMOBILE="N/R"),
+            _row(EVENT_UNIQUE_ID="GO-9001", OBJECTID=2, BICYCLE="YES"),
+        ],
+    )
+
+    frame, stats = clean(raw)
+
+    assert frame["EVENT_UNIQUE_ID"].to_list() == ["GO-9001"]
+    assert frame["VRU"].to_list() == [1]
+    assert stats.duplicates_removed == 0
+    assert stats.exclusions.not_reported == 1
+
+
+def test_a_row_whose_spelling_was_rewritten_is_counted() -> None:
+    """A4: a corrected value has to appear on the record, not happen quietly."""
+    _, stats = clean(_raw())
+
+    assert stats.spellings_rewritten == 1  # row 8 carries ` n/r `
+
+
+def test_the_steps_chain_through_the_fixture() -> None:
+    """Done-when 2: every decision has the row count before and after it."""
+    _, stats = clean(_raw())
+
+    assert [(step.rows_in, step.rows_out) for step in stats.steps] == [
+        (9, 9),  # coerce dtypes
+        (9, 4),  # exclude unlabelled or unlocated rows
+        (4, 3),  # drop duplicated offence numbers
+    ]
 
 
 def test_the_dataset_doc_states_the_counts_the_stage_produces() -> None:

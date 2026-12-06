@@ -5,6 +5,10 @@ rates are computed on, and stage 2 writes that frame to disk. Restating the rule
 in either stage would let the cleaning stage drift from the rule accepted in #4,
 which ``docs/data/dataset.md`` §3.2 fixes and ``docs/build/pipeline.md`` forbids
 re-deriving.
+
+The ``REASON_*`` names are the columns :func:`exclusion_reasons` returns, and
+stage 2 uses them as its stats field names, so a rename is a loud error rather
+than a silently unmatched string.
 """
 
 from typing import Final
@@ -23,9 +27,9 @@ SECONDARY_LABEL: Final = "BICYCLE_LABEL"
 NOT_REPORTED: Final = "N/R"
 LOCATION_SENTINEL: Final = "NSA"
 
-BLANK_PARTICIPANT_FLAG: Final = "blank_participant_flag"
-NOT_REPORTED_FLAG: Final = "not_reported"
-NO_LOCATION: Final = "no_location"
+REASON_BLANK_FLAG: Final = "blank_participant_flag"
+REASON_NOT_REPORTED: Final = "not_reported"
+REASON_NO_LOCATION: Final = "no_location"
 
 
 def exclusion_reasons(raw: pd.DataFrame) -> pd.DataFrame:
@@ -37,9 +41,9 @@ def exclusion_reasons(raw: pd.DataFrame) -> pd.DataFrame:
     participants = raw.loc[:, list(PARTICIPANTS)]
     return pd.DataFrame(
         {
-            BLANK_PARTICIPANT_FLAG: participants.isna().any(axis=1),
-            NOT_REPORTED_FLAG: (participants == NOT_REPORTED).any(axis=1),
-            NO_LOCATION: raw["NEIGHBOURHOOD_158"] == LOCATION_SENTINEL,
+            REASON_BLANK_FLAG: participants.isna().any(axis=1),
+            REASON_NOT_REPORTED: (participants == NOT_REPORTED).any(axis=1),
+            REASON_NO_LOCATION: raw["NEIGHBOURHOOD_158"] == LOCATION_SENTINEL,
         },
         index=raw.index,
     )

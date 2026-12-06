@@ -7,40 +7,54 @@ asks about cites a figure rather than a description. The schema and the label ru
 `dataset.md`'s; nothing here re-derives them.
 
 `data/raw/` is never edited. Both artifacts are ignored by git and rebuilt from the snapshot
-(`build/pipeline.md`), and the counts below are asserted against the stage in
+(`build/pipeline.md`), and the counts below are checked against the stage in
 `packages/predictor/tests/test_clean.py`.
 
-## What it does
+## The decisions, in order
 
-1. Coerce dtypes with `CollisionCleaner`, the same stateless step the fitted `Pipeline` carries.
-2. Drop rows repeating an offence number, compared case-insensitively (`dataset.md` §3.3).
-3. Apply ADR 0001's exclusion rule and derive both labels (`dataset.md` §3.2).
-4. Drop the columns `A3` excludes, plus identifiers and duplicate projections.
-5. Write the frame, and the counts beside it.
+Each decision is recorded with the row count before and after it, so the chain from the snapshot
+to the modelling frame is read rather than inferred.
 
-Steps 2 and 3 are imported from `comp309.predictor.label`, which stage 1 also reads. A second
-copy of the rule in this stage would eventually disagree with the one the exploration figures were
-computed on.
+| Step                                 | Rows in | Rows out |
+| ------------------------------------ | ------- | -------- |
+| coerce dtypes                        | 841,092 | 841,092  |
+| exclude unlabelled or unlocated rows | 841,092 | 699,821  |
+| drop duplicated offence numbers      | 699,821 | 699,821  |
+
+Coercion changes the values, not the count: the occurrence date is parsed from its string with the
+format `dataset.md` §3.4 documents, the integer and coordinate columns get their dtypes, and the
+placeholder spellings are settled to one form. The clock the date arrived with is discarded,
+because it is local midnight rendered in UTC, always `04:00` or `05:00`.
+
+The exclusion rule runs **before** the duplicate check on purpose. Deduplicating first would keep
+whichever row arrived first, so an unusable first row would beat a usable second one and the frame
+would lose a labelled collision without anything saying so.
 
 ## Row decisions
 
 | Decision                                                 | Rows    |
 | -------------------------------------------------------- | ------- |
 | Rows in the snapshot                                     | 841,092 |
-| Duplicate offence numbers removed                        | 0       |
 | Dropped: blank participant flags                         | 4       |
 | Dropped: a participant flag is `N/R`                     | 6,642   |
 | Dropped: neighbourhood is `NSA`, so there is no location | 136,730 |
 | Dropped by more than one reason at once                  | 2,105   |
 | Dropped in total                                         | 141,271 |
-| **Kept**                                                 | 699,821 |
+| **Surviving the rule**                                   | 699,821 |
+| Duplicate offence numbers removed after the rule         | 0       |
+| Placeholder spellings rewritten                          | 0       |
+| **Written**                                              | 699,821 |
 
 The three reasons overlap, so the drops do not add up: 143,376 rows match at least one reason and
 141,271 of them are distinct. `N/R` is not missing at random (its injury rate is 5.0% against
 13.7% overall), which is why it cannot be folded into the negative class. `NSA` rows are the
-unlocated ones, where both coordinates are exactly `0.0` — a point the model could never
-legitimately receive. Filtering on the coordinates instead of the neighbourhood would be the
-wrong test, so the rule uses the neighbourhood (`dataset.md` §3.6).
+unlocated ones, where both coordinates are exactly `0.0`, a point the model could never
+legitimately receive. Filtering on the coordinates instead of the neighbourhood would be the wrong
+test, so the rule uses the neighbourhood (`dataset.md` §3.6).
+
+No duplicate offence numbers exist in this snapshot and no spelling needed rewriting, so the last
+two rows are zero. Both are still counted rather than assumed: A4 asks for a dirty value to be on
+the record, not corrected quietly, and the counter is what makes a correction visible.
 
 ## Labels
 
@@ -71,19 +85,19 @@ Thirteen of the snapshot's twenty-three columns leave here, leaving ten plus the
 | `HOOD_158`                              | the numeric id of `NEIGHBOURHOOD_158`                 |
 
 `EVENT_UNIQUE_ID` stays as the row key so a figure can be traced back to a row; it is not a
-feature. `OCC_DATE` stays as a parsed date, though the clock it arrived with is discarded: it is
-local midnight rendered in UTC, always `04:00` or `05:00`, and `OCC_HOUR` is the only usable
-source of time of day (`dataset.md` §3.4).
+feature. `OCC_DATE` stays as a parsed date, though only its date part, as above.
 
 ## Checks the stage makes on itself
 
 - **The date agrees with its columns.** The parsed date is compared against `OCC_YEAR`,
-  `OCC_MONTH`, and `OCC_DOW` on every row: 0 disagreements, as `dataset.md` §3.4 claims.
+  `OCC_MONTH`, and `OCC_DOW` on every row of the snapshot: 0 disagreements, as `dataset.md` §3.4
+  claims.
 - **No placeholder reaches the cleaned file.** After the exclusions, 0 rows still carry `N/R` or
-  `NSA`. Sentinel spellings are canonicalised before the rule runs, so `n/r` counts as `N/R`.
-- **No row vanishes unrecorded.** The stats document refuses to build unless the cleaned row count
-  follows from the raw count, the duplicates, and the exclusions, and unless the column count
-  follows from the drops plus the two labels.
+  `NSA`.
+- **No row vanishes unrecorded.** The stats document refuses to build unless the steps chain, the
+  cleaned row count follows from the steps, the column count follows from the drops plus the two
+  labels, the reason counts minus their overlap equal the removed rows, and a bicycle positive
+  never exceeds a VRU positive.
 - **The file is stable.** A rerun writes byte-identical output: gzip records a fixed mtime and no
   embedded filename, the way `data/raw/` was compressed (`dataset.md` §1).
 

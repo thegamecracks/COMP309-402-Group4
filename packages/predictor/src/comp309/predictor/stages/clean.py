@@ -9,9 +9,14 @@ Row exclusion and label derivation are ADR 0001's, imported from
 ``comp309.predictor.label`` rather than restated, and the per-row dtypes come
 from ``CollisionCleaner``, the same stateless step the fitted ``Pipeline``
 carries (`docs/build/pipeline.md`).
+
+The exclusion rule runs before the duplicate check on purpose. Deduplicating
+first would keep whichever row came first, so an unusable first row would cost
+us a usable second one and the frame would silently lose a labelled collision.
 """
 
 import gzip
+from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Final, Self
 
@@ -22,8 +27,8 @@ from comp309.predictor.label import (
     LOCATION_SENTINEL,
     NOT_REPORTED,
     SECONDARY_LABEL,
+    add_labels,
     exclusion_reasons,
-    kept_frame,
 )
 from comp309.predictor.transformers import TEXT_COLUMNS, CollisionCleaner
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -87,11 +92,28 @@ class ShapeStats(_StatsModel):
     columns: Count
 
 
+class StepStats(_StatsModel):
+    """One decision and the row count before and after it."""
+
+    step: str
+    rows_in: Count
+    rows_out: Count
+
+    @model_validator(mode="after")
+    def _rows_do_not_grow(self) -> Self:
+        if self.rows_out > self.rows_in:
+            raise ValueError(
+                f"{self.step} grew the frame: {self.rows_in} in, {self.rows_out} out",
+            )
+        return self
+
+
 class ExclusionStats(_StatsModel):
     """ADR 0001's exclusions, each reason counted alone and then together.
 
     The three reasons overlap, so ``overlap`` is what the individual counts share
-    and ``removed`` is the union rather than the sum.
+    and ``removed`` is the union rather than the sum. ``kept`` is what survives
+    the rule, before the duplicate check runs.
     """
 
     rows: Count
@@ -147,8 +169,9 @@ class CleanStats(_StatsModel):
 
     raw: ShapeStats
     cleaned: ShapeStats
-    output: str
+    steps: list[StepStats]
     duplicates_removed: Count
+    spellings_rewritten: Count
     exclusions: ExclusionStats
     labels: LabelStats
     date_mismatches: Count
@@ -167,11 +190,23 @@ class CleanStats(_StatsModel):
         return self
 
     @model_validator(mode="after")
-    def _no_silent_column_loss(self) -> Self:
-        if self.cleaned.rows != self.raw.rows - self.duplicates_removed - self.exclusions.removed:
+    def _rows_follow_the_steps(self) -> Self:
+        if not self.steps:
+            raise ValueError("steps must record at least one decision")
+        if self.steps[0].rows_in != self.raw.rows:
             raise ValueError(
-                f"{self.cleaned.rows} cleaned rows do not follow from {self.raw.rows} raw, "
-                f"{self.duplicates_removed} duplicates, and {self.exclusions.removed} exclusions",
+                f"the first step starts at {self.steps[0].rows_in} rows, not {self.raw.rows}",
+            )
+        for previous, current in pairwise(self.steps):
+            if previous.rows_out != current.rows_in:
+                raise ValueError(
+                    f"{previous.step} leaves {previous.rows_out} rows, "
+                    f"{current.step} starts from {current.rows_in}",
+                )
+        if self.steps[-1].rows_out != self.cleaned.rows:
+            raise ValueError(
+                f"the last step leaves {self.steps[-1].rows_out} rows, "
+                f"but {self.cleaned.rows} were written",
             )
         return self
 
@@ -182,7 +217,7 @@ def run() -> None:
     written = write(frame, stats, PROCESSED_DIR)
     paths = ", ".join(str(path) for path in written)
     print(
-        f"clean: {stats.raw.rows:,} raw rows, {stats.exclusions.kept:,} kept "
+        f"clean: {stats.raw.rows:,} raw rows, {stats.cleaned.rows:,} kept "
         f"({stats.labels.vru_rate:.2%} VRU), {stats.cleaned.columns} columns; {paths}",
     )
 
@@ -190,13 +225,16 @@ def run() -> None:
 def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
     """Return the cleaned frame and the counts that produced it, without writing."""
     coerced = CollisionCleaner().transform(raw)
+    spellings_rewritten = _rewritten_rows(raw, coerced)
 
-    duplicates = _duplicate_mask(coerced)
-    deduped = coerced.loc[~duplicates]
-    reasons = exclusion_reasons(deduped)
-    labelled = kept_frame(deduped)
+    # The rule runs first so a duplicate can only ever cost a redundant kept row.
+    reasons = exclusion_reasons(coerced)
+    excluded = reasons.any(axis=1)
+    survivors = coerced.loc[~excluded]
+    duplicate_mask = _duplicate_mask(survivors)
+    labelled = add_labels(survivors.loc[~duplicate_mask])
 
-    date_mismatches = _date_mismatches(labelled)
+    date_mismatches = _date_mismatches(coerced)
     sentinel_rows = _sentinel_rows(labelled)
     dropped = [name for name in DROPPED_COLUMNS if name in labelled.columns]
     frame = labelled.drop(columns=dropped)
@@ -209,21 +247,32 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
         raise ValueError(f"cleaned frame lost named columns: {sorted(missing)}")
     frame = frame.loc[:, list(COLUMN_ORDER)]
 
-    summed = {name: int(reasons[name].sum()) for name in reasons.columns}
-    removed = int(reasons.any(axis=1).sum())
+    counted = {reason: int(reasons[reason].sum()) for reason in reasons.columns}
+    removed = int(excluded.sum())
     stats = CleanStats(
         raw=ShapeStats(rows=len(raw), columns=int(raw.shape[1])),
         cleaned=ShapeStats(rows=len(frame), columns=int(frame.shape[1])),
-        output=str(PROCESSED_DIR / CLEAN_FILE),
-        duplicates_removed=int(duplicates.sum()),
+        steps=[
+            StepStats(step="coerce dtypes", rows_in=len(raw), rows_out=len(coerced)),
+            StepStats(
+                step="exclude unlabelled or unlocated rows",
+                rows_in=len(coerced),
+                rows_out=len(survivors),
+            ),
+            StepStats(
+                step="drop duplicated offence numbers",
+                rows_in=len(survivors),
+                rows_out=len(frame),
+            ),
+        ],
+        duplicates_removed=int(duplicate_mask.sum()),
+        spellings_rewritten=spellings_rewritten,
         exclusions=ExclusionStats(
-            rows=len(deduped),
-            blank_participant_flag=summed["blank_participant_flag"],
-            not_reported=summed["not_reported"],
-            no_location=summed["no_location"],
-            overlap=sum(summed.values()) - removed,
+            rows=len(coerced),
+            overlap=sum(counted.values()) - removed,
             removed=removed,
-            kept=len(frame),
+            kept=len(survivors),
+            **counted,
         ),
         labels=LabelStats(
             vru_positive=int(frame[LABEL].sum()),
@@ -241,7 +290,11 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
 
 
 def write(frame: pd.DataFrame, stats: CleanStats, out_dir: Path) -> list[Path]:
-    """Write the frame and its counts under ``out_dir``, byte-identically on a rerun."""
+    """Write the frame and its counts under ``out_dir``, byte-identically on a rerun.
+
+    The paths are derived here rather than recorded in ``stats``, so the location
+    lives in one place and a caller writing elsewhere cannot contradict it.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     frame_path = out_dir / CLEAN_FILE
     _write_gzip_csv(frame, frame_path)
@@ -267,6 +320,22 @@ def _duplicate_mask(frame: pd.DataFrame) -> pd.Series:
     """Rows repeating an offence number, compared case-insensitively (§3.3)."""
     key = frame[NATURAL_KEY].astype("string").str.upper()
     return key.duplicated(keep="first")
+
+
+def _rewritten_rows(before: pd.DataFrame, after: pd.DataFrame) -> int:
+    """Rows whose text values the cleaner rewrote.
+
+    `dataset.md` §3.1 records no padded or lower-case spellings, so this is
+    expected to be 0. It is counted rather than assumed: a correction nobody
+    counted is exactly what A4 asks not to do silently.
+    """
+    rewritten = pd.Series(data=False, index=before.index)
+    for column in TEXT_COLUMNS:
+        if column in before:
+            was = before[column].astype("string").fillna("")
+            now = after[column].astype("string").fillna("")
+            rewritten |= was.ne(now)
+    return int(rewritten.sum())
 
 
 def _date_mismatches(frame: pd.DataFrame) -> int:

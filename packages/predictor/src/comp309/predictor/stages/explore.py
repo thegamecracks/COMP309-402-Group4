@@ -8,10 +8,9 @@ rates are computed on applies ADR 0001's exclusion rule read-only — writing th
 cleaned file is stage 2's job, not this one.
 """
 
-import json
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Final, TypedDict
+from typing import Annotated, Final, Self
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -21,6 +20,7 @@ import seaborn as sns
 from comp309.predictor.data import load_raw
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy.stats import chi2_contingency
 
 FIGURES_DIR: Final = Path("figures")
@@ -131,81 +131,120 @@ RATE_COLOR: Final = "#1f6f8b"
 COUNT_COLOR: Final = "#c3ccd3"
 
 
-class RawStats(TypedDict):
+type Rate = Annotated[float, Field(ge=0, le=1)]
+type Count = Annotated[int, Field(ge=0)]
+
+
+class _StatsModel(BaseModel):
+    """A stats document: immutable, and closed to keys the schema does not name."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class RawStats(_StatsModel):
     """Shape of the raw snapshot."""
 
-    rows: int
-    columns: int
+    rows: Count
+    columns: Count
 
 
-class KeptStats(TypedDict):
+class KeptStats(_StatsModel):
     """The label's balance on the modelling frame."""
 
-    rows: int
-    vru_positive: int
-    vru_rate: float
-    bicycle_positive: int
-    bicycle_rate: float
+    rows: Count
+    vru_positive: Count
+    vru_rate: Rate
+    bicycle_positive: Count
+    bicycle_rate: Rate
+
+    @model_validator(mode="after")
+    def _positives_fit_the_rows(self) -> Self:
+        for name in ("vru_positive", "bicycle_positive"):
+            if getattr(self, name) > self.rows:
+                raise ValueError(f"{name} exceeds rows: {getattr(self, name)} > {self.rows}")
+        return self
 
 
-class MeanStats(TypedDict):
+class MeanStats(_StatsModel):
     """Means of the numeric features."""
 
-    occ_hour: float
-    latitude: float
-    longitude: float
+    occ_hour: float = Field(ge=0, le=23)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
 
 
-class PearsonStats(TypedDict):
+class PearsonStats(_StatsModel):
     """Pearson correlation between each numeric column and the label."""
 
-    occ_hour: float
-    occ_year: float
-    latitude: float
-    longitude: float
-    fatalities: float
+    occ_hour: float = Field(ge=-1, le=1)
+    occ_year: float = Field(ge=-1, le=1)
+    latitude: float = Field(ge=-1, le=1)
+    longitude: float = Field(ge=-1, le=1)
+    fatalities: float = Field(ge=-1, le=1)
 
 
-class CramersVStats(TypedDict):
+class CramersVStats(_StatsModel):
     """The Cramér's V matrix and the labels for its axes."""
 
     labels: list[str]
-    matrix: list[list[float]]
+    matrix: list[list[Rate]]
+
+    @model_validator(mode="after")
+    def _matrix_matches_labels(self) -> Self:
+        size = len(self.labels)
+        if len(self.matrix) != size or any(len(row) != size for row in self.matrix):
+            raise ValueError(f"matrix must be {size}x{size} to match {size} labels")
+        for i in range(size):
+            for j in range(i + 1, size):
+                if abs(self.matrix[i][j] - self.matrix[j][i]) > 1e-9:
+                    raise ValueError(f"matrix is not symmetric at ({i}, {j})")
+        return self
 
 
-class NeighbourhoodRecord(TypedDict):
+class NeighbourhoodRecord(_StatsModel):
     """One ranked neighbourhood."""
 
     neighbourhood: str
-    collisions: int
-    vru_share: float
+    collisions: Count
+    vru_share: Rate
 
 
-class NeighbourhoodStats(TypedDict):
+class NeighbourhoodStats(_StatsModel):
     """The neighbourhood ranking counts and its extremes."""
 
-    kept_count: int
-    ranked_count: int
+    kept_count: Count
+    ranked_count: Count
     top: list[NeighbourhoodRecord]
     bottom: list[NeighbourhoodRecord]
 
+    @model_validator(mode="after")
+    def _counts_cover_the_extremes(self) -> Self:
+        if self.ranked_count > self.kept_count:
+            raise ValueError(
+                f"ranked_count {self.ranked_count} exceeds kept_count {self.kept_count}",
+            )
+        for name in ("top", "bottom"):
+            if len(getattr(self, name)) > self.ranked_count:
+                raise ValueError(f"{name} names more neighbourhoods than ranked_count")
+        return self
 
-class MissingnessStats(TypedDict):
+
+class MissingnessStats(_StatsModel):
     """Counts behind the missing-data analysis."""
 
-    null_cells: int
-    null_rows: int
-    nr_rows: int
-    nr_injury_share: float
-    overall_injury_share: float
-    nsa_rows: int
-    nsa_share: float
-    coord_zero_rows: int
-    nsa_rows_with_real_coords: int
-    nsa_rows_with_division: int
+    null_cells: Count
+    null_rows: Count
+    nr_rows: Count
+    nr_injury_share: Rate
+    overall_injury_share: Rate
+    nsa_rows: Count
+    nsa_share: Rate
+    coord_zero_rows: Count
+    nsa_rows_with_real_coords: Count
+    nsa_rows_with_division: Count
 
 
-class ExplorationStats(TypedDict):
+class ExplorationStats(_StatsModel):
     """Every number the exploration doc cites, as written to disk."""
 
     raw: RawStats
@@ -213,14 +252,14 @@ class ExplorationStats(TypedDict):
     means: MeanStats
     pearson_r_vs_vru: PearsonStats
     cramers_v: CramersVStats
-    vru_rate_by_hour: dict[str, float]
-    collisions_by_hour: dict[str, int]
-    vru_rate_by_month: dict[str, float]
-    collisions_by_month: dict[str, int]
-    vru_rate_by_dow: dict[str, float]
-    collisions_by_dow: dict[str, int]
-    vru_rate_by_year: dict[str, float]
-    collisions_by_year: dict[str, int]
+    vru_rate_by_hour: dict[str, Rate]
+    collisions_by_hour: dict[str, Count]
+    vru_rate_by_month: dict[str, Rate]
+    collisions_by_month: dict[str, Count]
+    vru_rate_by_dow: dict[str, Rate]
+    collisions_by_dow: dict[str, Count]
+    vru_rate_by_year: dict[str, Rate]
+    collisions_by_year: dict[str, Count]
     neighbourhoods: NeighbourhoodStats
     missingness: MissingnessStats
     figures: list[str]
@@ -232,11 +271,11 @@ def run() -> None:
     # backend of anything that imports these helpers, such as a notebook.
     mpl.use("Agg")
     payload = explore(load_raw(), FIGURES_DIR)
-    kept = payload["kept"]
+    kept = payload.kept
     print(
-        f"explore: {payload['raw']['rows']:,} raw rows, "
-        f"{kept['rows']:,} kept ({kept['vru_rate']:.2%} VRU), "
-        f"{len(payload['figures'])} files under {FIGURES_DIR}/",
+        f"explore: {payload.raw.rows:,} raw rows, "
+        f"{kept.rows:,} kept ({kept.vru_rate:.2%} VRU), "
+        f"{len(payload.figures)} files under {FIGURES_DIR}/",
     )
 
 
@@ -283,7 +322,7 @@ def explore(
         miss,
         figures=[str(path) for path in written],
     )
-    (out_dir / "exploration_stats.json").write_text(json.dumps(payload, indent=2) + "\n")
+    (out_dir / "exploration_stats.json").write_text(payload.model_dump_json(indent=2) + "\n")
     return payload
 
 
@@ -351,18 +390,18 @@ def missingness(raw: pd.DataFrame) -> MissingnessStats:
     nsa = raw["NEIGHBOURHOOD_158"] == "NSA"
     coord_zero = (raw["LONG_WGS84"] == 0.0) & (raw["LAT_WGS84"] == 0.0)
     injury = raw["INJURY_COLLISIONS"] == "YES"
-    return {
-        "null_cells": int(raw.isna().to_numpy().sum()),
-        "null_rows": int(raw.isna().any(axis=1).sum()),
-        "nr_rows": int(nr.sum()),
-        "nr_injury_share": round(float(injury[nr].mean()), 6),
-        "overall_injury_share": round(float(injury.mean()), 6),
-        "nsa_rows": int(nsa.sum()),
-        "nsa_share": round(float(nsa.mean()), 6),
-        "coord_zero_rows": int(coord_zero.sum()),
-        "nsa_rows_with_real_coords": int((nsa & ~coord_zero).sum()),
-        "nsa_rows_with_division": int((nsa & (raw["DIVISION"] != "NSA")).sum()),
-    }
+    return MissingnessStats(
+        null_cells=int(raw.isna().to_numpy().sum()),
+        null_rows=int(raw.isna().any(axis=1).sum()),
+        nr_rows=int(nr.sum()),
+        nr_injury_share=round(float(injury[nr].mean()), 6),
+        overall_injury_share=round(float(injury.mean()), 6),
+        nsa_rows=int(nsa.sum()),
+        nsa_share=round(float(nsa.mean()), 6),
+        coord_zero_rows=int(coord_zero.sum()),
+        nsa_rows_with_real_coords=int((nsa & ~coord_zero).sum()),
+        nsa_rows_with_division=int((nsa & (raw["DIVISION"] != "NSA")).sum()),
+    )
 
 
 def column_missing(raw: pd.DataFrame) -> pd.DataFrame:
@@ -470,8 +509,8 @@ def render_field_table_md(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Pa
         )
     lines.append("")
     lines.append(
-        f"True nulls: {miss['null_cells']:.0f} cells in {miss['null_rows']:.0f} rows; "
-        f"`N/R` rows: {miss['nr_rows']:,.0f}; placeholder rows: {miss['nsa_rows']:,.0f}.",
+        f"True nulls: {miss.null_cells:.0f} cells in {miss.null_rows:.0f} rows; "
+        f"`N/R` rows: {miss.nr_rows:,.0f}; placeholder rows: {miss.nsa_rows:,.0f}.",
     )
     lines.append("")
     path = out_dir / "field_table.md"
@@ -500,31 +539,31 @@ def render_field_table_png(raw: pd.DataFrame, miss: MissingnessStats, out_dir: P
             "LAT_WGS84",
             "feature",
             f"{kept['LAT_WGS84'].min():.5f} to {kept['LAT_WGS84'].max():.5f} (kept)",
-            f"0.0 on {miss['coord_zero_rows']:,.0f} rows",
+            f"0.0 on {miss.coord_zero_rows:,.0f} rows",
         ),
         (
             "LONG_WGS84",
             "feature",
             f"{kept['LONG_WGS84'].min():.5f} to {kept['LONG_WGS84'].max():.5f} (kept)",
-            f"0.0 on {miss['coord_zero_rows']:,.0f} rows",
+            f"0.0 on {miss.coord_zero_rows:,.0f} rows",
         ),
         (
             "BICYCLE",
             "label input",
             _value_summary(raw["BICYCLE"], "BICYCLE"),
-            f"{miss['nr_rows']:,.0f} N/R rows",
+            f"{miss.nr_rows:,.0f} N/R rows",
         ),
         (
             "PEDESTRIAN",
             "label input",
             _value_summary(raw["PEDESTRIAN"], "PEDESTRIAN"),
-            f"{miss['nr_rows']:,.0f} N/R rows",
+            f"{miss.nr_rows:,.0f} N/R rows",
         ),
         (
             "NEIGHBOURHOOD_158",
             "exploration only",
             _value_summary(raw["NEIGHBOURHOOD_158"], "NEIGHBOURHOOD_158"),
-            f"NSA on {miss['nsa_rows']:,.0f} rows",
+            f"NSA on {miss.nsa_rows:,.0f} rows",
         ),
     )
     header = ("Column", "Role", "Values / range", "Unusable rows")
@@ -578,7 +617,7 @@ def render_missingness(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path)
     ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:.0%}"))
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False)
     note = (
-        f"True nulls: {miss['null_cells']:.0f} cells in {miss['null_rows']:.0f} rows "
+        f"True nulls: {miss.null_cells:.0f} cells in {miss.null_rows:.0f} rows "
         "(invisible at this scale). The unusable mass is sentinels: N/R and NSA/0.0."
     )
     fig.text(0.01, 0.005, note, fontsize=9, va="bottom", color="#444444")
@@ -761,11 +800,11 @@ def _counts(table: pd.DataFrame) -> dict[str, int]:
 
 def _hood_records(table: pd.DataFrame) -> list[NeighbourhoodRecord]:
     return [
-        {
-            "neighbourhood": str(name),
-            "collisions": int(row["size"]),
-            "vru_share": round(float(row["mean"]), 6),
-        }
+        NeighbourhoodRecord(
+            neighbourhood=str(name),
+            collisions=int(row["size"]),
+            vru_share=round(float(row["mean"]), 6),
+        )
         for name, row in table.iterrows()
     ]
 
@@ -783,47 +822,47 @@ def _stats_payload(
     *,
     figures: list[str],
 ) -> ExplorationStats:
-    """Every number the exploration doc cites, in one JSON-serializable dict."""
+    """Every number the exploration doc cites, validated as one stats document."""
     vru = kept["VRU"]
-    return {
-        "raw": {"rows": len(raw), "columns": int(raw.shape[1])},
-        "kept": {
-            "rows": len(kept),
-            "vru_positive": int(vru.sum()),
-            "vru_rate": round(float(vru.mean()), 6),
-            "bicycle_positive": int((kept["BICYCLE"] == "YES").sum()),
-            "bicycle_rate": round(float((kept["BICYCLE"] == "YES").mean()), 6),
-        },
-        "means": {
-            "occ_hour": round(float(kept["OCC_HOUR"].mean()), 6),
-            "latitude": round(float(kept["LAT_WGS84"].mean()), 6),
-            "longitude": round(float(kept["LONG_WGS84"].mean()), 6),
-        },
-        "pearson_r_vs_vru": {
-            "occ_hour": round(pearson_r(kept["OCC_HOUR"], vru), 6),
-            "occ_year": round(pearson_r(kept["OCC_YEAR"], vru), 6),
-            "latitude": round(pearson_r(kept["LAT_WGS84"], vru), 6),
-            "longitude": round(pearson_r(kept["LONG_WGS84"], vru), 6),
-            "fatalities": round(pearson_r(kept["FATALITIES"], vru), 6),
-        },
-        "cramers_v": {
-            "labels": list(vmat.columns),
-            "matrix": [[round(float(value), 6) for value in row] for row in vmat.to_numpy()],
-        },
-        "vru_rate_by_hour": _rates(hour_t),
-        "collisions_by_hour": _counts(hour_t),
-        "vru_rate_by_month": _rates(month_t),
-        "collisions_by_month": _counts(month_t),
-        "vru_rate_by_dow": _rates(dow_t),
-        "collisions_by_dow": _counts(dow_t),
-        "vru_rate_by_year": _rates(year_t),
-        "collisions_by_year": _counts(year_t),
-        "neighbourhoods": {
-            "kept_count": int(kept["NEIGHBOURHOOD_158"].nunique()),
-            "ranked_count": len(hood_t),
-            "top": _hood_records(hood_t.head(10)),
-            "bottom": _hood_records(hood_t.tail(10)),
-        },
-        "missingness": miss,
-        "figures": figures,
-    }
+    return ExplorationStats(
+        raw=RawStats(rows=len(raw), columns=int(raw.shape[1])),
+        kept=KeptStats(
+            rows=len(kept),
+            vru_positive=int(vru.sum()),
+            vru_rate=round(float(vru.mean()), 6),
+            bicycle_positive=int((kept["BICYCLE"] == "YES").sum()),
+            bicycle_rate=round(float((kept["BICYCLE"] == "YES").mean()), 6),
+        ),
+        means=MeanStats(
+            occ_hour=round(float(kept["OCC_HOUR"].mean()), 6),
+            latitude=round(float(kept["LAT_WGS84"].mean()), 6),
+            longitude=round(float(kept["LONG_WGS84"].mean()), 6),
+        ),
+        pearson_r_vs_vru=PearsonStats(
+            occ_hour=round(pearson_r(kept["OCC_HOUR"], vru), 6),
+            occ_year=round(pearson_r(kept["OCC_YEAR"], vru), 6),
+            latitude=round(pearson_r(kept["LAT_WGS84"], vru), 6),
+            longitude=round(pearson_r(kept["LONG_WGS84"], vru), 6),
+            fatalities=round(pearson_r(kept["FATALITIES"], vru), 6),
+        ),
+        cramers_v=CramersVStats(
+            labels=list(vmat.columns),
+            matrix=[[round(float(value), 6) for value in row] for row in vmat.to_numpy()],
+        ),
+        vru_rate_by_hour=_rates(hour_t),
+        collisions_by_hour=_counts(hour_t),
+        vru_rate_by_month=_rates(month_t),
+        collisions_by_month=_counts(month_t),
+        vru_rate_by_dow=_rates(dow_t),
+        collisions_by_dow=_counts(dow_t),
+        vru_rate_by_year=_rates(year_t),
+        collisions_by_year=_counts(year_t),
+        neighbourhoods=NeighbourhoodStats(
+            kept_count=int(kept["NEIGHBOURHOOD_158"].nunique()),
+            ranked_count=len(hood_t),
+            top=_hood_records(hood_t.head(10)),
+            bottom=_hood_records(hood_t.tail(10)),
+        ),
+        missingness=miss,
+        figures=figures,
+    )

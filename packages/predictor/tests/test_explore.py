@@ -1,6 +1,6 @@
 """The exploration stage's compute seam and written artifacts."""
 
-import importlib
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -11,6 +11,11 @@ import pytest
 from comp309.predictor.stages import STAGES, explore as explore_module
 from comp309.predictor.stages.explore import (
     MONTH_ORDER,
+    CramersVStats,
+    ExplorationStats,
+    KeptStats,
+    PearsonStats,
+    RawStats,
     column_missing,
     cramers_v,
     explore,
@@ -20,6 +25,7 @@ from comp309.predictor.stages.explore import (
     render_field_table_md,
     v_matrix,
 )
+from pydantic import ValidationError
 
 FIGURE_FILES = (
     "field_table.md",
@@ -38,7 +44,21 @@ def _raw() -> pd.DataFrame:
     """Eleven rows covering every exclusion branch of ADR 0001's rule."""
     rows = [
         # kept, VRU-positive via BICYCLE
-        _row(1, "A (1)", "D11", "January", "Monday", 2024, 8, "YES", "NO", "NO", "NO", "NO"),
+        _row(
+            1,
+            "A (1)",
+            "D11",
+            "January",
+            "Monday",
+            2024,
+            8,
+            "YES",
+            "NO",
+            "NO",
+            "NO",
+            "NO",
+            fatalities=1,
+        ),
         # kept, VRU-positive via PEDESTRIAN
         _row(2, "B (2)", "D55", "June", "Friday", 2025, 21, "NO", "YES", "NO", "NO", "NO"),
         # kept, negative
@@ -73,6 +93,7 @@ def _row(
     motorcycle: str | None,
     passenger: str | None,
     injury: str,
+    fatalities: int = 0,
 ) -> dict[str, object]:
     located = hood != "NSA"
     return {
@@ -84,7 +105,7 @@ def _row(
         "OCC_YEAR": year,
         "OCC_HOUR": hour,
         "DIVISION": division,
-        "FATALITIES": 0,
+        "FATALITIES": fatalities,
         "INJURY_COLLISIONS": injury,
         "FTR_COLLISIONS": "NO",
         "PD_COLLISIONS": "NO",
@@ -106,12 +127,17 @@ def test_stage_import_leaves_the_matplotlib_backend_alone() -> None:
     """The stage must not force a backend on anything that imports it.
 
     It used to call ``mpl.use("Agg")`` at import time, which silently killed the
-    inline backend in any notebook that imported these helpers.
+    inline backend in any notebook that imported these helpers. The probe loads
+    a second copy of the module instead of reloading it, so the classes this
+    test module imported keep their identity.
     """
+    spec = importlib.util.spec_from_file_location("_explore_probe", explore_module.__file__)
+    assert spec is not None
+    assert spec.loader is not None
     original = mpl.get_backend()
     try:
         mpl.use("pdf")
-        importlib.reload(explore_module)
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
         assert mpl.get_backend().lower() == "pdf"
     finally:
         mpl.use(original)
@@ -133,16 +159,16 @@ def test_kept_frame_applies_the_exclusion_rule_and_derives_the_label() -> None:
 def test_missingness_counts_sentinels_and_their_overlap() -> None:
     miss = missingness(_raw())
 
-    assert miss["null_cells"] == 1
-    assert miss["null_rows"] == 1
-    assert miss["nr_rows"] == 1
-    assert miss["nsa_rows"] == 2
-    assert miss["nsa_share"] == pytest.approx(2 / 11)
-    assert miss["coord_zero_rows"] == 2
-    assert miss["nsa_rows_with_real_coords"] == 0
-    assert miss["nsa_rows_with_division"] == 1
-    assert miss["nr_injury_share"] == pytest.approx(0.0)
-    assert miss["overall_injury_share"] == pytest.approx(2 / 11)
+    assert miss.null_cells == 1
+    assert miss.null_rows == 1
+    assert miss.nr_rows == 1
+    assert miss.nsa_rows == 2
+    assert miss.nsa_share == pytest.approx(2 / 11)
+    assert miss.coord_zero_rows == 2
+    assert miss.nsa_rows_with_real_coords == 0
+    assert miss.nsa_rows_with_division == 1
+    assert miss.nr_injury_share == pytest.approx(0.0)
+    assert miss.overall_injury_share == pytest.approx(2 / 11)
 
 
 def test_column_missing_assigns_sentinels_to_their_columns() -> None:
@@ -192,17 +218,32 @@ def test_explore_writes_every_figure_and_a_serializable_stats_file(
 
     written = sorted(path.name for path in tmp_path.iterdir())
     assert written == sorted(FIGURE_FILES)
-    assert len(payload["figures"]) == 8
-    assert payload["kept"]["rows"] == 7
-    assert payload["kept"]["vru_positive"] == 3
-    assert payload["kept"]["vru_rate"] == pytest.approx(3 / 7, abs=1e-6)
-    assert payload["raw"]["rows"] == 11
+    assert len(payload.figures) == 8
+    assert payload.kept.rows == 7
+    assert payload.kept.vru_positive == 3
+    assert payload.kept.vru_rate == pytest.approx(3 / 7, abs=1e-6)
+    assert payload.raw.rows == 11
 
-    stats = json.loads((tmp_path / "exploration_stats.json").read_text())
-    assert stats["kept"]["vru_rate"] == payload["kept"]["vru_rate"]
+    text = (tmp_path / "exploration_stats.json").read_text()
+    assert ExplorationStats.model_validate_json(text) == payload
+    stats = json.loads(text)
+    assert stats["kept"]["vru_rate"] == payload.kept.vru_rate
     assert stats["vru_rate_by_hour"]["8"] == pytest.approx(0.5)
     assert stats["vru_rate_by_hour"]["21"] == pytest.approx(2 / 3)
-    assert stats["figures"] == payload["figures"]
+    assert stats["figures"] == payload.figures
+
+
+def test_stats_models_reject_impossible_numbers() -> None:
+    with pytest.raises(ValidationError, match="vru_positive exceeds rows"):
+        KeptStats(rows=7, vru_positive=8, vru_rate=0.5, bicycle_positive=1, bicycle_rate=0.1)
+    with pytest.raises(ValidationError):
+        PearsonStats(occ_hour=1.5, occ_year=0.0, latitude=0.0, longitude=0.0, fatalities=0.0)
+    with pytest.raises(ValidationError, match="not symmetric"):
+        CramersVStats(labels=["a", "b"], matrix=[[1.0, 0.5], [0.4, 1.0]])
+    with pytest.raises(ValidationError):
+        CramersVStats(labels=["a", "b"], matrix=[[1.0, 0.5]])
+    with pytest.raises(ValidationError):
+        RawStats.model_validate({"rows": 1, "columns": 2, "unknown": 3})
 
 
 def test_field_table_md_names_every_schema_column(tmp_path: Path) -> None:

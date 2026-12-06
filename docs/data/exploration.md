@@ -13,8 +13,9 @@ stage 2's job. The rows describe reported occurrences only (A1).
 
 ## Tools
 
-pandas 3.1.1 (frames and groupby), matplotlib 3.11.2 and seaborn 0.13.2 (figures), and
-scipy's `chi2_contingency` (Cramér's V) — all declared by `comp309-predictor`
+pandas 3.1.1 (frames and groupby), matplotlib 3.11.2 and seaborn 0.13.2 (figures), scipy's
+`chi2_contingency` (Cramér's V), and pydantic (the stats document written to
+`figures/exploration_stats.json`) — all declared by `comp309-predictor`
 (`packages/predictor/pyproject.toml`). Python 3.14 under the uv workspace. The stage runs in
 about 8 seconds and is byte-stable across reruns.
 

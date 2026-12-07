@@ -708,70 +708,54 @@ def render_cramers_v(vmat: pd.DataFrame, out_dir: Path) -> Path:
         ax=ax,
     )
     ax.set_title("Cramér's V: location leads, day of week trails")
-    plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
+    plt.setp(ax.get_xticklabels(), rotation=45, ha="right", fontsize=8)
     return _save(fig, out_dir / "cramers_v.png")
 
 
 def render_vru_by_hour(hour_t: pd.DataFrame, base: float, out_dir: Path) -> Path:
     """Collisions per hour above, VRU rate per hour below, against the base rate."""
+    data = hour_t.reset_index(names="hour")
+    data["rate"] = data["mean"] * 100
     fig, (ax_count, ax_rate) = plt.subplots(
         2,
         1,
         figsize=(9, 6),
         sharex=True,
         height_ratios=[1, 2],
+        gridspec_kw={"hspace": 0.25},
     )
-    hours = hour_t.index.to_numpy()
-    ax_count.bar(hours, hour_t["size"], color=COUNT_COLOR)
+    sns.barplot(data=data, x="hour", y="size", color=COUNT_COLOR, ax=ax_count)
     ax_count.set_ylim(0, hour_t["size"].max() * 1.06)
     _comma_axis(ax_count)
     ax_count.set_ylabel("collisions")
-    ax_rate.plot(hours, hour_t["mean"] * 100, marker="o", color=RATE_COLOR, linewidth=2)
+    sns.lineplot(data=data, x="hour", y="rate", marker="o", color=RATE_COLOR, ax=ax_rate)
     ax_rate.axhline(base * 100, linestyle="--", color="#888888", label=f"base rate {base:.2%}")
     ax_rate.set_xlabel("hour of occurrence")
     ax_rate.set_ylabel("VRU share (%)")
-    ax_rate.set_xticks(hours)
     ax_rate.legend(frameon=False, loc="upper left")
-    best = hour_t["mean"].idxmax()
-    worst = hour_t["mean"].idxmin()
-    ax_rate.annotate(
-        f"{worst:02d}:00 · {hour_t.loc[worst, 'mean']:.2%}",
-        (worst, hour_t.loc[worst, "mean"] * 100),
-        textcoords="offset points",
-        xytext=(14, 6),
-        ha="left",
-        fontsize=9,
-        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
-        arrowprops={"arrowstyle": "-", "color": "#999999", "lw": 0.8},
-    )
-    ax_rate.annotate(
-        f"{best:02d}:00 · {hour_t.loc[best, 'mean']:.2%}",
-        (best, hour_t.loc[best, "mean"] * 100),
-        textcoords="offset points",
-        xytext=(0, 10),
-        ha="center",
-        fontsize=9,
-    )
     ax_count.set_title("The hour effect is U-shaped, not linear")
     return _save(fig, out_dir / "vru_by_hour.png")
 
 
 def render_vru_by_month(month_t: pd.DataFrame, base: float, out_dir: Path) -> Path:
     """Collisions per month above, VRU rate per month below, against the base rate."""
+    data = month_t.reset_index(names="month")
+    data["rate"] = data["mean"] * 100
+    order = data["month"].to_list()
     fig, (ax_count, ax_rate) = plt.subplots(
         2,
         1,
         figsize=(9, 6),
         sharex=True,
         height_ratios=[1, 2],
+        gridspec_kw={"hspace": 0.25},
     )
-    months = month_t.index.to_list()
-    labels = [month[:3] for month in months]
-    ax_count.bar(labels, month_t["size"], color=COUNT_COLOR)
+    sns.barplot(data=data, x="month", y="size", order=order, color=COUNT_COLOR, ax=ax_count)
     ax_count.set_ylim(0, month_t["size"].max() * 1.06)
     _comma_axis(ax_count)
     ax_count.set_ylabel("collisions")
-    ax_rate.plot(labels, month_t["mean"] * 100, marker="o", color=RATE_COLOR, linewidth=2)
+    sns.lineplot(data=data, x="month", y="rate", marker="o", color=RATE_COLOR, ax=ax_rate)
+    ax_rate.set_xticks(range(len(order)), [name[:3] for name in order])
     ax_rate.axhline(base * 100, linestyle="--", color="#888888", label=f"base rate {base:.2%}")
     ax_rate.set_xlabel("month of occurrence")
     ax_rate.set_ylabel("VRU share (%)")
@@ -781,35 +765,33 @@ def render_vru_by_month(month_t: pd.DataFrame, base: float, out_dir: Path) -> Pa
 
 
 def render_by_year(year_t: pd.DataFrame, base: float, out_dir: Path) -> Path:
-    """Collisions per year with the VRU-rate line, partial final year marked."""
-    fig, ax = plt.subplots(figsize=(9, 5.5))
-    years = year_t.index.to_numpy()
-    colors = [SENTINEL_COLOR if year == years.max() else COUNT_COLOR for year in years]
-    ax.bar(years, year_t["size"], color=colors, width=0.7)
-    _comma_axis(ax)
-    ax.set_xlabel("year of occurrence")
-    ax.set_ylabel("collisions")
-    partial = year_t.loc[years.max()]
-    ax.annotate(
-        "partial: to Sep 30",
-        (years.max(), partial["size"]),
-        textcoords="offset points",
-        xytext=(-6, 8),
-        ha="right",
-        fontsize=9,
-        color=SENTINEL_COLOR,
-        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.0},
+    """Collisions per year above, VRU rate below; the partial final year is named in the title."""
+    data = year_t.reset_index(names="year")
+    # Years go in as strings so both plots treat them as categories: a numeric year makes
+    # barplot place bars at categorical positions while lineplot sets a numeric axis, which
+    # collapses every tick label onto the left edge.
+    data["year"] = data["year"].astype(str)
+    data["rate"] = data["mean"] * 100
+    partial = str(data["year"].max())
+    fig, (ax_count, ax_rate) = plt.subplots(
+        2,
+        1,
+        figsize=(9, 6),
+        sharex=True,
+        height_ratios=[1, 2],
+        gridspec_kw={"hspace": 0.25},
     )
-    ax_rate = ax.twinx()
-    ax_rate.plot(years, year_t["mean"] * 100, marker="o", color=RATE_COLOR, linewidth=2)
-    ax_rate.set_ylabel("VRU share (%)", color=RATE_COLOR)
-    ax_rate.spines["right"].set_visible(True)
-    ax_rate.spines["right"].set_color(RATE_COLOR)
-    ax_rate.tick_params(axis="y", colors=RATE_COLOR)
-    rate_low = float(year_t["mean"].min()) * 100
-    rate_high = float(year_t["mean"].max()) * 100
-    ax_rate.set_ylim(rate_low * 0.9, rate_high * 1.12)
-    ax.set_title("Counts dip in 2020-21 while the VRU share jumps")
+    sns.barplot(data=data, x="year", y="size", color=COUNT_COLOR, ax=ax_count)
+    ax_count.patches[-1].set_facecolor(SENTINEL_COLOR)
+    ax_count.set_ylim(0, year_t["size"].max() * 1.06)
+    _comma_axis(ax_count)
+    ax_count.set_ylabel("collisions")
+    sns.lineplot(data=data, x="year", y="rate", marker="o", color=RATE_COLOR, ax=ax_rate)
+    ax_rate.axhline(base * 100, linestyle="--", color="#888888", label=f"base rate {base:.2%}")
+    ax_rate.set_xlabel("year of occurrence")
+    ax_rate.set_ylabel("VRU share (%)")
+    ax_rate.legend(frameon=False, loc="upper left")
+    ax_count.set_title(f"Counts dip in 2020-21 while the VRU share jumps ({partial} is partial)")
     return _save(fig, out_dir / "collisions_by_year.png")
 
 
@@ -820,30 +802,19 @@ def render_neighbourhoods(
     min_rows: int,
 ) -> Path:
     """Top and bottom ten neighbourhoods by VRU share, at neighbourhood level (C1)."""
-    top = hood_t.head(10).iloc[::-1]
-    bottom = hood_t.tail(10)
-    combined = pd.concat([bottom, top])
-    names = [name.split(" (", 1)[0] for name in combined.index]
+    bottom = hood_t.tail(10).sort_values("mean")
+    top = hood_t.head(10).sort_values("mean")
+    data = pd.concat([bottom, top]).reset_index()
+    data["name"] = data["NEIGHBOURHOOD_158"].str.split(" (", n=1, regex=False).str[0]
+    data["share"] = data["mean"] * 100
+    data["group"] = ["bottom"] * len(bottom) + ["top"] * len(top)
 
     fig, ax = plt.subplots(figsize=(9, 7))
-    positions = np.concatenate([np.arange(len(bottom)), np.arange(len(top)) + len(bottom) + 1.25])
-    colors = [NULL_COLOR] * len(bottom) + [RATE_COLOR] * len(top)
-    ax.barh(positions, combined["mean"] * 100, color=colors, height=0.7)
-    ax.set_yticks(positions, labels=names, fontsize=9)
+    sns.barplot(data=data, x="share", y="name", hue="group", dodge=False, ax=ax)
     ax.axvline(base * 100, linestyle="--", color="#888888", label=f"base rate {base:.2%}")
-    for position, (_, row) in zip(positions, combined.iterrows(), strict=True):
-        ax.text(
-            row["mean"] * 100 + 0.12,
-            float(position),
-            f"{row['mean']:.2%} ({int(row['size']):,})",
-            va="center",
-            fontsize=8,
-            zorder=3,
-            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.5},
-        )
     ax.set_xlabel("VRU share (%)")
-    ax.set_xlim(0, combined["mean"].max() * 100 * 1.22)
-    ax.legend(frameon=False, loc="lower right")
+    ax.set_ylabel("")
+    ax.legend(frameon=False, loc="lower right", title="")
     ax.set_title(f"VRU share by neighbourhood ({min_rows:,}+ collisions), bottom and top ten")
     return _save(fig, out_dir / "vru_by_neighbourhood.png")
 

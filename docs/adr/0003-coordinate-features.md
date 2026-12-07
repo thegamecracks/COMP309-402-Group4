@@ -2,7 +2,8 @@
 
 **Status: accepted 2026-11-26. Supersedes ADR 0001's feature set; its dataset, label rule, and
 exclusions stand.** Every figure below is re-derived from the committed snapshot by
-`../../scripts/verify_adr_0003.py` rather than typed by hand.
+`../../scripts/verify_adr_0003.py` rather than typed by hand. **Revised 2026-12-06:** the snap
+radius N is derived in #10, not #12; #12 builds the node list from it.
 
 ADR 0001 made `NEIGHBOURHOOD_158` the location feature. That forced the API to enumerate 158
 category values, and it made a map click impossible to serve honestly: the dataset carries no
@@ -22,7 +23,7 @@ and drop the neighbourhood from the model's inputs.
   as a model input.
 - **Validation is a box.** The API accepts a point inside the training bounding box and returns
   `400` outside it. The client snaps a pin to the nearest training node with at least N
-  collisions, and #12 derives N.
+  collisions; #10 derives N from the collision counts, and #12 builds the node list from it.
 - **One artifact.** The file the API loads is the single source of truth for the accepted ranges.
   There is no sidecar feature-spec file to drift from it.
 

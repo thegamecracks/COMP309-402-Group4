@@ -35,10 +35,12 @@ for it, not merely exist.
 
 - Column descriptions, ranges, missingness, correlations, and the figure inventory recorded in
   `docs/data/exploration.md`.
+- The cleaning decisions recorded with the row count each one moved, in `docs/data/cleaning.md`,
+  which stage 2 writes.
 - Feature set decided and written to `docs/build/modeling.md`, including the encoding and
   imbalance strategy, and the `Pipeline` steps that implement them.
-- `docs/data/exploration.md` and `docs/build/modeling.md` answer the exploration and
-  feature-selection topics at iteration 2.
+- `docs/data/exploration.md`, `docs/data/cleaning.md`, and `docs/build/modeling.md` answer the
+  exploration, cleaning, and feature-selection parts of the topics at iteration 2.
 
 ## G3: model chosen
 

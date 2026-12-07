@@ -10,6 +10,12 @@ asks about cites a figure rather than a description. The schema and the label ru
 (`../build/pipeline.md`), and the counts below are checked against the stage in
 `packages/predictor/tests/test_clean.py`.
 
+Every analysis call here is one the course uses: `to_datetime` for the occurrence date, `astype` for
+the dtypes, `duplicated` for the offence-number check, `isin` for the placeholder tokens, `drop` for
+the columns, and `groupby` wherever a count is taken. Nothing statistical is bespoke; the validation
+models and the gzip writer are plumbing, and the one deliberate extension in the project lives in
+stage 1, where Cramér's V is labelled as such.
+
 ## The decisions, in order
 
 Each decision is recorded with the row count before and after it, so the chain from the snapshot

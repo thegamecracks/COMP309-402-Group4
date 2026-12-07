@@ -75,6 +75,7 @@ questions the decisions above invite, with the answer to give and the page the n
 "ADR 0001" is our dataset decision note: the dataset we picked, what the label means, and which
 rows can carry it (`adr/README.md` lists all three). Say "the dataset decision" out loud; the
 number is for finding the file.
+
 The counts are deliberately not repeated here: `dataset.md` §3.2 and `cleaning.md` own them, and
 a copy in a third place is how contradictions start.
 

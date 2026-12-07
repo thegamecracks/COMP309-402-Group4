@@ -66,3 +66,24 @@ An iteration asks what the work is and why, so answer from these rather than fro
 
 The six topics are the PDF's report sections; no document carries them now, but they are what an
 iteration probes (`brief/assignment.md`).
+
+### Rehearsal questions
+
+Reading the sources is not the same as being able to answer without them. These are the
+questions the decisions above invite, with the answer to give and the page the numbers live on.
+The counts are deliberately not repeated here: `dataset.md` §3.2 and `cleaning.md` own them, and
+a copy in a third place is how contradictions start.
+
+| If asked                                  | Say                                                                                                                                                                                             | Evidence                                        |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Why is the frame this size?               | Three exclusions from ADR 0001: blank participant flags, `N/R` flags, and rows with no location. They overlap, so the total is less than their sum.                                             | `data/dataset.md` §3.2                          |
+| Why drop `N/R` rather than keep it?       | It is not missing at random. Those rows have a visibly different injury rate from the rest, so folding them into the negative class would bias the label.                                       | `data/exploration.md`, `exploration_stats.json` |
+| Why does no outcome field survive?        | A3: injury, fatalities, fail to remain, and property damage are all recorded after the collision. They were our rejected label candidates, and are leakage as features.                         | `brief/scope.md` A3, `data/cleaning.md`         |
+| Why coordinates, not neighbourhoods?      | The API cannot enumerate 158 categories, and a map click is a point. TPS offsets the coordinates to road intersections, which is finer than a neighbourhood anyway.                             | ADR 0003                                        |
+| Why two correlation methods?              | `corr()` answers the numeric columns. With 24 hour levels and 7 day levels, correlation between dummy columns is bounded far below 1, so Cramér's V answers the categorical half.               | `data/exploration.md`                           |
+| Why one `sklearn` `Pipeline`?             | So the API applies exactly the transforms the model was fitted with. Preprocessing outside it means two implementations that can disagree, and pickle needs the step to be an importable class. | `build/pipeline.md`                             |
+| Why must a rerun produce identical bytes? | C5: a figure or a file an iteration cites has to come from a script, and a file that changes between runs cannot be cited.                                                                      | `brief/scope.md` C5, `data/cleaning.md`         |
+| Why is the year axis categorical?         | seaborn's `barplot` places numeric x at categorical positions while `lineplot` sets a numeric axis, which stacked every tick label at the left edge. Strings make both plots agree.             | `notebooks/01_exploration.ipynb`                |
+
+The modelling half of these questions arrives with #10 and #14, which write `build/modeling.md`;
+until then the direction is ADR 0003's five features and the encoding choice still to land.

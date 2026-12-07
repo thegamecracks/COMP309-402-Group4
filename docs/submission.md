@@ -10,7 +10,8 @@ demo on 2026-12-17 is ungraded.
 - **Uploaded to Luminate** by 2026-12-17. The peer review tied to the submission is due the same
   day, so the archive is due then too.
 - **Notebooks are included**, and their output is what shows the exploratory figures: `figures/`
-  and `data/processed/` are gitignored, so they are rebuilt by the stages rather than shipped.
+  and `data/processed/` are gitignored, so they are rebuilt by the stages rather than shipped. The
+  stage is still the record every number traces to; the notebook renders the same definitions.
 - **Size cap:** Luminate rejects uploads over 100 MB. `data/raw/` stays in the archive while the
   result fits, and `models/` is committed only while it fits too (`build/layout.md`).
 - **Filename:** `Traffic_Collisions_Group4_Section402_COMP309Project.zip`, per the answer recorded

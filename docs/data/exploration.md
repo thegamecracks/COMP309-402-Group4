@@ -3,8 +3,10 @@
 Status: **stage 1 output** — produced by `uv run comp309-predictor explore`, gate G2 in
 `../schedule.md`. Every number below is recorded in `figures/exploration_stats.json`, which the
 stage regenerates from the committed snapshot alone; a hand-typed figure here is a bug (C5). The
-first pass lives in `notebooks/01_exploration.ipynb`, but the notebook is scratch: only the
-stage's files count as evidence.
+first pass lives in `notebooks/01_exploration.ipynb`, which ships with the archive: `figures/` is
+ignored by git, so the notebook's output is what carries these figures into the submission. The
+stage stays the record every number traces to, and the notebook prints the same values from the
+same definitions, with a guarded cell that compares them against `figures/exploration_stats.json`.
 
 Rates are computed on the kept frame — ADR 0001's exclusion rule applied read-only (null or `N/R`
 participant flags dropped, `NSA` neighbourhoods dropped), leaving 699,821 of 841,092 rows with
@@ -106,17 +108,17 @@ so a pairs plot renders as stripes. The V matrix carries the same associations q
 
 ## Figure inventory
 
-| File                               | Shows                                             | Used by                   |
-| ---------------------------------- | ------------------------------------------------- | ------------------------- |
-| `figures/field_table.md`           | all 23 columns: role, values, nulls, placeholders | report §3                 |
-| `figures/field_table.png`          | field-table excerpt: features, label inputs       | deck slide 6              |
-| `figures/missingness.png`          | null / N/R / placeholder share per column         | report §3, deck slide 7   |
-| `figures/cramers_v.png`            | 6×6 Cramér's V heatmap                            | report §3–4, deck slide 8 |
-| `figures/vru_by_hour.png`          | counts and VRU rate per hour                      | report §3, deck slide 9   |
-| `figures/vru_by_month.png`         | counts and VRU rate per month                     | report §3                 |
-| `figures/collisions_by_year.png`   | counts per year with VRU-rate line                | report §3                 |
-| `figures/vru_by_neighbourhood.png` | bottom and top ten neighbourhoods by VRU share    | report §3, deck slide 10  |
-| `figures/exploration_stats.json`   | every number above, machine-readable              | C5 guard                  |
+| File                               | Shows                                             | Used by        |
+| ---------------------------------- | ------------------------------------------------- | -------------- |
+| `figures/field_table.md`           | all 23 columns: role, values, nulls, placeholders | topic 3        |
+| `figures/field_table.png`          | field-table excerpt: features, label inputs       | topic 3        |
+| `figures/missingness.png`          | null / N/R / placeholder share per column         | topic 3        |
+| `figures/cramers_v.png`            | 6×6 Cramér's V heatmap                            | topics 3 and 4 |
+| `figures/vru_by_hour.png`          | counts and VRU rate per hour                      | topic 3        |
+| `figures/vru_by_month.png`         | counts and VRU rate per month                     | topic 3        |
+| `figures/collisions_by_year.png`   | counts per year with VRU-rate line                | topic 3        |
+| `figures/vru_by_neighbourhood.png` | bottom and top ten neighbourhoods by VRU share    | topic 3        |
+| `figures/exploration_stats.json`   | every number above, machine-readable              | C5 guard       |
 
-Slide numbering follows `../presentation.md`'s deck table. Re-running the stage regenerates
+The topic numbers are the six in `../brief/assignment.md`. Re-running the stage regenerates
 every file byte-identically from `data/raw/`.

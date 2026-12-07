@@ -367,8 +367,8 @@ def v_matrix(kept: pd.DataFrame) -> pd.DataFrame:
 
 
 def pearson_r(x: pd.Series, y: pd.Series) -> float:
-    """Pearson correlation between two numeric series."""
-    return float(np.corrcoef(x.to_numpy(dtype=float), y.to_numpy(dtype=float))[0, 1])
+    """Pearson correlation between two numeric series, through pandas' own method."""
+    return float(x.corr(y))
 
 
 def missingness(raw: pd.DataFrame) -> MissingnessStats:

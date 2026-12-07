@@ -56,14 +56,32 @@ rows. No feature is imputed: after the exclusion rule, time and coordinates are 
 
 ## Correlation
 
-**Linear correlation with the label is negligible**: Pearson r is +0.03 for `OCC_HOUR`, −0.05 for
-`LAT_WGS84`, −0.01 for `LONG_WGS84`, and −0.00 for `OCC_YEAR`. (`FATALITIES` shows r = +0.08, but
-it is an outcome field excluded under A3 — recorded to dismiss, not to use.) This is the evidence
-that the time and location features need categorical or spatial treatment rather than raw linear
-terms, and it is the input to the encoding decision in #10.
+Two methods, because the columns are two kinds of thing.
 
-**Categorical association is led by location** (Cramér's V against the VRU label, plain and
-uncorrected; with n = 699,821 every χ² p-value is effectively zero, so magnitude is the story):
+**Numeric fields, through `DataFrame.corr()`** — the course's call, Pearson by default. The heatmap
+is `figures/numeric_corr.png`; these are the same numbers:
+
+|                | hour   | year   | latitude | longitude | fatalities | VRU label |
+| -------------- | ------ | ------ | -------- | --------- | ---------- | --------- |
+| **hour**       | +1.000 | +0.011 | +0.036   | +0.055    | -0.003     | +0.026    |
+| **year**       | +0.011 | +1.000 | -0.006   | +0.008    | -0.002     | -0.002    |
+| **latitude**   | +0.036 | -0.006 | +1.000   | +0.442    | +0.000     | -0.054    |
+| **longitude**  | +0.055 | +0.008 | +0.442   | +1.000    | +0.001     | -0.006    |
+| **fatalities** | -0.003 | -0.002 | +0.000   | +0.001    | +1.000     | +0.082    |
+| **VRU label**  | +0.026 | -0.002 | -0.054   | -0.006    | +0.082     | +1.000    |
+
+Read down the `VRU label` column: nothing exceeds 0.083 in absolute value, so no numeric field
+carries the label linearly. `FATALITIES` is the largest at +0.082 and is dismissed rather than used,
+being an outcome field excluded under A3. The only sizeable cell is `latitude` against `longitude`
+at +0.442, which is the shape of the city rather than redundancy between two features. This is the
+evidence that the time fields need categorical treatment and the coordinates a spatial one, and it
+is the input to the encoding decision in #10.
+
+**Categorical fields, through Cramér's V.** `corr()` cannot answer this part: with 24 hour levels
+and 7 day levels, every pairwise one-hot correlation is bounded far below 1, so a correlation matrix
+of dummies would understate each relationship rather than measure it. Cramér's V is the categorical
+counterpart, 0 for independent and 1 for tied, plain and uncorrected; with n = 699,821 every χ²
+p-value is effectively zero, so magnitude is the story:
 
 | Field               | V     |
 | ------------------- | ----- |
@@ -113,6 +131,7 @@ so a pairs plot renders as stripes. The V matrix carries the same associations q
 | `figures/field_table.md`           | all 23 columns: role, values, nulls, placeholders | topic 3        |
 | `figures/field_table.png`          | field-table excerpt: features, label inputs       | topic 3        |
 | `figures/missingness.png`          | null / N/R / placeholder share per column         | topic 3        |
+| `figures/numeric_corr.png`         | `corr()` heatmap of the numeric fields and label  | topic 3        |
 | `figures/cramers_v.png`            | 6×6 Cramér's V heatmap                            | topics 3 and 4 |
 | `figures/vru_by_hour.png`          | counts and VRU rate per hour                      | topic 3        |
 | `figures/vru_by_month.png`         | counts and VRU rate per month                     | topic 3        |

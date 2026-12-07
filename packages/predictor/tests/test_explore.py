@@ -21,6 +21,7 @@ from comp309.predictor.stages.explore import (
     explore,
     kept_frame,
     missingness,
+    numeric_corr,
     rate_table,
     render_field_table_md,
     v_matrix,
@@ -31,6 +32,7 @@ FIGURE_FILES = (
     "field_table.md",
     "field_table.png",
     "missingness.png",
+    "numeric_corr.png",
     "cramers_v.png",
     "vru_by_hour.png",
     "vru_by_month.png",
@@ -226,7 +228,7 @@ def test_explore_writes_every_figure_and_a_serializable_stats_file(
 
     written = sorted(path.name for path in tmp_path.iterdir())
     assert written == sorted(FIGURE_FILES)
-    assert len(payload.figures) == 8
+    assert len(payload.figures) == 9
     assert payload.kept.rows == 7
     assert payload.kept.vru_positive == 3
     assert payload.kept.vru_rate == pytest.approx(3 / 7, abs=1e-6)
@@ -282,3 +284,45 @@ def test_docs_name_only_figures_the_stage_writes() -> None:
         named = set(re.findall(r"figures/[A-Za-z0-9_.]+", doc.read_text()))
         written = {f"figures/{name}" for name in FIGURE_FILES}
         assert named <= written, f"{doc.name} names unknown figures: {named - written}"
+
+
+def test_numeric_corr_is_pandas_pearson_with_a_unit_diagonal() -> None:
+    """The course's correlation call, over the numeric block, with the label last."""
+    frame = pd.DataFrame(
+        {
+            "OCC_HOUR": [1, 2, 3, 4, 5],
+            "OCC_YEAR": [2019, 2020, 2021, 2022, 2023],
+            "LAT_WGS84": [1, 2, 3, 4, 5],
+            "LONG_WGS84": [5, 4, 3, 2, 1],
+            "FATALITIES": [0, 0, 1, 0, 1],
+            "VRU": [0, 1, 1, 0, 1],
+        },
+    )
+
+    corr = numeric_corr(frame)
+
+    assert list(corr.index) == ["hour", "year", "latitude", "longitude", "fatalities", "VRU label"]
+    assert (corr.to_numpy().diagonal() == 1.0).all()
+    assert (corr.to_numpy() == corr.to_numpy().T).all()
+    assert corr.loc["hour", "latitude"] == pytest.approx(1.0)
+    assert corr.loc["hour", "longitude"] == pytest.approx(-1.0)
+    assert corr.loc["VRU label", "VRU label"] == 1.0
+
+
+def test_numeric_corr_drops_a_column_with_no_variance() -> None:
+    """`corr()` answers a constant column with NaN, which no heatmap or JSON file can carry."""
+    frame = pd.DataFrame(
+        {
+            "OCC_HOUR": [1, 2, 3, 4],
+            "OCC_YEAR": [2020, 2020, 2020, 2020],
+            "LAT_WGS84": [1, 2, 3, 4],
+            "LONG_WGS84": [4, 3, 2, 1],
+            "FATALITIES": [0, 1, 0, 1],
+            "VRU": [0, 1, 1, 0],
+        },
+    )
+
+    corr = numeric_corr(frame)
+
+    assert "year" not in corr.index
+    assert corr.notna().to_numpy().all()

@@ -119,6 +119,16 @@ V_LABELS: Final = (
 )
 """The categorical block of the Cramér's V heatmap, strongest last."""
 
+NUMERIC_LABELS: Final = (
+    ("hour", "OCC_HOUR"),
+    ("year", "OCC_YEAR"),
+    ("latitude", "LAT_WGS84"),
+    ("longitude", "LONG_WGS84"),
+    ("fatalities", "FATALITIES"),
+    ("VRU label", "VRU"),
+)
+"""The numeric block of the `corr()` heatmap; fatalities is kept to dismiss it under A3."""
+
 HOOD_MIN_ROWS: Final = 1000
 """Neighbourhoods below this collision count are excluded from the ranking."""
 
@@ -130,6 +140,7 @@ COUNT_COLOR: Final = "#c3ccd3"
 
 
 type Rate = Annotated[float, Field(ge=0, le=1)]
+type Correlation = Annotated[float, Field(ge=-1, le=1)]
 type Count = Annotated[int, Field(ge=0)]
 
 
@@ -179,6 +190,26 @@ class PearsonStats(_StatsModel):
     latitude: float = Field(ge=-1, le=1)
     longitude: float = Field(ge=-1, le=1)
     fatalities: float = Field(ge=-1, le=1)
+
+
+class NumericCorrStats(_StatsModel):
+    """The numeric correlation matrix, as `DataFrame.corr()` returns it."""
+
+    labels: list[str]
+    matrix: list[list[Correlation]]
+
+    @model_validator(mode="after")
+    def _matrix_matches_labels(self) -> Self:
+        size = len(self.labels)
+        if len(self.matrix) != size or any(len(row) != size for row in self.matrix):
+            raise ValueError(f"matrix must be {size}x{size} to match {size} labels")
+        for i in range(size):
+            if abs(self.matrix[i][i] - 1.0) > 1e-6:
+                raise ValueError(f"the diagonal must be 1.0, not {self.matrix[i][i]} at ({i}, {i})")
+            for j in range(i + 1, size):
+                if abs(self.matrix[i][j] - self.matrix[j][i]) > 1e-9:
+                    raise ValueError(f"matrix is not symmetric at ({i}, {j})")
+        return self
 
 
 class CramersVStats(_StatsModel):
@@ -248,6 +279,7 @@ class ExplorationStats(_StatsModel):
     raw: RawStats
     kept: KeptStats
     means: MeanStats
+    numeric_corr: NumericCorrStats
     pearson_r_vs_vru: PearsonStats
     cramers_v: CramersVStats
     vru_rate_by_hour: dict[str, Rate]
@@ -294,6 +326,7 @@ def explore(
     year_t = rate_table(kept, "OCC_YEAR")
     hood_t = hood_table(kept, hood_min_rows)
     vmat = v_matrix(kept)
+    corr = numeric_corr(kept)
     miss = missingness(raw)
     base = float(kept["VRU"].mean())
 
@@ -301,6 +334,7 @@ def explore(
         render_field_table_md(raw, miss, out_dir),
         render_field_table_png(raw, miss, out_dir),
         render_missingness(raw, miss, out_dir),
+        render_numeric_corr(corr, out_dir),
         render_cramers_v(vmat, out_dir),
         render_vru_by_hour(hour_t, base, out_dir),
         render_vru_by_month(month_t, base, out_dir),
@@ -317,6 +351,7 @@ def explore(
         year_t,
         hood_t,
         vmat,
+        corr,
         miss,
         figures=[str(path) for path in written],
     )
@@ -364,6 +399,21 @@ def v_matrix(kept: pd.DataFrame) -> pd.DataFrame:
         for j in range(i + 1, len(columns)):
             values[i, j] = values[j, i] = cramers_v(kept[col_i], kept[columns[j]])
     return pd.DataFrame(values, index=labels, columns=labels)
+
+
+def numeric_corr(kept: pd.DataFrame) -> pd.DataFrame:
+    """Pearson correlation over the numeric columns and the label, via `DataFrame.corr()`.
+
+    A constant column has no correlation to report and `corr()` gives it `NaN`, which is not
+    valid JSON and not something a heatmap can show, so such a column is dropped instead.
+    Every column in the committed snapshot varies, so the published matrix keeps all six.
+    """
+    frame = kept.loc[:, [column for _, column in NUMERIC_LABELS]]
+    named = frame.rename(columns={column: label for label, column in NUMERIC_LABELS})
+    # Drop before correlating: a constant column is NaN against every other one, so removing
+    # it afterwards would take the whole matrix with it.
+    varying = [label for label in named.columns if named[label].max() != named[label].min()]
+    return named.loc[:, varying].corr().round(6)
 
 
 def pearson_r(x: pd.Series, y: pd.Series) -> float:
@@ -618,6 +668,26 @@ V_COLOR_SCALE: Final = 0.15
 saturating cells are division x neighbourhood (0.915) and nothing else."""
 
 
+def render_numeric_corr(corr: pd.DataFrame, out_dir: Path) -> Path:
+    """Heatmap of `DataFrame.corr()`, the course's correlation call, on the numeric columns."""
+    fig, ax = plt.subplots(figsize=(7, 5.5))
+    sns.heatmap(
+        corr,
+        annot=True,
+        fmt=".2f",
+        cmap="vlag",
+        center=0.0,
+        vmin=-1.0,
+        vmax=1.0,
+        square=True,
+        linewidths=0.5,
+        cbar_kws={"label": "Pearson r"},
+        ax=ax,
+    )
+    ax.set_title("Numeric correlations: no collinearity, and a weak label signal")
+    return _save(fig, out_dir / "numeric_corr.png")
+
+
 def render_cramers_v(vmat: pd.DataFrame, out_dir: Path) -> Path:
     """Render the Cramér's V heatmap over label, time, and location categoricals."""
     values = vmat.to_numpy().copy()
@@ -806,6 +876,7 @@ def _stats_payload(
     year_t: pd.DataFrame,
     hood_t: pd.DataFrame,
     vmat: pd.DataFrame,
+    corr: pd.DataFrame,
     miss: MissingnessStats,
     *,
     figures: list[str],
@@ -825,6 +896,10 @@ def _stats_payload(
             occ_hour=round(float(kept["OCC_HOUR"].mean()), 6),
             latitude=round(float(kept["LAT_WGS84"].mean()), 6),
             longitude=round(float(kept["LONG_WGS84"].mean()), 6),
+        ),
+        numeric_corr=NumericCorrStats(
+            labels=list(corr.columns),
+            matrix=[[float(value) for value in row] for row in corr.to_numpy()],
         ),
         pearson_r_vs_vru=PearsonStats(
             occ_hour=round(pearson_r(kept["OCC_HOUR"], vru), 6),

@@ -7,7 +7,7 @@ asks about cites a figure rather than a description. The schema and the label ru
 `dataset.md`'s; nothing here re-derives them.
 
 `data/raw/` is never edited. Both artifacts are ignored by git and rebuilt from the snapshot
-(`build/pipeline.md`), and the counts below are checked against the stage in
+(`../build/pipeline.md`), and the counts below are checked against the stage in
 `packages/predictor/tests/test_clean.py`.
 
 ## The decisions, in order

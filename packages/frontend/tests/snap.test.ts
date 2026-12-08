@@ -1,5 +1,5 @@
 import { expect, test } from '@rstest/core';
-import { nearestNode } from '../src/lib/snap';
+import { nearestNode, pickFromClick } from '../src/lib/snap';
 
 const NODES = [
   { lat: 43.65, lng: -79.38 },
@@ -21,4 +21,19 @@ test('keeps the first node on a tie', () => {
     { lat: 43.65, lng: -79.36 },
   ];
   expect(nearestNode(tied, { lat: 43.65, lng: -79.37 })).toEqual(tied[0]);
+});
+
+test('keeps out-of-bounds clicks for the scope warning instead of snapping', () => {
+  const click = { lat: 43.9, lng: -79.4 };
+  expect(pickFromClick(NODES, click)).toEqual(click);
+  expect(pickFromClick([], { lat: 0, lng: 0 })).toEqual({ lat: 0, lng: 0 });
+});
+
+test('snaps in-bounds clicks to the nearest node', () => {
+  expect(pickFromClick(NODES, { lat: 43.66, lng: -79.39 })).toEqual(NODES[0]);
+});
+
+test('falls back to the raw click inside bounds when no nodes exist', () => {
+  const click = { lat: 43.66, lng: -79.39 };
+  expect(pickFromClick([], click)).toEqual(click);
 });

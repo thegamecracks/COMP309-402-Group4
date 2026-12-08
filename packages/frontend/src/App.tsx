@@ -6,6 +6,7 @@ import RequestPreview from './components/RequestPreview';
 import ResultCard from './components/ResultCard';
 import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
+import ThemeSwitch from './components/ThemeSwitch';
 import { ApiError, getHealth, getNodes, predict } from './lib/api';
 import {
   buildRequest,
@@ -78,10 +79,11 @@ const App = () => {
 
   return (
     <div class="flex h-screen flex-col">
-      <header class="flex items-center justify-between border-b border-neutral-200 px-4 py-2">
+      <header class="flex items-center justify-between border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
         <h1 class="text-sm font-semibold">Toronto collision: vulnerable road user classifier</h1>
         <div class="flex items-center gap-3">
           <StatusPill model={model()} />
+          <ThemeSwitch />
         </div>
       </header>
       <div class="flex min-h-0 flex-1">
@@ -95,7 +97,7 @@ const App = () => {
             }}
           />
         </div>
-        <aside class="flex w-80 shrink-0 flex-col gap-3 border-l border-neutral-200 p-4">
+        <aside class="flex w-80 shrink-0 flex-col gap-3 border-l border-neutral-200 p-4 dark:border-neutral-800">
           <Field label="Hour">
             <span class="flex items-center gap-2">
               <span class="w-7 text-right tabular-nums">{hour()}</span>
@@ -119,7 +121,7 @@ const App = () => {
               <For each={MONTHS}>{(m) => <option value={m}>{m}</option>}</For>
             </select>
           </Field>
-          <p class="text-xs text-neutral-500">{locationText()}</p>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
           <ScopeWarning point={node()} />
           <button
             type="button"

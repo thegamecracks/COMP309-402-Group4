@@ -26,6 +26,14 @@ bun run format
 `check` and `format` are root scripts, so they cover the whole repository, this package included.
 The same two scripts are also defined here for a frontend-only pass.
 
+## Development
+
+Run `uv run comp309-api` from the repository root beside `bun run --filter comp309-frontend dev`.
+The dev server proxies `/health`, `/nodes`, and `/predict` to the API at
+`http://127.0.0.1:5000` (override with `API_ORIGIN`), so no CORS setup is needed and the built
+client needs no URL config in production — it posts to its own origin, which is the Flask app
+itself (see `docs/build/api.md`).
+
 ## Resources
 
 Project management tools:

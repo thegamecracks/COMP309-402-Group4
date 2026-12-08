@@ -1,0 +1,78 @@
+"""Stateless transformers the stages and the fitted Pipeline share.
+
+``docs/build/pipeline.md`` requires custom steps to be importable classes beside
+``model.py``: pickle stores a class by reference, so a class defined in a stage
+module or a notebook cannot be unpickled by the API.
+
+Nothing here learns a statistic. Imputing, encoding, and scaling belong to the
+``Pipeline`` that stage 5 fits, after stage 4 has written the split.
+"""
+
+from typing import Final, Self
+
+import pandas as pd
+from comp309.predictor.label import PARTICIPANTS
+from sklearn.base import BaseEstimator, TransformerMixin
+
+DATE_FORMAT: Final = "%m/%d/%Y %I:%M:%S %p"
+"""`dataset.md` §3.4: a bare ``to_datetime`` guesses on this column."""
+
+INTEGER_COLUMNS: Final = ("OCC_YEAR", "OCC_HOUR")
+FLOAT_COLUMNS: Final = ("LAT_WGS84", "LONG_WGS84", "x", "y")
+TEXT_COLUMNS: Final = ("DIVISION", "HOOD_158", "NEIGHBOURHOOD_158", *PARTICIPANTS)
+
+UNKNOWN_TOKENS: Final = {"n/r": "N/R", "nsa": "NSA"}
+"""Placeholder spellings, lowercased for comparison, mapped to their canonical form."""
+
+
+class CollisionCleaner(BaseEstimator, TransformerMixin):
+    """Coerce a collision frame to the dtypes the rest of the pipeline expects.
+
+    Stateless, and deliberately blind to the row count: stage 2 runs it over the
+    snapshot and stage 5 puts it first in the fitted ``Pipeline``, so a served
+    row goes through the same code as a training row. Row exclusion and label
+    derivation live in ``comp309.predictor.label`` instead, because they remove
+    rows, which a step inside ``fit`` must not do.
+    """
+
+    def fit(self, X: pd.DataFrame, y: object = None) -> Self:  # noqa: N803 - sklearn's API
+        """Return ``self``; there is nothing to learn."""
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:  # noqa: N803 - sklearn's API
+        """Return a copy with parsed dates, numeric dtypes, and canonical tokens."""
+        frame = X.copy()
+        if "OCC_DATE" in frame:
+            frame["OCC_DATE"] = _occurrence_date(frame["OCC_DATE"])
+        for column in INTEGER_COLUMNS:
+            if column in frame:
+                frame[column] = pd.to_numeric(frame[column], errors="raise").astype("int16")
+        for column in FLOAT_COLUMNS:
+            if column in frame:
+                frame[column] = pd.to_numeric(frame[column], errors="raise").astype("float64")
+        for column in TEXT_COLUMNS:
+            if column in frame:
+                frame[column] = _canonical_unknowns(frame[column])
+        return frame
+
+
+def _occurrence_date(series: pd.Series) -> pd.Series:
+    """Parse with the documented format and drop the clock.
+
+    The clock component is local midnight rendered in UTC, always ``04:00`` or
+    ``05:00`` (`dataset.md` §3.4), so it carries no time of day. ``OCC_HOUR`` is
+    the only usable source of that.
+    """
+    parsed = pd.to_datetime(series, format=DATE_FORMAT, errors="raise")
+    return parsed.dt.normalize()
+
+
+def _canonical_unknowns(series: pd.Series) -> pd.Series:
+    """Strip surrounding whitespace and settle the spelling of the placeholder tokens."""
+    if not (pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)):
+        return series
+    stripped = series.str.strip()
+    lowered = stripped.str.lower()
+    for spelling, canonical in UNKNOWN_TOKENS.items():
+        stripped = stripped.mask(lowered == spelling, canonical)
+    return stripped

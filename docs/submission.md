@@ -10,7 +10,8 @@ demo on 2026-12-17 is ungraded.
 - **Uploaded to Luminate** by 2026-12-17. The peer review tied to the submission is due the same
   day, so the archive is due then too.
 - **Notebooks are included**, and their output is what shows the exploratory figures: `figures/`
-  and `data/processed/` are gitignored, so they are rebuilt by the stages rather than shipped.
+  and `data/processed/` are gitignored, so they are rebuilt by the stages rather than shipped. The
+  stage is still the record every number traces to; the notebook renders the same definitions.
 - **Size cap:** Luminate rejects uploads over 100 MB. `data/raw/` stays in the archive while the
   result fits, and `models/` is committed only while it fits too (`build/layout.md`).
 - **Filename:** `Traffic_Collisions_Group4_Section402_COMP309Project.zip`, per the answer recorded
@@ -54,14 +55,43 @@ made during the rehearsal.
 
 An iteration asks what the work is and why, so answer from these rather than from memory:
 
-| Topic                         | Answer from                                                      |
-| ----------------------------- | ---------------------------------------------------------------- |
-| Executive summary             | `models/comparison.md`, this file                                |
-| Overview of the solution      | `build/layout.md`, `build/pipeline.md`, `build/api.md`, ADR 0002 |
-| Data exploration and findings | `data/dataset.md`, `data/exploration.md`                         |
-| Feature selection             | `build/modeling.md`, ADR 0003                                    |
-| Data modelling                | `build/modeling.md`, `build/pipeline.md`, `brief/scope.md`       |
-| Model building                | `build/modeling.md`, `models/comparison.md`, `models/`           |
+| Topic                         | Answer from                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| Executive summary             | `models/comparison.md`, this file                                              |
+| Overview of the solution      | `build/layout.md`, `build/pipeline.md`, `build/api.md`, ADR 0002               |
+| Data exploration and findings | `data/dataset.md`, `data/exploration.md`                                       |
+| Feature selection             | `build/modeling.md`, ADR 0003                                                  |
+| Data modelling                | `build/modeling.md`, `data/cleaning.md`, `build/pipeline.md`, `brief/scope.md` |
+| Model building                | `build/modeling.md`, `models/comparison.md`, `models/`                         |
 
 The six topics are the PDF's report sections; no document carries them now, but they are what an
 iteration probes (`brief/assignment.md`).
+
+### Rehearsal questions
+
+Reading the sources is not the same as being able to answer without them. These are the
+questions the decisions above invite, with the answer to give and the page the numbers live on.
+
+Several tokens in these answers are group shorthand rather than words a listener knows, and each
+one has to be said in plain language: `A1`–`A5` are our assumptions, `C1`–`C5` our constraints
+(`brief/scope.md`), and `ADR 000x` is a decision note (`adr/README.md`). "ADR 0001" is the dataset
+decision: which dataset we picked, what the label means, and which rows can carry it.
+
+The counts are deliberately not repeated here: `dataset.md` §3.2 and `cleaning.md` own them, and
+a copy in a third place is how contradictions start.
+
+| If asked                                  | Say                                                                                                                                                                                                                          | Evidence                                        |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| What is the dataset decision?             | The note we wrote when picking the data. It says which dataset we use, that the label is whether a collision involved a cyclist or pedestrian, and which rows can carry that label.                                          | `adr/0001-dataset-selection.md`                 |
+| Why is the frame this size?               | Three exclusions in the dataset decision: blank participant flags, `N/R` flags, and rows with no location. They overlap, so the total is less than their sum.                                                                | `data/dataset.md` §3.2                          |
+| Why drop `N/R` rather than keep it?       | It is not missing at random. Those rows have a visibly different injury rate from the rest, so folding them into the negative class would bias the label.                                                                    | `data/exploration.md`, `exploration_stats.json` |
+| Why does no outcome field survive?        | Because they are all recorded after the collision: injury, fatalities, fail to remain, property damage. A model using them would be reading the outcome it is meant to predict, and they were our rejected label candidates. | `brief/scope.md` A3, `data/cleaning.md`         |
+| Why coordinates, not neighbourhoods?      | The API cannot enumerate 158 categories, and a map click is a point. TPS offsets the coordinates to road intersections, which is finer than a neighbourhood anyway.                                                          | `adr/0003-coordinate-features.md`               |
+| Why two correlation methods?              | `corr()` answers the numeric columns. With 24 hour levels and 7 day levels, correlation between dummy columns is bounded far below 1, so Cramér's V answers the categorical half.                                            | `data/exploration.md`                           |
+| Why one `sklearn` `Pipeline`?             | So the API applies exactly the transforms the model was fitted with. Preprocessing outside it means two implementations that can disagree, and pickle needs the step to be an importable class.                              | `build/pipeline.md`                             |
+| Why must a rerun produce identical bytes? | Because a figure an iteration cites has to come from a script, and a file that changes between runs cannot be cited. It is also what makes two runs comparable at all.                                                       | `brief/scope.md` C5, `data/cleaning.md`         |
+| Why is the year axis categorical?         | seaborn's `barplot` places numeric x at categorical positions while `lineplot` sets a numeric axis, which stacked every tick label at the left edge. Strings make both plots agree.                                          | `notebooks/01_exploration.ipynb`                |
+
+The modelling half of these questions arrives with #10 and #14, which write `build/modeling.md`;
+until then the direction is the coordinate decision's five features, with the encoding still to
+land.

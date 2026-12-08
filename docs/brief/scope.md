@@ -41,13 +41,13 @@ person or address (C1).
 
 ## Assumptions
 
-- **A1** Each row is one reported occurrence. Unreported crime is absent, so the data describes
-  reported theft, not theft.
+- **A1** Each row is one reported occurrence. Unreported collisions are absent, so the data
+  describes reported collisions, not all collisions.
 - **A2** The label reflects something a user can act on, and its classes are learnable rather
   than noise or a near-constant.
 - **A3** Features available at prediction time are the same ones available at training time.
-  Post-occurrence fields (recovery status, closure outcome, report date after the fact) are
-  excluded from the feature set.
+  Post-occurrence fields (injury, fatalities, fail to remain, property damage) are excluded from
+  the feature set.
 - **A4** Field values are accurate enough for aggregate advice. TPS labels the data preliminary
   and unverified.
 - **A5** If a historical slice is used, its patterns still hold for advice given today.

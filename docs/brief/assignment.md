@@ -24,9 +24,9 @@ superseded rather than deleted.
 
 ## Shape of the deliverable
 
-15% of the final grade, groups of 5. Build a **classifier** over a Toronto Police Service
-dataset, deploy it as a **Flask API**, and test it with a client against data the model never
-saw. The assignment names two audiences: the police (target anti-theft measures by
+Groups of 5, graded by iterations on measured progress. Build a **classifier** over a Toronto
+Police Service dataset, deploy it as a **Flask API**, and test it with a client against data the
+model never saw. The assignment names two audiences: the police (target anti-theft measures by
 neighbourhood) and the public (decide on locks and other precautions).
 
 ## Graded components

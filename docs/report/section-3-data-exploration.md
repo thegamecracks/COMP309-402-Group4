@@ -1,11 +1,12 @@
-# Report section 3 — Data exploration and findings (draft)
+# Data exploration and findings
 
-Status: **draft of the Word report's third section**, graded under the Data exploration item (10%).
-Prose for the Word document; the bracketed slots name the file to insert at assembly time, and
-the figure numbers are local to this section until sections 4 to 6 exist and the numbering is set
-from the front. Every number regenerates from `uv run comp309-predictor explore` into
-`figures/exploration_stats.json` (C5), and the assumption and constraint tokens (A1, A3, A4, C1,
-C5) are defined in `../brief/scope.md`.
+Status: **superseded 2026-12-06** — the course update dropped the written report, so nothing here is
+graded or submitted (`../brief/assignment.md`). Kept as source material for topic 3, which an
+iteration still probes: the field descriptions, the correlations, and the findings below answer it
+without being recited from memory. Every number regenerates from `uv run comp309-predictor explore`
+into `figures/exploration_stats.json` (C5), the tokens (A1, A3, A4, C1, C5) are defined in
+`../brief/scope.md`, and the bracketed slots still name the file to insert if the prose is ever
+assembled.
 
 ## 3.1 Source and tools
 
@@ -41,7 +42,7 @@ and OCC_MONTH and OCC_DOW hold the twelve English month names and seven day name
 padding or spelling variants. OCC_DATE arrives as a string whose clock component is local
 midnight stored as UTC, so we read time parts from the year, month, day and hour columns, which
 are complete and mutually consistent, rather than parsing the date string. The parsing rule
-itself is part of the cleaning stage in section 5.
+itself is part of stage 2 (`clean`), recorded in `../data/cleaning.md`.
 
 Location appears in three forms. DIVISION holds 17 values, 16 real divisions plus NSA. HOOD_158
 and NEIGHBOURHOOD_158 hold 159 values, 158 neighbourhoods plus NSA. On rows with a location,

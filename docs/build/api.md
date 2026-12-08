@@ -68,10 +68,9 @@ for the map (#20). It is a member of the root Bun workspace rather than the uv o
 installed from the root: `bun install` once, then `bun run --filter comp309-frontend build` to
 produce the bundle the API serves at `GET /`.
 
-A click on the map is snapped to the nearest of the nodes `GET /nodes` returns — the training
-nodes with at least N collisions, with N decided in #10 — so the pin lands visibly on an
-intersection and the posted point is one the model has seen rather than an interpolation between
-nodes.
+A click on the map is snapped to the nearest of the nodes `GET /nodes` returns. The bundle contains
+training nodes that meet the [minimum collision count](modeling.md#map-snap-threshold), so the pin
+lands on a training intersection and the client posts that node's coordinates.
 
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
 because it is one process and one URL to show. For development the two halves run

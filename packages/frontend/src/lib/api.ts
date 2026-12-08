@@ -78,7 +78,3 @@ export const predict = (payload: PredictRequest) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-
-/** Legacy names from before the contract types; removed with the App refactor. */
-export type Prediction = PredictResponse;
-export type Health = HealthResponse;

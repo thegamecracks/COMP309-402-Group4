@@ -4,6 +4,7 @@ import Field from './components/Field';
 import MapPicker from './components/MapPicker';
 import RequestPreview from './components/RequestPreview';
 import ResultCard from './components/ResultCard';
+import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import { ApiError, getHealth, getNodes, predict } from './lib/api';
 import {
@@ -11,6 +12,7 @@ import {
   DAYS,
   type Day,
   HOURS_PER_DAY,
+  inBounds,
   type LatLng,
   MONTHS,
   type Month,
@@ -35,10 +37,17 @@ const App = () => {
     });
   });
 
+  /** A selection the model can be used on: picked, and inside the trained bounds. */
+  const inScope = () => {
+    const point = node();
+    return point !== null && inBounds(point);
+  };
+
   const locationText = () => {
     const point = node();
-    if (!point) return 'Click the map to pick an intersection';
-    return `Coordinates: ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
+    if (!point) return 'Click inside the blue box to pick an intersection';
+    const coords = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
+    return inBounds(point) ? `Coordinates: ${coords}` : `Selected point: ${coords}`;
   };
 
   const requestJson = () => {
@@ -48,7 +57,7 @@ const App = () => {
 
   const submit = async () => {
     const point = node();
-    if (!point || isBusy(predictState())) return;
+    if (!point || !inScope() || isBusy(predictState())) return;
     setPredictState({ kind: 'busy' });
     try {
       const result = await predict(buildRequest(hour(), dow(), month(), point));
@@ -111,10 +120,11 @@ const App = () => {
             </select>
           </Field>
           <p class="text-xs text-neutral-500">{locationText()}</p>
+          <ScopeWarning point={node()} />
           <button
             type="button"
             class="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={!node() || isBusy(predictState())}
+            disabled={!inScope() || isBusy(predictState())}
             onClick={submit}
           >
             {isBusy(predictState()) ? 'Predicting…' : 'Predict'}

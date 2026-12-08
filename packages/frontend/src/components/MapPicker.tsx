@@ -1,25 +1,55 @@
-import type { LeafletPointerEvent } from 'leaflet';
-import { DivIcon, LeafletMap, Marker, TileLayer } from 'leaflet';
+import type { LatLngBoundsExpression, LeafletPointerEvent } from 'leaflet';
+import { DivIcon, LeafletMap, Marker, Rectangle, TileLayer } from 'leaflet';
 import { createEffect, onCleanup, onSettled } from 'solid-js';
 import 'leaflet/styles.css';
-import type { LatLng } from '../lib/features';
-import { nearestNode } from '../lib/snap';
+import { type LatLng, TRAINING_BOUNDS } from '../lib/features';
+import { pickFromClick } from '../lib/snap';
 
 interface MapPickerProps {
-  /** Snap nodes from `GET /nodes`; empty falls back to posting the raw click point. */
+  /** Snap nodes from `GET /nodes`; without them pickFromClick falls back to the raw click. */
   nodes: LatLng[];
   selected: LatLng | null;
   onPick: (node: LatLng) => void;
 }
 
-const TORONTO: [number, number] = [43.72, -79.38];
+/** The trained coordinate area, from the bounds the API validates against. */
+const TRAINING_AREA: LatLngBoundsExpression = [
+  [TRAINING_BOUNDS.south, TRAINING_BOUNDS.west],
+  [TRAINING_BOUNDS.north, TRAINING_BOUNDS.east],
+];
+
+/** Screen margin kept around the training area when the map first fits it. */
+const FIT_PADDING_PX = 24;
+
+/** The accent blue shared with the pin, so box and marker read as one system. */
+const BOX_BLUE = '#2563eb';
+
+/** White casing drawn under the box line, so it reads against any tile beneath it. */
+const BOX_CASING_STYLE = {
+  color: '#ffffff',
+  weight: 4,
+  opacity: 0.9,
+  fill: false,
+  interactive: false,
+} as const;
+
+/** The box line: solid accent blue with a faint fill so the region reads as a region. */
+const BOX_STYLE = {
+  color: BOX_BLUE,
+  weight: 2,
+  fillOpacity: 0.06,
+  interactive: false,
+} as const;
+
+/** The pin: a 16px dot with its anchor at the centre, so it sits on the node exactly. */
+const PIN_PX = 16;
 
 const pin = () =>
   new DivIcon({
     className: 'map-pin',
     html: '<div class="map-pin-dot"></div>',
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
+    iconSize: [PIN_PX, PIN_PX],
+    iconAnchor: [PIN_PX / 2, PIN_PX / 2],
   });
 
 const MapPicker = (props: MapPickerProps) => {
@@ -29,15 +59,19 @@ const MapPicker = (props: MapPickerProps) => {
 
   onSettled(() => {
     if (!el) return;
-    map = new LeafletMap(el).setView(TORONTO, 11);
+    map = new LeafletMap(el);
+    map.fitBounds(TRAINING_AREA, { padding: [FIT_PADDING_PX, FIT_PADDING_PX] });
     new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
+    // Casing first, then the line: the white under-edge keeps the box legible on
+    // busy tiles, the same way road labels get a halo.
+    new Rectangle(TRAINING_AREA, BOX_CASING_STYLE).addTo(map);
+    new Rectangle(TRAINING_AREA, BOX_STYLE).addTo(map);
     map.on('click', (e: LeafletPointerEvent) => {
       const clicked: LatLng = { lat: e.latlng.lat, lng: e.latlng.lng };
-      const picked = props.nodes.length > 0 ? nearestNode(props.nodes, clicked) : clicked;
-      if (picked) props.onPick(picked);
+      props.onPick(pickFromClick(props.nodes, clicked));
     });
   });
 

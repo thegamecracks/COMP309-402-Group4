@@ -26,8 +26,9 @@ accepts coordinates in their original units and uses the raw training bounds sto
 
 ## Excluded fields
 
-Under A3, a feature must be available when the client requests a prediction. The table covers
-the remaining snapshot fields and the labels created by cleaning. [Project scope](../brief/scope.md#assumptions)
+Under A3 in the [project scope](../brief/scope.md#assumptions), a feature must be available when
+the client requests a prediction. The table covers the remaining snapshot fields and the labels
+created by cleaning.
 
 | Field                                   | Reason for exclusion                                                                                                                         |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |

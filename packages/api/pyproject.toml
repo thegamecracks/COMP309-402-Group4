@@ -20,5 +20,8 @@ dependencies = [
 [project.scripts]
 comp309-api = "comp309.api.cli:main"
 
+[tool.fastapi]
+entrypoint = "comp309.api.app:app"
+
 [tool.uv.build-backend]
 module-name = "comp309.api"

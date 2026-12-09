@@ -292,9 +292,21 @@ def test_the_cleaner_is_idempotent() -> None:
     pd.testing.assert_frame_equal(once, twice)
 
 
-def test_the_cleaned_file_is_built_from_the_committed_snapshot() -> None:
+@pytest.fixture(scope="module")
+def cleaned_snapshot() -> tuple[pd.DataFrame, CleanStats]:
+    """Clean the committed snapshot once for the four doc-count checks.
+
+    The tests below read the same counts off the same 841k-row snapshot, so
+    each of them loading and cleaning it again would only repeat that work.
+    """
+    return clean(load_raw())
+
+
+def test_the_cleaned_file_is_built_from_the_committed_snapshot(
+    cleaned_snapshot: tuple[pd.DataFrame, CleanStats],
+) -> None:
     """The counts `docs/data/cleaning.md` cites come from the stage, not from prose."""
-    _, stats = clean(load_raw())
+    _, stats = cleaned_snapshot
 
     assert stats.raw.rows == 841_092
     assert stats.raw.columns == 23
@@ -344,18 +356,22 @@ def _produced_counts(stats: CleanStats) -> set[int]:
     }
 
 
-def test_the_cleaning_doc_cites_only_counts_the_stage_produces() -> None:
+def test_the_cleaning_doc_cites_only_counts_the_stage_produces(
+    cleaned_snapshot: tuple[pd.DataFrame, CleanStats],
+) -> None:
     """The doc's tables are the record an iteration answer cites, so they must be the stage's."""
-    _, stats = clean(load_raw())
+    _, stats = cleaned_snapshot
     doc = (Path.cwd() / "docs" / "data" / "cleaning.md").read_text()
 
     stray = _table_counts(doc) - _produced_counts(stats)
     assert not stray, f"cleaning.md states counts the stage does not produce: {sorted(stray)}"
 
 
-def test_the_cleaning_doc_names_the_stage_s_steps() -> None:
+def test_the_cleaning_doc_names_the_stage_s_steps(
+    cleaned_snapshot: tuple[pd.DataFrame, CleanStats],
+) -> None:
     """A decision in the doc that the stage does not take would be a claim without a step."""
-    _, stats = clean(load_raw())
+    _, stats = cleaned_snapshot
     doc = (Path.cwd() / "docs" / "data" / "cleaning.md").read_text()
 
     for step in stats.steps:
@@ -401,13 +417,15 @@ def test_the_steps_chain_through_the_fixture() -> None:
     ]
 
 
-def test_the_dataset_doc_states_the_counts_the_stage_produces() -> None:
+def test_the_dataset_doc_states_the_counts_the_stage_produces(
+    cleaned_snapshot: tuple[pd.DataFrame, CleanStats],
+) -> None:
     """§3.2 is the rule everyone quotes, and nothing else checks the numbers in it.
 
     Equality rather than containment: a count added to that section has to be one the stage
     produces, and a count the stage produces cannot quietly leave the section.
     """
-    _, stats = clean(load_raw())
+    _, stats = cleaned_snapshot
     doc = (Path.cwd() / "docs" / "data" / "dataset.md").read_text()
 
     section = doc.split("### 3.2", 1)[1].split("### 3.3", 1)[0]

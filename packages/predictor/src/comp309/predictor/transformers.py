@@ -68,11 +68,20 @@ def _occurrence_date(series: pd.Series) -> pd.Series:
 
 
 def _canonical_unknowns(series: pd.Series) -> pd.Series:
-    """Strip surrounding whitespace and settle the spelling of the placeholder tokens."""
+    """Strip surrounding whitespace and settle the spelling of the placeholder tokens.
+
+    The rewrite is a pure function of the value, so it runs over the distinct
+    values rather than every row: a snapshot column repeats a few hundred
+    spellings across hundreds of thousands of rows.
+    """
     if not (pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)):
         return series
-    stripped = series.str.strip()
-    lowered = stripped.str.lower()
-    for spelling, canonical in UNKNOWN_TOKENS.items():
-        stripped = stripped.mask(lowered == spelling, canonical)
-    return stripped
+    if series.empty:
+        return series
+    return series.map({value: _canonical_token(value) for value in pd.unique(series.dropna())})
+
+
+def _canonical_token(value: str) -> str:
+    """Strip one value and settle it to the canonical spelling of its placeholder."""
+    stripped = value.strip()
+    return UNKNOWN_TOKENS.get(stripped.lower(), stripped)

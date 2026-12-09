@@ -52,6 +52,11 @@ const pin = () =>
     iconAnchor: [PIN_PX / 2, PIN_PX / 2],
   });
 
+/** Standard OSM raster. Dark mode darkens it with a CSS filter (see App.css):
+ * keyless and licence-clean, so the attribution below never changes. */
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
 const MapPicker = (props: MapPickerProps) => {
   let el: HTMLDivElement | undefined;
   let map: LeafletMap | undefined;
@@ -61,10 +66,7 @@ const MapPicker = (props: MapPickerProps) => {
     if (!el) return;
     map = new LeafletMap(el);
     map.fitBounds(TRAINING_AREA, { padding: [FIT_PADDING_PX, FIT_PADDING_PX] });
-    new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    new TileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
     // Casing first, then the line: the white under-edge keeps the box legible on
     // busy tiles, the same way road labels get a halo.
     new Rectangle(TRAINING_AREA, BOX_CASING_STYLE).addTo(map);

@@ -32,6 +32,22 @@ html.dark .input {
   border-color: #525252;
 }
 
+/* Dark theme: OSM has no dark raster and keyed dark tile providers are out,
+   so darken the tile pane with a filter instead. Only tiles are filtered:
+   the pin, the bounds box, and the controls sit outside the tile pane. */
+html.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.95) saturate(0.6);
+}
+
+html.dark .leaflet-control-attribution {
+  background: rgb(10 10 10 / 80%);
+  color: #a3a3a3;
+}
+
+html.dark .leaflet-control-attribution a {
+  color: #d4d4d4;
+}
+
 .map-pin-dot {
   width: 16px;
   height: 16px;

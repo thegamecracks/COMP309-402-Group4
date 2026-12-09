@@ -1,10 +1,9 @@
-import { type Component, createEffect, createSignal, For, onCleanup } from 'solid-js';
-import { loadMode, resolveDark, type ThemeMode } from '../lib/theme';
+import type { Component } from 'solid-js';
+import { createEffect, For } from 'solid-js';
+import { isDark, setThemeMode, themeMode } from '../lib/theme-store';
 import { MoonIcon, SunIcon, SystemIcon } from './icons';
 
-const STORAGE_KEY = 'comp309-theme';
-
-const OPTIONS: { mode: ThemeMode; label: string; Icon: Component }[] = [
+const OPTIONS: { mode: 'light' | 'system' | 'dark'; label: string; Icon: Component }[] = [
   { mode: 'light', label: 'Light', Icon: SunIcon },
   { mode: 'system', label: 'System', Icon: SystemIcon },
   { mode: 'dark', label: 'Dark', Icon: MoonIcon },
@@ -15,40 +14,13 @@ const buttonClass =
 
 /** Light / system / dark picker; system follows the OS and is the default. */
 const ThemeSwitch = () => {
-  const [mode, setMode] = createSignal<ThemeMode>(
-    loadMode(() => {
-      try {
-        return localStorage.getItem(STORAGE_KEY);
-      } catch {
-        return null;
-      }
-    }),
-  );
-
-  const prefers = window.matchMedia('(prefers-color-scheme: dark)');
-  const apply = (value: ThemeMode) =>
-    document.documentElement.classList.toggle('dark', resolveDark(value, prefers.matches));
-  const onPreferenceChange = () => {
-    if (mode() === 'system') apply('system');
-  };
-  prefers.addEventListener('change', onPreferenceChange);
-  onCleanup(() => prefers.removeEventListener('change', onPreferenceChange));
-
+  // The head script set <html>'s class pre-paint; this keeps it live.
   createEffect(
-    () => mode(),
-    (value) => {
-      apply(value);
+    () => isDark(),
+    (dark) => {
+      document.documentElement.classList.toggle('dark', dark);
     },
   );
-
-  const pick = (value: ThemeMode) => {
-    setMode(value);
-    try {
-      localStorage.setItem(STORAGE_KEY, value);
-    } catch {
-      // Private browsing may refuse storage; the choice still applies for this visit.
-    }
-  };
 
   return (
     <fieldset
@@ -61,8 +33,8 @@ const ThemeSwitch = () => {
             type="button"
             class={buttonClass}
             title={label}
-            aria-pressed={mode() === option ? 'true' : 'false'}
-            onClick={() => pick(option)}
+            aria-pressed={themeMode() === option ? 'true' : 'false'}
+            onClick={() => setThemeMode(option)}
           >
             <Icon />
           </button>

@@ -29,6 +29,24 @@ lands.
 
 Task ownership and status live in GitHub issues, not in these docs.
 
+## Required tools
+
+| Tool     | Installation                                            |
+| -------- | ------------------------------------------------------- |
+| `bun`    | https://bun.com/docs/installation                       |
+| `git`    | https://git-scm.com/install/                            |
+| `lychee` | https://lychee.cli.rs/guides/getting-started/           |
+| `prek`   | https://prek.j178.dev/installation/                     |
+| `uv`     | https://docs.astral.sh/uv/getting-started/installation/ |
+
+If any of them is missing, **stop what you are doing and block**: do not start the task, do not
+work around the missing tool, and do not install it yourself. Tell your user which tools are
+missing, give the link from the table, and wait for them to install it and confirm. Check with
+their `--version` flags.
+
+Everything else — ruff, ty, pytest, Biome, Rslint, Rstest, Rsbuild, TypeScript — comes from
+`uv sync` and `bun install` behind the lockfiles.
+
 ## Rules that hold on every task
 
 - Numbers shown at an iteration come from a committed script (C5); a hand-typed number is a bug.

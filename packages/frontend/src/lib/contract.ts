@@ -5,8 +5,9 @@
  * The generated client in `src/api/` is the current contract: Orval builds it
  * from `GET /api/openapi.json`, so `/api/decisions` and `/api/models` already
  * have authoritative request and response types there. This file holds only the
- * pending shapes the hand-written helpers in `./api` guess at (`/nodes` and the
- * `/models` envelope), and it shrinks as Orval starts emitting those routes.
+ * pending shapes the hand-written helpers in `./api` guess at (`/nodes`, the
+ * `/models` envelope, and the scaffold's `/decisions/all` map), and it shrinks
+ * as Orval starts emitting those routes.
  */
 
 import type { Day, LatLng, Month } from './features';
@@ -35,6 +36,17 @@ export interface ModelsResponse {
 
 /** `GET /nodes`: snap nodes as `{lat, lng}` objects, bare or under a `nodes` key. */
 export type NodesResponse = LatLng[] | { nodes?: unknown };
+
+/**
+ * One candidate's row in the compare-all table. `api.md`'s envelope carries a
+ * decision and probability; the scaffold answers only a raw `value`.
+ */
+export interface CandidateDecision {
+  model: string;
+  decision: string | null;
+  probability: number | null;
+  value: number | null;
+}
 
 /** The pending `POST /decisions` request: one flat object of feature name to value. */
 export interface PredictRequest {

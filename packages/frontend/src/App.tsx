@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
-import { useListModels, useMakeDecisionWithModel } from './api';
+import { useListModels, useMakeDecisionWithAllModels, useMakeDecisionWithModel } from './api';
 import type { HTTPValidationError } from './api/model';
+import CompareTable from './components/CompareTable';
 import ErrorLine from './components/ErrorLine';
 import Field from './components/Field';
 import MapPicker from './components/MapPicker';
@@ -9,7 +10,7 @@ import ResultCard from './components/ResultCard';
 import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
-import { getNodes, parseErrorBody, parseModels } from './lib/api';
+import { getNodes, parseAllDecisions, parseErrorBody, parseModels } from './lib/api';
 import {
   buildRequest,
   DAYS,
@@ -21,7 +22,7 @@ import {
   type Month,
   parseFrom,
 } from './lib/features';
-import { IDLE, isBusy, type PredictState } from './lib/predict-state';
+import { asCompareFailed, asFailed, type CompareState, IDLE, isBusy, type PredictState } from './lib/predict-state';
 import './App.css';
 
 /**
@@ -64,12 +65,20 @@ const App = () => {
   const modelForRequest = () => model() ?? FALLBACK_MODEL;
 
   const decision = useMakeDecisionWithModel();
+  const compare = useMakeDecisionWithAllModels();
   const predictState = createMemo<PredictState>(() => {
     if (decision.isPending) return { kind: 'busy' };
     if (decision.isError) return { kind: 'failed', message: errorMessage(decision.error) };
     const result = decision.data?.data;
     return result ? { kind: 'done', result } : IDLE;
   });
+  const compareState = createMemo<CompareState>(() => {
+    if (compare.isPending) return { kind: 'busy' };
+    if (compare.isError) return { kind: 'failed', message: errorMessage(compare.error) };
+    const decisions = parseAllDecisions(compare.data?.data);
+    return decisions ? { kind: 'done', decisions } : { kind: 'idle' };
+  });
+  const busy = () => isBusy(predictState()) || isBusy(compareState());
 
   onSettled(() => {
     // `/nodes` has no generated route yet; `getNodes` is the speculative client.
@@ -98,13 +107,22 @@ const App = () => {
 
   const submit = () => {
     const point = node();
-    if (!point || !inScope() || isBusy(predictState())) return;
+    if (!point || !inScope() || busy()) return;
+    // One result at a time: a stale compare table would sit beside the new row.
+    compare.reset();
     // The scaffold takes `list[object]`; when the pending contract's flat
     // object lands, Orval's body type changes and this drops the list wrap.
     decision.mutate({
       data: Object.values(buildRequest(hour(), dow(), month(), point)),
       params: { model: modelForRequest() },
     });
+  };
+
+  const compareAll = () => {
+    const point = node();
+    if (!point || !inScope() || busy()) return;
+    decision.reset();
+    compare.mutate({ data: Object.values(buildRequest(hour(), dow(), month(), point)) });
   };
 
   return (
@@ -124,6 +142,7 @@ const App = () => {
             onPick={(picked) => {
               setNode(picked);
               decision.reset();
+              compare.reset();
             }}
           />
         </div>
@@ -163,13 +182,23 @@ const App = () => {
           <button
             type="button"
             class="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={!inScope() || isBusy(predictState())}
+            disabled={!inScope() || busy()}
             onClick={submit}
           >
             {isBusy(predictState()) ? 'Predicting…' : 'Predict'}
           </button>
+          <button
+            type="button"
+            class="rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-800"
+            disabled={!inScope() || busy()}
+            onClick={compareAll}
+          >
+            {isBusy(compareState()) ? 'Comparing…' : 'Compare all'}
+          </button>
           <ResultCard state={predictState()} />
-          <ErrorLine state={predictState()} />
+          <CompareTable state={compareState()} candidates={candidates()} />
+          <ErrorLine message={asFailed(predictState())?.message ?? null} />
+          <ErrorLine message={asCompareFailed(compareState())?.message ?? null} />
           <Show when={requestJson()}>
             <RequestPreview json={requestJson()} />
           </Show>

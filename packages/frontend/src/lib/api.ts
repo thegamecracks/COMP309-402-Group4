@@ -8,7 +8,7 @@
  * deleted route by route as Orval starts emitting them.
  */
 
-import type { ModelInfo, ModelsResponse, NodesResponse } from './contract';
+import type { CandidateDecision, ModelInfo, ModelsResponse, NodesResponse } from './contract';
 import type { LatLng } from './features';
 
 /** A JSON object, so unknown bodies can be narrowed before their fields are read. */
@@ -86,6 +86,31 @@ export const parseModels = (body: unknown): ModelsResponse | null => {
   if (typeof fallback !== 'string' || !Array.isArray(models)) return null;
   const entries = models.filter((entry): entry is ModelInfo => isRecord(entry) && typeof entry.id === 'string');
   return { default: fallback, models: entries };
+};
+
+/**
+ * Parse `POST /decisions/all`. `api.md`'s envelope is
+ * `{decisions: [{decision, probability, model}]}`; the scaffold answers a
+ * `{model: {value}}` map, so both are read and the map's rows carry only the
+ * raw value. A body that is neither yields `null`.
+ */
+export const parseAllDecisions = (body: unknown): CandidateDecision[] | null => {
+  if (!isRecord(body)) return null;
+  const { decisions } = body;
+  if (Array.isArray(decisions)) {
+    return decisions.flatMap((entry) => {
+      if (!isRecord(entry)) return [];
+      const { decision, probability, model } = entry;
+      if (typeof model !== 'string' || typeof probability !== 'number') return [];
+      return [{ model, decision: typeof decision === 'string' ? decision : null, probability, value: null }];
+    });
+  }
+  const rows = Object.entries(body).flatMap(([model, entry]) =>
+    isRecord(entry) && typeof entry.value === 'number'
+      ? [{ model, decision: null, probability: null, value: entry.value }]
+      : [],
+  );
+  return rows.length > 0 ? rows : null;
 };
 
 /** `GET /nodes`, the pending snap-node route. */

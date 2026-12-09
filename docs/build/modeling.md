@@ -24,6 +24,11 @@ uses a sine and cosine pair to keep the hours on either side of midnight adjacen
 alternative with the one-hot baseline while holding the split and other inputs fixed. The API
 accepts coordinates in their original units and uses the raw training bounds stored in the bundle.
 
+The table's preprocessing is the `encode` step of the single `Pipeline` ([pipeline.md](pipeline.md)):
+a `ColumnTransformer` of one-hot categoricals and scaled numerics. The `clean` step carries the
+per-row dtype and sentinel work the API repeats, and the estimator is `model`. Those three names
+are what `metrics.json` and an iteration answer cite.
+
 ## Excluded fields
 
 Under A3 in the [project scope](../brief/scope.md#assumptions), a feature must be available when

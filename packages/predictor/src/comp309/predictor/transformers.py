@@ -78,10 +78,15 @@ def _canonical_unknowns(series: pd.Series) -> pd.Series:
         return series
     if series.empty:
         return series
-    return series.map({value: _canonical_token(value) for value in pd.unique(series.dropna())})
+    return series.map(canonical_values(series))
 
 
-def _canonical_token(value: str) -> str:
+def canonical_values(series: pd.Series) -> dict[str, str]:
+    """Map each distinct value of a text column to the spelling the cleaner settles on."""
+    return {value: canonical_token(value) for value in pd.unique(series.dropna())}
+
+
+def canonical_token(value: str) -> str:
     """Strip one value and settle it to the canonical spelling of its placeholder."""
     stripped = value.strip()
     return UNKNOWN_TOKENS.get(stripped.lower(), stripped)

@@ -30,7 +30,7 @@ from comp309.predictor.label import (
     add_labels,
     exclusion_reasons,
 )
-from comp309.predictor.transformers import TEXT_COLUMNS, CollisionCleaner
+from comp309.predictor.transformers import TEXT_COLUMNS, CollisionCleaner, canonical_values
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 PROCESSED_DIR: Final = Path("data", "processed")
@@ -328,14 +328,20 @@ def _rewritten_rows(before: pd.DataFrame, after: pd.DataFrame) -> int:
     `dataset.md` §3.1 records no padded or lower-case spellings, so this is
     expected to be 0. It is counted rather than assumed: a correction nobody
     counted is exactly what A4 asks not to do silently.
+
+    Only the values :func:`canonical_values` settles can change, so the count is
+    taken over those values and then confirmed against the frame the cleaner
+    returned, rather than comparing every cell of both frames.
     """
-    rewritten = pd.Series(data=False, index=before.index)
+    rewritten = 0
     for column in TEXT_COLUMNS:
-        if column in before:
-            was = before[column].astype("string").fillna("")
-            now = after[column].astype("string").fillna("")
-            rewritten |= was.ne(now)
-    return int(rewritten.sum())
+        if column not in before:
+            continue
+        was, now = before[column], after[column]
+        changed = [value for value, settled in canonical_values(was).items() if settled != value]
+        if changed:
+            rewritten += int((was.isin(changed) & was.ne(now)).sum())
+    return int(rewritten)
 
 
 def _date_mismatches(frame: pd.DataFrame) -> int:

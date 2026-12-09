@@ -177,7 +177,10 @@ without an exclusion list at prediction time.
 
 ### 3.8 Split
 
-Temporal, not random: train on `OCC_YEAR` 2014–2024 (600,350 rows), test on 2025–2026 (99,471
-rows). The test years are never seen during training or tuning. The split is fixed here and
-locked when stage 4 writes it (`../build/pipeline.md`). It happens before any learned transform:
-the Pipeline's imputer, encoder, and scaler are fitted on the training partition only.
+Stratified, not temporal: `StratifiedShuffleSplit(n_splits=1, test_size=0.1, random_state=42)`
+holds out 10% of the cleaned rows and keeps the VRU share in both partitions. The split is fixed
+here and locked when stage 4 writes `train.*` and `test.*` (`../build/pipeline.md`); stage 4's
+`split_stats.json` carries the exact counts rather than this page. It happens before any learned
+transform: the Pipeline's encoder, scaler, and any resampler are fitted on the training partition
+only. [ADR 0004](../adr/0004-stratified-split-and-model-matrix.md) records why the temporal
+holdout was dropped.

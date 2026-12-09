@@ -27,27 +27,18 @@ accepts coordinates in their original units and uses the raw training bounds sto
 ## Excluded fields
 
 Under A3 in the [project scope](../brief/scope.md#assumptions), a feature must be available when
-the client requests a prediction. The table covers the remaining snapshot fields and the labels
-created by cleaning.
+the client requests a prediction. [Cleaning](../data/cleaning.md#columns-the-cleaned-file-does-not-carry)
+owns the columns it drops and why. The fields below survive cleaning but are still not model
+inputs, and the labels are training targets rather than features.
 
-| Field                                   | Reason for exclusion                                                                                                                         |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OBJECTID`                              | Snapshot-specific portal row identifier. It exists only for a recorded row (A3).                                                             |
-| `EVENT_UNIQUE_ID`                       | TPS occurrence identifier retained for deduplication and traceability. There is no occurrence ID when the client requests a prediction (A3). |
-| `OCC_DATE`                              | Retained for date validation. `OCC_MONTH` and `OCC_DOW` already supply the selected calendar inputs, and `OCC_HOUR` supplies the local hour. |
-| `OCC_YEAR`                              | Used to partition the data chronologically. The model uses recurring time inputs so it can score dates in future years.                      |
-| `DIVISION`                              | Police division is a coarser location description. ADR 0003 uses the offset coordinates as the location inputs.                              |
-| `HOOD_158`                              | Identifier for the same neighbourhood described by `NEIGHBOURHOOD_158`.                                                                      |
-| `NEIGHBOURHOOD_158`                     | Used for exploration. ADR 0003 selects offset coordinates for the model and map client.                                                      |
-| `x`                                     | Web Mercator easting for the same location supplied by `LONG_WGS84`.                                                                         |
-| `y`                                     | Web Mercator northing for the same location supplied by `LAT_WGS84`.                                                                         |
-| `FATALITIES`                            | Number of deaths recorded after the collision (A3).                                                                                          |
-| `INJURY_COLLISIONS`                     | Whether the collision caused an injury, recorded after the event (A3).                                                                       |
-| `FTR_COLLISIONS`                        | Whether the collision involved a failure to remain, recorded after the event (A3).                                                           |
-| `PD_COLLISIONS`                         | Whether property damage was recorded for the collision (A3).                                                                                 |
-| `AUTOMOBILE`, `MOTORCYCLE`, `PASSENGER` | Participant flags observed once the collision occurs. Using them would leak information about who was involved (A3).                         |
-| `BICYCLE`, `PEDESTRIAN`                 | Participant flags that directly define the VRU target and are observed once the collision occurs (A3).                                       |
-| `VRU`, `BICYCLE_LABEL`                  | Derived training labels for VRU and cyclist involvement, respectively. Both depend on post-collision participant flags (A3).                 |
+| Field                  | Reason for exclusion                                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EVENT_UNIQUE_ID`      | TPS occurrence identifier retained as the row key for traceability. There is no occurrence ID when the client requests a prediction (A3).    |
+| `OCC_DATE`             | Retained for date validation. `OCC_MONTH` and `OCC_DOW` already supply the selected calendar inputs, and `OCC_HOUR` supplies the local hour. |
+| `OCC_YEAR`             | Used to partition the data chronologically. The model uses recurring time inputs so it can score dates in future years.                      |
+| `DIVISION`             | Police division is a coarser location description. ADR 0003 uses the offset coordinates as the location inputs.                              |
+| `NEIGHBOURHOOD_158`    | Used for exploration. ADR 0003 selects offset coordinates for the model and map client.                                                      |
+| `VRU`, `BICYCLE_LABEL` | Derived training labels for VRU and cyclist involvement. Both depend on post-collision participant flags (A3).                               |
 
 ## Class imbalance
 

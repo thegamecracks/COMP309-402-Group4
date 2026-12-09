@@ -1,10 +1,16 @@
 # Modeling
 
+Status: **protocol fixed 2026-12-09** — [ADR 0004](../adr/0004-stratified-split-and-model-matrix.md)
+fixes the stratified split and the candidate matrix. Stage 6 writes the measured comparison to
+`models/comparison.md`; this page records the protocol and summarizes the winner.
+
 The target is vulnerable road user (VRU) involvement in a reported collision. On rows kept by
 [cleaning](../data/cleaning.md), a collision is positive when `BICYCLE` or `PEDESTRIAN` is `YES`.
 The [dataset documentation](../data/dataset.md#32-label--vulnerable-road-user) defines the
-label, and [ADR 0003](../adr/0003-coordinate-features.md) fixes the five input fields. Coordinates
-refer to the offset road-intersection nodes described by C1 in the [project scope](../brief/scope.md).
+primary label and the secondary `BICYCLE_LABEL`, and [ADR 0003](../adr/0003-coordinate-features.md)
+fixes the five input fields. The matrix is fitted for both labels; the API's default is VRU.
+Coordinates refer to the offset road-intersection nodes described by C1 in the
+[project scope](../brief/scope.md).
 
 ## Feature encoding and scaling
 
@@ -19,15 +25,17 @@ training partition and store them in the fitted pipeline.
 | `LAT_WGS84`  | Pass the numeric latitude through without spatial feature expansion.  | Standardize with the training mean and standard deviation. | None                  |
 | `LONG_WGS84` | Pass the numeric longitude through without spatial feature expansion. | Standardize with the training mean and standard deviation. | None                  |
 
-One-hot encoding lets each hour, weekday, and month have its own effect. A cyclic hour alternative
-uses a sine and cosine pair to keep the hours on either side of midnight adjacent. Compare that
-alternative with the one-hot baseline while holding the split and other inputs fixed. The API
+One-hot encoding lets each hour, weekday, and month have its own effect. A cyclic alternative
+encodes each of the three as a sine and cosine pair, keeping the hours on either side of midnight
+adjacent and the year-end months adjacent. ADR 0004 uses the cyclic encoding for the SMOTE and
+ADASYN candidates, because ADASYN is numeric-only; the control keeps one-hot, and the encoding
+ablation compares the two on the control while holding the split and other inputs fixed. The API
 accepts coordinates in their original units and uses the raw training bounds stored in the bundle.
 
 The table's preprocessing is the `encode` step of the single `Pipeline` ([pipeline.md](pipeline.md)):
 a `ColumnTransformer` of one-hot categoricals and scaled numerics. The `clean` step carries the
-per-row dtype and sentinel work the API repeats, and the estimator is `model`. Those three names
-are what `metrics.json` and an iteration answer cite.
+per-row dtype and sentinel work the API repeats, `balance` carries the sampler, and the estimator
+is `model`. Those four names are what `metrics.json` and an iteration answer cite.
 
 ## Excluded fields
 
@@ -40,56 +48,63 @@ inputs, and the labels are training targets rather than features.
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `EVENT_UNIQUE_ID`      | TPS occurrence identifier retained as the row key for traceability. There is no occurrence ID when the client requests a prediction (A3).    |
 | `OCC_DATE`             | Retained for date validation. `OCC_MONTH` and `OCC_DOW` already supply the selected calendar inputs, and `OCC_HOUR` supplies the local hour. |
-| `OCC_YEAR`             | Used to partition the data chronologically. The model uses recurring time inputs so it can score dates in future years.                      |
+| `OCC_YEAR`             | Retained for year-level exploration. The model uses recurring time inputs so it can score dates in any year.                                 |
 | `DIVISION`             | Police division is a coarser location description. ADR 0003 uses the offset coordinates as the location inputs.                              |
 | `NEIGHBOURHOOD_158`    | Used for exploration. ADR 0003 selects offset coordinates for the model and map client.                                                      |
 | `VRU`, `BICYCLE_LABEL` | Derived training labels for VRU and cyclist involvement. Both depend on post-collision participant flags (A3).                               |
 
-## Class imbalance
+## Class imbalance and the candidate matrix
 
-Use `class_weight="balanced"` as the baseline for both logistic regression and the decision tree.
-Compare it with separate SMOTE and ADASYN candidates for each estimator. Each candidate uses a
-single balancing method. Fit the samplers inside the candidate pipelines on training rows only.
-For the resampled candidates, record the representation used for neighbour distances and how the
-sampler handles the time categories. Synthetic samples do not contribute to the node counts or
-coordinate bounds stored in the bundle.
+The positive rate is 4.57% for VRU and 1.83% for `BICYCLE_LABEL` (`cleaning.md`). The matrix
+follows ADR 0004: eight candidates per label, `{SMOTE, ADASYN} × {logistic regression, decision
+tree} × {class_weight=None, "balanced"}`, fitted for both labels. A no-resampling, unweighted
+control is fitted and reported but not served.
 
-Score candidates on the same untouched validation rows at the observed class balance. Compare
-positive-class precision and recall from the confusion matrices, along with average precision and
-ROC AUC. Keep each fitted candidate in a separate `models/` bundle named for its estimator and
-balancing method so the group can showcase it later. Add encoding or split to the filename when
-needed to distinguish variants. The selected bundle is also copied to `models/best.pkl` for the API.
+Each candidate is one `Pipeline` with `clean`, `encode`, `balance`, and `model` steps. `balance` is
+`SMOTE`, `ADASYN`, or `passthrough`; the sampler fits on the training rows of each fit, including
+every CV fold, and travels in the pickle. Synthetic samples never contribute to the node counts or
+coordinate bounds stored in the bundle, and they never enter `test.*`. The resampled candidates use
+the cyclic time encoding, so both samplers see a numeric matrix.
 
-The encoding comparison, final balancing choice, and final evaluation protocol are pending.
+`RandomizedSearchCV` with `StratifiedKFold` tunes the estimator's hyperparameters on `train.*`;
+`class_weight` stays fixed per candidate. The locked `test.*` is not a tuning input.
+
+## Evaluation protocol
+
+Score every candidate on the same locked `test.*` at the observed class balance. Report
+positive-class precision, recall, and F1 from the confusion matrices, plus average precision and
+ROC AUC; stage 6 writes the figures, `models/comparison.md`, and `models/manifest.json`. Copy the
+winner to `models/best.pkl`, and serve every candidate (ADR 0004). The encoding ablation (one-hot
+versus cyclic on the control) is reported beside the matrix, so the feature-selection evidence is a
+measured table rather than a claim.
+
+## Feature importance
+
+Stage 6 reads the tree's `feature_importances_` and the linear model's coefficients from the
+fitted bundles. The review checks whether any of the five inputs is irrelevant and records the
+result in `models/comparison.md`; a feature that carries no signal is a candidate for removal in a
+later iteration, not a reason to re-run the locked test set.
 
 ## Map snap threshold
 
-Use **N = 3 training collisions per node**. Group the cleaned training rows by the exact
+Use N training collisions per node. Group stage 4's `train.*` by the exact
 `(LAT_WGS84, LONG_WGS84)` pair and keep pairs whose counts are at least N. Include these pairs in
 the model bundle for [`GET /nodes`](api.md#endpoints). The frontend snaps a pin to the nearest
 returned node using geographic distance.
 
-The measurement uses every cleaned row in the documented 2014–2024 training partition
-([`dataset.md` §3.8](../data/dataset.md#38-split)).
-Each distinct training intersection represents one potential click and has equal weight. For each
-candidate N, measure the great-circle distance from every intersection to its nearest eligible
-node. An intersection that remains eligible moves zero metres. This measures displacement at
-historical intersections and leaves the held-out years available for final model evaluation.
+The measurement uses every row in stage 4's `train.*`
+([`dataset.md` §3.8](../data/dataset.md#38-split)). Each distinct training intersection represents
+one potential click and has equal weight. For each candidate N, measure the great-circle distance
+from every intersection to its nearest eligible node. An intersection that remains eligible moves
+zero metres. This measures displacement at historical intersections and leaves `test.*` untouched
+for final model evaluation.
 
-Choose the largest N whose 95th-percentile movement stays within the **169.3 m** 95th-percentile
-spacing between a training node and its nearest distinct neighbour in the full training network.
-This uses the spacing already observed at the same percentile as the reference for pin movement.
+Choose the largest N whose 95th-percentile movement stays within the 95th-percentile spacing between
+a training node and its nearest distinct neighbour in the full training network. The script prints
+that spacing, so the reference is measured rather than typed.
 
-| N   | Eligible nodes | 95th-percentile movement (m) |
-| --- | -------------- | ---------------------------- |
-| 1   | 18,303         | 0.0                          |
-| 2   | 16,203         | 97.0                         |
-| 3   | 14,358         | 146.8                        |
-| 4   | 12,741         | 193.0                        |
-
-N = 3 retains 14,358 nodes and stays within the measured reference. N = 4 exceeds it, and every
-larger N can only remove nodes and increase the distance to the nearest eligible node. If the
-training partition changes, rerun the measurement before rebuilding the node list.
-
-From the repository root, run `uv run python scripts/measure_snap_threshold.py`. The
-[script](../../scripts/measure_snap_threshold.py) prints the selected N and the measurements above.
+**Pending:** the split changed with ADR 0004, so the previous temporal-partition run (N = 3,
+14,358 nodes, 146.8 m) no longer describes `train.*`. Run
+`uv run python scripts/measure_snap_threshold.py` after stage 4 writes the new split and record the
+selected N and its table here. The [script](../../scripts/measure_snap_threshold.py) reads
+`train.*`; it does not re-derive the split.

@@ -26,6 +26,8 @@ lands.
   `docs/data/exploration.md`
 - **Adding, reordering, or debugging a pipeline stage**
   `docs/build/pipeline.md`
+- **Choosing a feature's encoding, the imbalance strategy, or the snap threshold**
+  `docs/build/modeling.md`
 - **Changing the API, the client, or the demo path**
   `docs/build/api.md`
 - **Preparing the archive, the demo run sheet, or an iteration answer**

@@ -1,6 +1,6 @@
 import type { LatLngBoundsExpression, LeafletPointerEvent } from 'leaflet';
 import { DivIcon, LeafletMap, Marker, Rectangle, TileLayer } from 'leaflet';
-import { createEffect, onCleanup, onSettled } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import 'leaflet/styles.css';
 import { type LatLng, TRAINING_BOUNDS } from '../lib/features';
 import { pickFromClick } from '../lib/snap';
@@ -75,6 +75,8 @@ const MapPicker = (props: MapPickerProps) => {
       const clicked: LatLng = { lat: e.latlng.lat, lng: e.latlng.lng };
       props.onPick(pickFromClick(props.nodes, clicked));
     });
+    // Setup and teardown in one place: the cheatsheet's component-level shape.
+    return () => map?.remove();
   });
 
   createEffect(
@@ -94,8 +96,6 @@ const MapPicker = (props: MapPickerProps) => {
       map.panTo([point.lat, point.lng]);
     },
   );
-
-  onCleanup(() => map?.remove());
 
   return <div ref={(node) => (el = node)} class="h-full w-full" />;
 };

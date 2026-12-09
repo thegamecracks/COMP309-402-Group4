@@ -26,3 +26,11 @@ repos:
         language: system
         files: ^(src|tests)/
         pass_filenames: false
+
+      # tsconfig.json is strict, so this is the hook that keeps it honest.
+      - id: frontend-tsc
+        name: typecheck
+        entry: bun run typecheck
+        language: system
+        files: ^(src|tests)/
+        pass_filenames: false

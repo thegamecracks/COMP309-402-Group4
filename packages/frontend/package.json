@@ -11,7 +11,8 @@
     "lint": "rslint",
     "preview": "rsbuild preview",
     "test": "rstest",
-    "test:watch": "rstest --watch"
+    "test:watch": "rstest --watch",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",

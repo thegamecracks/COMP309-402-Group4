@@ -8,8 +8,11 @@
  * deleted route by route as Orval starts emitting them.
  */
 
-import type { ApiErrorBody, ModelInfo, ModelsResponse, NodesResponse } from './contract';
+import type { ModelInfo, ModelsResponse, NodesResponse } from './contract';
 import type { LatLng } from './features';
+
+/** A JSON object, so unknown bodies can be narrowed before their fields are read. */
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 /** A failed request, carrying per-field validation messages when the API sent them. */
 export class ApiError extends Error {
@@ -24,17 +27,15 @@ export class ApiError extends Error {
 
 /** Flatten the API's `{"errors": {"<feature>": "..."}}` envelope; anything else maps to {}. */
 export const parseErrorBody = (body: unknown): Record<string, string> => {
-  if (typeof body !== 'object' || body === null) return {};
-  const errors = (body as ApiErrorBody).errors;
-  if (typeof errors !== 'object' || errors === null) return {};
+  if (!isRecord(body)) return {};
+  const { errors } = body;
+  if (!isRecord(errors)) return {};
   return Object.fromEntries(Object.entries(errors).map(([field, message]) => [field, String(message)]));
 };
 
 /** The client-facing message from an error body, or a generic one. */
 const messageOf = (body: unknown, status: number): string => {
-  if (typeof body === 'object' && body !== null && typeof (body as ApiErrorBody).message === 'string') {
-    return (body as { message: string }).message;
-  }
+  if (isRecord(body) && typeof body.message === 'string') return body.message;
   return `Request failed (${status})`;
 };
 
@@ -64,15 +65,11 @@ const request = async <T>(url: string, init?: RequestInit): Promise<T> => {
  * wrapper. Unreadable entries are skipped rather than trusted.
  */
 export const normalizeNodes = (body: unknown): LatLng[] => {
-  const source: unknown[] = Array.isArray(body)
-    ? body
-    : typeof body === 'object' && body !== null && Array.isArray((body as { nodes?: unknown }).nodes)
-      ? ((body as { nodes: unknown[] }).nodes as unknown[])
-      : [];
+  const source: unknown[] = Array.isArray(body) ? body : isRecord(body) && Array.isArray(body.nodes) ? body.nodes : [];
   const points: LatLng[] = [];
   for (const item of source) {
-    if (typeof item !== 'object' || item === null) continue;
-    const { lat, lng } = item as { lat?: unknown; lng?: unknown };
+    if (!isRecord(item)) continue;
+    const { lat, lng } = item;
     if (typeof lat === 'number' && typeof lng === 'number') points.push({ lat, lng });
   }
   return points;
@@ -84,12 +81,10 @@ export const normalizeNodes = (body: unknown): LatLng[] => {
  * than inventing a candidate id.
  */
 export const parseModels = (body: unknown): ModelsResponse | null => {
-  if (typeof body !== 'object' || body === null) return null;
-  const { default: fallback, models } = body as { default?: unknown; models?: unknown };
+  if (!isRecord(body)) return null;
+  const { default: fallback, models } = body;
   if (typeof fallback !== 'string' || !Array.isArray(models)) return null;
-  const entries = models.filter(
-    (entry): entry is ModelInfo => typeof entry === 'object' && entry !== null && typeof entry.id === 'string',
-  );
+  const entries = models.filter((entry): entry is ModelInfo => isRecord(entry) && typeof entry.id === 'string');
   return { default: fallback, models: entries };
 };
 

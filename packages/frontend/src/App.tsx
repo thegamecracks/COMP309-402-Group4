@@ -1,4 +1,6 @@
-import { createSignal, For, onSettled, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { useListModels, useMakeDecisionWithModel } from './api';
+import type { HTTPValidationError } from './api/model';
 import ErrorLine from './components/ErrorLine';
 import Field from './components/Field';
 import MapPicker from './components/MapPicker';
@@ -7,7 +9,7 @@ import ResultCard from './components/ResultCard';
 import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
-import { ApiError, getHealth, getNodes, predict } from './lib/api';
+import { getNodes, parseErrorBody, parseModels } from './lib/api';
 import {
   buildRequest,
   DAYS,
@@ -22,20 +24,58 @@ import {
 import { IDLE, isBusy, type PredictState } from './lib/predict-state';
 import './App.css';
 
+/**
+ * The generated client throws Axios errors, so the message can be in the
+ * pending `{"errors": ...}` envelope, FastAPI's current `{"detail": [...]}`
+ * shape, or only on the error itself.
+ */
+const errorMessage = (error: unknown): string => {
+  const body = (error as { response?: { data?: unknown } }).response?.data;
+  const fields = Object.entries(parseErrorBody(body));
+  if (fields.length > 0) return fields.map(([field, message]) => `${field}: ${message}`).join('; ');
+  const detail = (body as HTTPValidationError | undefined)?.detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail.map((item) => `${item.loc.join('.')}: ${item.msg}`).join('; ');
+  }
+  return error instanceof Error ? error.message : 'Something went wrong';
+};
+
+/**
+ * The scaffold ignores the candidate; `best` is the winner's documented file
+ * name until the manifest's `default` arrives through `/api/models`.
+ */
+const FALLBACK_MODEL = 'best';
+
 const App = () => {
   const [hour, setHour] = createSignal(12);
   const [dow, setDow] = createSignal<Day>(DAYS[0]);
   const [month, setMonth] = createSignal<Month>(MONTHS[0]);
   const [nodes, setNodes] = createSignal<LatLng[]>([]);
-  const [model, setModel] = createSignal<string | null>(null);
+  const [selectedModel, setSelectedModel] = createSignal<string | null>(null);
   const [node, setNode] = createSignal<LatLng | null>(null);
-  const [predictState, setPredictState] = createSignal<PredictState>(IDLE);
+
+  // `/api/models` is the generated route; its payload is still the scaffold's
+  // `null`, so `parseModels` is the speculative bridge to the pending registry.
+  const models = useListModels(undefined, { query: { retry: false } });
+  const registry = createMemo(() => parseModels(models.data?.data));
+  const candidates = createMemo(() => registry()?.models ?? []);
+  const model = createMemo(() => selectedModel() ?? registry()?.default ?? null);
+
+  const modelForRequest = () => model() ?? FALLBACK_MODEL;
+
+  const decision = useMakeDecisionWithModel();
+  const predictState = createMemo<PredictState>(() => {
+    if (decision.isPending) return { kind: 'busy' };
+    if (decision.isError) return { kind: 'failed', message: errorMessage(decision.error) };
+    const result = decision.data?.data;
+    return result ? { kind: 'done', result } : IDLE;
+  });
 
   onSettled(() => {
-    Promise.allSettled([getHealth(), getNodes()]).then(([health, snapNodes]) => {
-      if (snapNodes.status === 'fulfilled') setNodes(snapNodes.value);
-      if (health.status === 'fulfilled') setModel(health.value.model);
-    });
+    // `/nodes` has no generated route yet; `getNodes` is the speculative client.
+    getNodes()
+      .then(setNodes)
+      .catch(() => setNodes([]));
   });
 
   /** A selection the model can be used on: picked, and inside the trained bounds. */
@@ -53,28 +93,18 @@ const App = () => {
 
   const requestJson = () => {
     const point = node();
-    return point ? JSON.stringify(buildRequest(hour(), dow(), month(), point)) : '';
+    return point ? JSON.stringify(Object.values(buildRequest(hour(), dow(), month(), point))) : '';
   };
 
-  const submit = async () => {
+  const submit = () => {
     const point = node();
     if (!point || !inScope() || isBusy(predictState())) return;
-    setPredictState({ kind: 'busy' });
-    try {
-      const result = await predict(buildRequest(hour(), dow(), month(), point));
-      setPredictState({ kind: 'done', result });
-    } catch (err) {
-      const fieldErrors =
-        err instanceof ApiError
-          ? Object.entries(err.fields)
-              .map(([field, message]) => `${field}: ${message}`)
-              .join('; ')
-          : '';
-      setPredictState({
-        kind: 'failed',
-        message: fieldErrors || (err instanceof ApiError ? err.message : 'Something went wrong'),
-      });
-    }
+    // The scaffold takes `list[object]`; when the pending contract's flat
+    // object lands, Orval's body type changes and this drops the list wrap.
+    decision.mutate({
+      data: Object.values(buildRequest(hour(), dow(), month(), point)),
+      params: { model: modelForRequest() },
+    });
   };
 
   return (
@@ -82,7 +112,7 @@ const App = () => {
       <header class="flex items-center justify-between border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
         <h1 class="text-sm font-semibold">Toronto collision: vulnerable road user classifier</h1>
         <div class="flex items-center gap-3">
-          <StatusPill model={model()} />
+          <StatusPill model={model()} online={!models.isError} />
           <ThemeSwitch />
         </div>
       </header>
@@ -93,11 +123,18 @@ const App = () => {
             selected={node()}
             onPick={(picked) => {
               setNode(picked);
-              setPredictState(IDLE);
+              decision.reset();
             }}
           />
         </div>
         <aside class="flex w-80 shrink-0 flex-col gap-3 border-l border-neutral-200 p-4 dark:border-neutral-800">
+          <Show when={candidates().length > 0}>
+            <Field label="Candidate">
+              <select class="input" value={model() ?? ''} onChange={(e) => setSelectedModel(e.currentTarget.value)}>
+                <For each={candidates()}>{(candidate) => <option value={candidate.id}>{candidate.label}</option>}</For>
+              </select>
+            </Field>
+          </Show>
           <Field label="Hour">
             <span class="flex items-center gap-2">
               <span class="w-7 text-right tabular-nums">{hour()}</span>

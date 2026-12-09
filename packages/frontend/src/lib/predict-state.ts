@@ -1,10 +1,10 @@
-import type { PredictResponse } from './contract';
+import type { DecisionResult } from '../api/model/decisionResult';
 
 /** One state for the whole submission: no "busy with a stale result" combinations. */
 export type PredictState =
   | { kind: 'idle' }
   | { kind: 'busy' }
-  | { kind: 'done'; result: PredictResponse }
+  | { kind: 'done'; result: DecisionResult }
   | { kind: 'failed'; message: string };
 
 export const IDLE: PredictState = { kind: 'idle' };

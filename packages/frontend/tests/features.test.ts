@@ -1,5 +1,5 @@
 import { expect, test } from '@rstest/core';
-import { normalizeNodes, parseErrorBody } from '../src/lib/api';
+import { normalizeNodes, parseErrorBody, parseModels } from '../src/lib/api';
 import { buildRequest, DAYS, HOURS_PER_DAY, inBounds, MONTHS, parseFrom, TRAINING_BOUNDS } from '../src/lib/features';
 
 test('parseFrom returns the matching name or falls back to the first', () => {
@@ -40,6 +40,24 @@ test('parseErrorBody flattens the validation envelope', () => {
   });
   expect(parseErrorBody({ message: 'boom' })).toEqual({});
   expect(parseErrorBody(null)).toEqual({});
+});
+
+test('parseModels reads the pending registry and rejects the scaffold null', () => {
+  const candidate = {
+    id: 'lr-smote-balanced',
+    label: 'VRU',
+    algorithm: 'logistic_regression',
+    balance: 'smote',
+    class_weight: 'balanced',
+    metrics: { precision: 0.7, recall: 0.6, f1: 0.65, average_precision: 0.68, roc_auc: 0.8 },
+  };
+  expect(parseModels({ default: candidate.id, models: [candidate] })).toEqual({
+    default: candidate.id,
+    models: [candidate],
+  });
+  expect(parseModels(null)).toBeNull();
+  expect(parseModels({ models: [] })).toBeNull();
+  expect(parseModels({ default: 'best', models: ['nope', { id: 1 }] })).toEqual({ default: 'best', models: [] });
 });
 
 test('normalizeNodes reads {lat, lng} nodes, bare or wrapped', () => {

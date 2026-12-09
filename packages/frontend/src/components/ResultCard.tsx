@@ -5,8 +5,9 @@ const ResultCard = (props: { state: PredictState }) => (
   <Show when={asDone(props.state)} keyed>
     {(state) => (
       <div class="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-        <div class="text-sm font-semibold">{state.result.prediction}</div>
-        <div class="text-sm text-neutral-600">{(state.result.probability * 100).toFixed(1)}% confidence</div>
+        {/* The scaffold returns one float; docs/build/api.md's pending response adds the decision label. */}
+        <div class="text-sm font-semibold">Model value</div>
+        <div class="text-sm tabular-nums text-neutral-600">{state.result.value.toFixed(3)}</div>
       </div>
     )}
   </Show>

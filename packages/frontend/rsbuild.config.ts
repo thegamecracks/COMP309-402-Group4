@@ -27,7 +27,7 @@ const onProxyError = (err: unknown, _req: unknown, res: unknown) => {
 };
 
 const proxy = Object.fromEntries(
-  ['/health', '/nodes', '/predict'].map((path) => [
+  ['/health', '/nodes', '/predict', '/api'].map((path) => [
     path,
     { target: apiOrigin, changeOrigin: true, on: { error: onProxyError } },
   ]),

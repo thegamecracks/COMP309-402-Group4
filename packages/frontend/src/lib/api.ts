@@ -1,4 +1,12 @@
-import type { ApiErrorBody, HealthResponse, NodesResponse, PredictRequest, PredictResponse } from './contract';
+import type {
+  ApiErrorBody,
+  HealthResponse,
+  ModelInfo,
+  ModelsResponse,
+  NodesResponse,
+  PredictRequest,
+  PredictResponse,
+} from './contract';
 import type { LatLng } from './features';
 
 /** A failed request, carrying per-field validation messages when the API sent them. */
@@ -69,6 +77,21 @@ export const normalizeNodes = (body: unknown): LatLng[] => {
 };
 
 export const getHealth = () => request<HealthResponse>('/health');
+
+/**
+ * Parse the pending `GET /models` envelope. The scaffold answers `null`, so an
+ * unrecognised body yields `null` and the caller keeps its own default rather
+ * than inventing a candidate id.
+ */
+export const parseModels = (body: unknown): ModelsResponse | null => {
+  if (typeof body !== 'object' || body === null) return null;
+  const { default: fallback, models } = body as { default?: unknown; models?: unknown };
+  if (typeof fallback !== 'string' || !Array.isArray(models)) return null;
+  const entries = models.filter(
+    (entry): entry is ModelInfo => typeof entry === 'object' && entry !== null && typeof entry.id === 'string',
+  );
+  return { default: fallback, models: entries };
+};
 
 export const getNodes = async (): Promise<LatLng[]> => normalizeNodes(await request<NodesResponse>('/nodes'));
 

@@ -3,11 +3,11 @@ import { asDone, asFailed, IDLE, isBusy, type PredictState } from '../src/lib/pr
 
 const DONE: PredictState = {
   kind: 'done',
-  result: { prediction: 'vulnerable road user', probability: 0.712, model: 'best.pkl' },
+  result: { value: 0.712 },
 };
 
 test('asDone narrows done states and rejects the rest', () => {
-  expect(asDone(DONE)?.result.probability).toBe(0.712);
+  expect(asDone(DONE)?.result.value).toBe(0.712);
   expect(asDone(IDLE)).toBeNull();
   expect(asDone({ kind: 'busy' })).toBeNull();
 });

@@ -15,6 +15,28 @@ export interface HealthResponse {
 /** `GET /nodes`: snap nodes as `{lat, lng}` objects, bare or under a `nodes` key. */
 export type NodesResponse = LatLng[] | { nodes?: unknown };
 
+/** One entry in the pending `GET /models` registry. */
+export interface ModelInfo {
+  id: string;
+  label: string;
+  algorithm: string;
+  balance: string;
+  class_weight: string;
+  metrics: {
+    precision: number;
+    recall: number;
+    f1: number;
+    average_precision: number;
+    roc_auc: number;
+  };
+}
+
+/** `GET /models`: the default candidate plus every served candidate. */
+export interface ModelsResponse {
+  default: string;
+  models: ModelInfo[];
+}
+
 /** `POST /predict` request: one flat object of feature name to value. */
 export interface PredictRequest {
   OCC_HOUR: number;

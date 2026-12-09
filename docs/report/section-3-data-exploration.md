@@ -141,8 +141,8 @@ three time features.
 By year, counts fall from 64,214 in 2019 to 36,258 in 2020 and 35,621 in 2021 before recovering
 to 58,520 in 2024, while the VRU share moves the other way: 3.51% in 2019, 5.01% in both 2020 and
 2021, then around 4.7% since. During the pandemic years fewer collisions were reported and a
-larger share of them involved people outside vehicles. Our training window, 2014 to 2024, spans
-both regimes.
+larger share of them involved vulnerable road users. Our stratified split keeps both regimes in
+train and test.
 
 **[Figure 5 here: `figures/vru_by_neighbourhood.png`]**
 

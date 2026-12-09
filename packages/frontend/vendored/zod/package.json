@@ -1,0 +1,41 @@
+{
+  "name": "@orval/zod",
+  "version": "8.52.0",
+  "homepage": "https://orval.dev/docs/guides/zod",
+  "bugs": {
+    "url": "https://github.com/orval-labs/orval/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orval-labs/orval.git",
+    "directory": "packages/zod"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.d.ts.map",
+    "!dist/**/*.d.mts.map"
+  ],
+  "type": "module",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@orval/core": "workspace:*",
+    "acorn": "^8.15.0",
+    "eslint-scope": "^9.1.2",
+    "globals": "^17.0.0",
+    "jsesc": "^3.0.0"
+  },
+  "peerDependencies": {
+    "zod": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "zod": {
+      "optional": true
+    }
+  },
+  "private": true
+}

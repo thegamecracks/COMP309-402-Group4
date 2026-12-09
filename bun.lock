@@ -20,7 +20,7 @@
       },
       "devDependencies": {
         "@faker-js/faker": "^10.6.0",
-        "@orval/core": "^8.51.0",
+        "@orval/core": "workspace:*",
         "@rsbuild/core": "^2.3.8",
         "@rsbuild/plugin-solid": "^2.1.1",
         "@rsbuild/plugin-tailwindcss": "^2.0.4",
@@ -32,10 +32,241 @@
         "@types/node": "^26.6.11",
         "happy-dom": "^21.0.4",
         "msw": "^3.0.8",
-        "orval": "^8.51.0",
+        "orval": "workspace:*",
         "tailwindcss": "^4.3.5",
         "typescript": "^7.0.2",
       },
+    },
+    "packages/frontend/vendored/angular": {
+      "name": "@orval/angular",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+      },
+    },
+    "packages/frontend/vendored/axios": {
+      "name": "@orval/axios",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+      },
+    },
+    "packages/frontend/vendored/core": {
+      "name": "@orval/core",
+      "version": "8.52.0",
+      "dependencies": {
+        "@scalar/openapi-types": "0.9.8",
+        "acorn": "^8.15.0",
+        "compare-versions": "^6.1.1",
+        "esbuild": "^0.28.0",
+        "esutils": "2.0.3",
+        "jiti": "^2.6.1",
+        "jsesc": "^3.0.0",
+        "oxc-parser": "^0.159.0",
+        "tinyglobby": "^0.2.16",
+      },
+      "peerDependencies": {
+        "@faker-js/faker": ">=8",
+        "@modelcontextprotocol/server": ">=2",
+      },
+      "optionalPeers": [
+        "@faker-js/faker",
+        "@modelcontextprotocol/server",
+      ],
+    },
+    "packages/frontend/vendored/effect": {
+      "name": "@orval/effect",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+      },
+      "peerDependencies": {
+        "effect": ">=3",
+      },
+      "optionalPeers": [
+        "effect",
+      ],
+    },
+    "packages/frontend/vendored/fetch": {
+      "name": "@orval/fetch",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+      },
+    },
+    "packages/frontend/vendored/hono": {
+      "name": "@orval/hono",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+        "@orval/zod": "workspace:*",
+        "oxc-parser": "^0.159.0",
+      },
+    },
+    "packages/frontend/vendored/mcp": {
+      "name": "@orval/mcp",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+        "@orval/fetch": "workspace:*",
+        "@orval/zod": "workspace:*",
+      },
+      "peerDependencies": {
+        "@modelcontextprotocol/server": ">=2",
+      },
+      "optionalPeers": [
+        "@modelcontextprotocol/server",
+      ],
+    },
+    "packages/frontend/vendored/mock": {
+      "name": "@orval/mock",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+      },
+      "peerDependencies": {
+        "@faker-js/faker": ">=8",
+        "msw": ">=2",
+      },
+      "optionalPeers": [
+        "@faker-js/faker",
+        "msw",
+      ],
+    },
+    "packages/frontend/vendored/orval": {
+      "name": "orval",
+      "version": "8.52.0",
+      "bin": {
+        "orval": "./dist/bin/orval.mjs",
+      },
+      "dependencies": {
+        "@commander-js/extra-typings": "^15.0.0",
+        "@orval/angular": "workspace:*",
+        "@orval/axios": "workspace:*",
+        "@orval/core": "workspace:*",
+        "@orval/effect": "workspace:*",
+        "@orval/fetch": "workspace:*",
+        "@orval/hono": "workspace:*",
+        "@orval/mcp": "workspace:*",
+        "@orval/mock": "workspace:*",
+        "@orval/pinia-colada": "workspace:*",
+        "@orval/query": "workspace:*",
+        "@orval/solid-start": "workspace:*",
+        "@orval/swr": "workspace:*",
+        "@orval/valibot": "workspace:*",
+        "@orval/zod": "workspace:*",
+        "@scalar/json-magic": "^0.16.1",
+        "@scalar/openapi-parser": "^0.29.15",
+        "@scalar/openapi-types": "0.9.8",
+        "chokidar": "^5.0.0",
+        "commander": "^15.0.0",
+        "execa": "^9.6.1",
+        "get-tsconfig": "^4.14.3",
+        "jiti": "^2.6.1",
+        "js-yaml": "4.3.2",
+        "json5": "2.2.3",
+        "string-argv": "^0.3.2",
+      },
+      "peerDependencies": {
+        "prettier": ">=3.0.0",
+        "typedoc": "^0.28.19",
+        "typedoc-plugin-markdown": "^4.10.0",
+      },
+      "optionalPeers": [
+        "prettier",
+        "typedoc",
+        "typedoc-plugin-markdown",
+      ],
+    },
+    "packages/frontend/vendored/pinia-colada": {
+      "name": "@orval/pinia-colada",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/axios": "workspace:*",
+        "@orval/core": "workspace:*",
+        "@orval/fetch": "workspace:*",
+      },
+      "peerDependencies": {
+        "@pinia/colada": "^1.4.4",
+      },
+      "optionalPeers": [
+        "@pinia/colada",
+      ],
+    },
+    "packages/frontend/vendored/query": {
+      "name": "@orval/query",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+        "@orval/fetch": "workspace:*",
+      },
+      "peerDependencies": {
+        "@tanstack/angular-query": ">=5",
+        "@tanstack/angular-query-experimental": ">=5",
+        "@tanstack/react-query": ">=4",
+        "@tanstack/solid-query": ">=4",
+        "@tanstack/svelte-query": ">=4",
+        "@tanstack/vue-query": ">=4",
+      },
+      "optionalPeers": [
+        "@tanstack/angular-query",
+        "@tanstack/angular-query-experimental",
+        "@tanstack/react-query",
+        "@tanstack/solid-query",
+        "@tanstack/svelte-query",
+        "@tanstack/vue-query",
+      ],
+    },
+    "packages/frontend/vendored/solid-start": {
+      "name": "@orval/solid-start",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+      },
+    },
+    "packages/frontend/vendored/swr": {
+      "name": "@orval/swr",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+        "@orval/fetch": "workspace:*",
+      },
+      "peerDependencies": {
+        "swr": ">=2",
+      },
+      "optionalPeers": [
+        "swr",
+      ],
+    },
+    "packages/frontend/vendored/valibot": {
+      "name": "@orval/valibot",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+      },
+      "peerDependencies": {
+        "valibot": ">=1",
+      },
+      "optionalPeers": [
+        "valibot",
+      ],
+    },
+    "packages/frontend/vendored/zod": {
+      "name": "@orval/zod",
+      "version": "8.52.0",
+      "dependencies": {
+        "@orval/core": "workspace:*",
+        "acorn": "^8.15.0",
+        "eslint-scope": "^9.1.2",
+        "globals": "^17.0.0",
+        "jsesc": "^3.0.0",
+      },
+      "peerDependencies": {
+        "zod": ">=3",
+      },
+      "optionalPeers": [
+        "zod",
+      ],
     },
   },
   "packages": {
@@ -193,33 +424,33 @@
 
     "@open-draft/until": ["@open-draft/until@3.0.1", "", {}, "sha512-s7/9ELP4aP9YZtW7RJaa0Xf3RISaRH9+EFN18FtykJYRHGNrl8f9ymvoNXzjhrjmftFvkQudtuDU9RYhk0xs3A=="],
 
-    "@orval/angular": ["@orval/angular@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0" } }, "sha512-gS15KWdpa0G/c4Oc1yFLAPPujaLmf4rYOs4RJoz/2pyfsiWtuGDFVEOkv2Yr7EqEAordI/HSrIA+DAP+3ij4rA=="],
+    "@orval/angular": ["@orval/angular@workspace:packages/frontend/vendored/angular"],
 
-    "@orval/axios": ["@orval/axios@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0" } }, "sha512-hJt89BUsrdWF6ulHQPlPGfLROfRw84+y/SHj++opWXwybQGKZH15n2RRHmUL8TxpqXHSelut7lzneBbMV38TMg=="],
+    "@orval/axios": ["@orval/axios@workspace:packages/frontend/vendored/axios"],
 
-    "@orval/core": ["@orval/core@8.51.0", "", { "dependencies": { "@scalar/openapi-types": "0.9.8", "acorn": "^8.15.0", "compare-versions": "^6.1.1", "esbuild": "^0.28.0", "esutils": "2.0.3", "jiti": "^2.6.1", "jsesc": "^3.0.0", "tinyglobby": "^0.2.16" }, "peerDependencies": { "@faker-js/faker": ">=8", "@modelcontextprotocol/server": ">=2" }, "optionalPeers": ["@faker-js/faker", "@modelcontextprotocol/server"] }, "sha512-lI3eKYhX1GZJA3YwlLHOY8sMNECwycWSgLC0TFefw0ZZsDP73FvRPAVSS1O9dbehrU/5iCnDG6PNth4srcKsVA=="],
+    "@orval/core": ["@orval/core@workspace:packages/frontend/vendored/core"],
 
-    "@orval/effect": ["@orval/effect@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0" }, "peerDependencies": { "effect": ">=3" }, "optionalPeers": ["effect"] }, "sha512-bYMf6JbyRwuSWXgeaCDObehhFYXsqVve8it/ntXduDs7QcV4b33/N89TbhPOQRb0QtVjvLXN3gXAUXWQNFw31w=="],
+    "@orval/effect": ["@orval/effect@workspace:packages/frontend/vendored/effect"],
 
-    "@orval/fetch": ["@orval/fetch@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0" } }, "sha512-Mo0FUSiKPG+rOK1LrVmpwtZ084Tm1dMHSH3JbHmCftKyqOArAEeIqWpDk5RnA6sq1JxaSNtAFwe2HKMYCko5yg=="],
+    "@orval/fetch": ["@orval/fetch@workspace:packages/frontend/vendored/fetch"],
 
-    "@orval/hono": ["@orval/hono@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0", "@orval/zod": "8.51.0", "oxc-parser": "^0.159.0" } }, "sha512-FqPfMfXlADCLKuCwmU4hEEu8KEWdd/uxEQnA1OVsjcebe4plf2lGSVLJE0l2ESt89UHoBuFWhmnCK8hSlEGp7g=="],
+    "@orval/hono": ["@orval/hono@workspace:packages/frontend/vendored/hono"],
 
-    "@orval/mcp": ["@orval/mcp@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0", "@orval/fetch": "8.51.0", "@orval/zod": "8.51.0" }, "peerDependencies": { "@modelcontextprotocol/server": ">=2" }, "optionalPeers": ["@modelcontextprotocol/server"] }, "sha512-KQSVy62ax3i+WJobMFyohqS0JslLeZJorixB/XmvFp/qQVV2wvpt0tj5dfpItBI5VUjXTzTwJqJyhCh0Ojp4LA=="],
+    "@orval/mcp": ["@orval/mcp@workspace:packages/frontend/vendored/mcp"],
 
-    "@orval/mock": ["@orval/mock@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0" }, "peerDependencies": { "@faker-js/faker": ">=8", "msw": ">=2" }, "optionalPeers": ["@faker-js/faker", "msw"] }, "sha512-UIEq1c3X1/gzHdZwmynf4dr5YECrJ7Vjo00CuxoLcJU62hRB0KiXSfT+j/qwk0xbdB2YHQAKF86ti32epRKgQA=="],
+    "@orval/mock": ["@orval/mock@workspace:packages/frontend/vendored/mock"],
 
-    "@orval/pinia-colada": ["@orval/pinia-colada@8.51.0", "", { "dependencies": { "@orval/axios": "8.51.0", "@orval/core": "8.51.0", "@orval/fetch": "8.51.0" }, "peerDependencies": { "@pinia/colada": "^1.4.4" }, "optionalPeers": ["@pinia/colada"] }, "sha512-ND0azgKDchjw+eXRhBtg8h1gG9t7pjsXsLDQOEwhjTW24xOslos4U3eAc1s4Nzm9Dde7ntzoROmvQRnj8pPNcg=="],
+    "@orval/pinia-colada": ["@orval/pinia-colada@workspace:packages/frontend/vendored/pinia-colada"],
 
-    "@orval/query": ["@orval/query@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0", "@orval/fetch": "8.51.0" }, "peerDependencies": { "@tanstack/angular-query": ">=5", "@tanstack/angular-query-experimental": ">=5", "@tanstack/react-query": ">=4", "@tanstack/solid-query": ">=4", "@tanstack/svelte-query": ">=4", "@tanstack/vue-query": ">=4" }, "optionalPeers": ["@tanstack/angular-query", "@tanstack/angular-query-experimental", "@tanstack/react-query", "@tanstack/solid-query", "@tanstack/svelte-query", "@tanstack/vue-query"] }, "sha512-pDQI/RjfbSXhME5AdicehE9Bn2DbcP8vpEvZuO+KGDTD7ZEx8P6b/Wvr3PfuwwwRdchWTIP1sGlCc4WZYb0WQw=="],
+    "@orval/query": ["@orval/query@workspace:packages/frontend/vendored/query"],
 
-    "@orval/solid-start": ["@orval/solid-start@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0" } }, "sha512-isfytYhYzzluTeqcLYYOHr2w/qKfXJLaFbwl8CGpeqHZ40ZhNMlhv7xU170ji3EW8IXQNIFxmEEFOEzDF2f8gw=="],
+    "@orval/solid-start": ["@orval/solid-start@workspace:packages/frontend/vendored/solid-start"],
 
-    "@orval/swr": ["@orval/swr@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0", "@orval/fetch": "8.51.0" }, "peerDependencies": { "swr": ">=2" }, "optionalPeers": ["swr"] }, "sha512-RpX1X16qB3UU0Vr4VhX2rvBJaIx8z1XvoKVueE4uAgyw0Le9NDXbaCtEqXikFWpjIvP7OUhveu8OxT3o1WwC8g=="],
+    "@orval/swr": ["@orval/swr@workspace:packages/frontend/vendored/swr"],
 
-    "@orval/valibot": ["@orval/valibot@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0" }, "peerDependencies": { "valibot": ">=1" }, "optionalPeers": ["valibot"] }, "sha512-IfwGuk/s64nVhy8UnyrDNloemC1Kg/6rEZxHA0rEugAAsyZWpC51yrG7Lgi/vQB/FLKAlDyMJE2efauymaag7A=="],
+    "@orval/valibot": ["@orval/valibot@workspace:packages/frontend/vendored/valibot"],
 
-    "@orval/zod": ["@orval/zod@8.51.0", "", { "dependencies": { "@orval/core": "8.51.0", "acorn": "^8.15.0", "eslint-scope": "^9.1.2", "globals": "^17.0.0", "jsesc": "^3.0.0" }, "peerDependencies": { "zod": ">=3" }, "optionalPeers": ["zod"] }, "sha512-s3GjsGO3XkZjCM+zwp91/+I8ju/9Xz/HtYSpIQAtxFO2UobMaMdIQSe/oYEM1KYDWpptHBYw+I0PZd/yxqFmZw=="],
+    "@orval/zod": ["@orval/zod@workspace:packages/frontend/vendored/zod"],
 
     "@oxc-parser/binding-android-arm-eabi": ["@oxc-parser/binding-android-arm-eabi@0.159.0", "", { "os": "android", "cpu": "arm" }, "sha512-9/yHxYVeyVzS3CEilO17axbtudUEmySuCL5x4nRz63nld21u4sdxXNhAOLeLCw/c8puAu9RmMb1+FWpq6jJYeQ=="],
 
@@ -701,7 +932,7 @@
 
     "npm-run-path": ["npm-run-path@6.0.0", "", { "dependencies": { "path-key": "^4.0.0", "unicorn-magic": "^0.3.0" } }, "sha512-9qny7Z9DsQU8Ou39ERsPU4OZQlSTP47ShQzuKZ6PRXpYLtIFgl/DEBYEXKlvcEa+9tHVcK8CF81Y2V72qaZhWA=="],
 
-    "orval": ["orval@8.51.0", "", { "dependencies": { "@commander-js/extra-typings": "^15.0.0", "@orval/angular": "8.51.0", "@orval/axios": "8.51.0", "@orval/core": "8.51.0", "@orval/effect": "8.51.0", "@orval/fetch": "8.51.0", "@orval/hono": "8.51.0", "@orval/mcp": "8.51.0", "@orval/mock": "8.51.0", "@orval/pinia-colada": "8.51.0", "@orval/query": "8.51.0", "@orval/solid-start": "8.51.0", "@orval/swr": "8.51.0", "@orval/valibot": "8.51.0", "@orval/zod": "8.51.0", "@scalar/json-magic": "^0.16.1", "@scalar/openapi-parser": "^0.29.15", "@scalar/openapi-types": "0.9.8", "chokidar": "^5.0.0", "commander": "^15.0.0", "execa": "^9.6.1", "get-tsconfig": "^4.14.3", "jiti": "^2.6.1", "js-yaml": "4.3.2", "json5": "2.2.3", "string-argv": "^0.3.2" }, "peerDependencies": { "prettier": ">=3.0.0", "typedoc": "^0.28.19", "typedoc-plugin-markdown": "^4.10.0" }, "optionalPeers": ["prettier", "typedoc", "typedoc-plugin-markdown"], "bin": { "orval": "dist/bin/orval.mjs" } }, "sha512-M7lPJi9CUtW9zXBWWFDdN8OucdJLUvHza9oVcp8YNiQyySev9igYT/Jq1ubreGhXFtDDOvq25GzDjR9kZJ4hiw=="],
+    "orval": ["orval@workspace:packages/frontend/vendored/orval"],
 
     "outvariant": ["outvariant@1.4.3", "", {}, "sha512-+Sl2UErvtsoajRDKCE5/dBz4DIvHXQQnAxtQTF04OJxY0+DyZXSo5P5Bb7XYWOh81syohlYL24hbDwxedPUJCA=="],
 

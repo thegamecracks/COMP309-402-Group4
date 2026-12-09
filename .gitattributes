@@ -1,0 +1,2 @@
+packages/frontend/vendored/** linguist-vendored
+packages/frontend/vendored/** linguist-generated

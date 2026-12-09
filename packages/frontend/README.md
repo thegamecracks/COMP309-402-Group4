@@ -34,6 +34,12 @@ The dev server proxies `/health`, `/nodes`, and `/predict` to the API at
 ASGI server's default, so no CORS setup is needed and the built client needs no URL config in
 production: it posts to its own origin, which is the FastAPI app itself (see `docs/build/api.md`).
 
+## Vendored Orval
+
+`orval` and its `@orval/*` packages are built from a pinned upstream commit and committed
+under `vendored/`, because the published release still emits Solid 1.x = `mergeProps` imports.
+See [`vendored/README.md`](vendored/README.md) for provenance and rebuild instructions.
+
 ## Resources
 
 Project management tools:

@@ -6,7 +6,7 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-added-large-files
-        exclude: ^(data/raw/|notebooks/)
+        exclude: ^(data/raw/|notebooks/|packages/frontend/vendored/)
       # - id: check-ast
       - id: check-case-conflict
       - id: check-merge-conflict

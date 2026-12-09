@@ -8,7 +8,7 @@ A3", "see C1".
 
 A prediction service over one Toronto Police Service open dataset. A client posts values for
 features a user can actually supply; the service returns the dataset's categorical outcome
-plus a probability. Delivered as a Flask API with a client that exercises it.
+plus a probability. Delivered as a FastAPI service with a client that exercises it.
 
 The categorical outcome — the **label** — is fixed by `../adr/0001-dataset-selection.md`: a
 collision is positive when it involved a vulnerable road user (`BICYCLE` or `PEDESTRIAN`). Its
@@ -29,7 +29,9 @@ person or address (C1).
 - Exploration, cleaning, feature selection, training, scoring, and model selection.
 - Two algorithms minimum (logistic regression, decision tree), compared on held-out data across
   the balancing matrix (ADR 0004).
-- A pickled model behind a Flask API, plus a client that posts real feature values.
+- A pickled model behind a FastAPI app, plus a client that posts real feature values. The brief
+  names Flask; the framework change is deliberate and recorded in `../adr/0005-fastapi-instead-of-flask.md`,
+  with what it does and does not cost the graded deployment item.
 - The exploration, modelling, and comparison docs the iterations are answered from, plus a demo
   script (`../submission.md`).
 
@@ -65,7 +67,7 @@ person or address (C1).
   them (ADR 0004) and extra algorithms happen only if the training gate in `../schedule.md` is
   met. No report or deck is produced, so the evidence lives in the docs and the artifacts an
   iteration is answered from rather than in a separate write-up.
-- **C4** The model loads from a `pickle` file inside Flask with no external service and no live
+- **C4** The model loads from a `pickle` file inside FastAPI with no external service and no live
   data feed, so the demo runs offline from a checkout, with `models/` either committed or rebuilt
   by `uv run comp309-predictor --all`.
 - **C5** Every number shown at an iteration is reproducible by a committed script.

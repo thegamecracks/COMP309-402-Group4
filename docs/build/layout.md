@@ -9,7 +9,7 @@ from the repository root, because artifacts are addressed relative to it.
 | Directory             | Distribution        | Import name         | Owns                                                            |
 | --------------------- | ------------------- | ------------------- | --------------------------------------------------------------- |
 | `packages/predictor/` | `comp309-predictor` | `comp309.predictor` | `data/raw/` → stages → `data/processed/`, `models/`, `figures/` |
-| `packages/api/`       | `comp309-api`       | `comp309.api`       | the Flask app, its routes, and serving the built client         |
+| `packages/api/`       | `comp309-api`       | `comp309.api`       | the FastAPI app, its routes, and serving the built client       |
 | `packages/frontend/`  | `comp309-frontend`  | —                   | the Solid client, described in `packages/frontend/README.md`    |
 
 Three names, one package: the directory says `predictor`, uv installs `comp309-predictor`, and

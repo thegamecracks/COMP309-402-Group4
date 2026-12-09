@@ -1,5 +1,5 @@
 /**
- * The wire contract with the Flask API, mirroring docs/build/api.md §Endpoints.
+ * The wire contract with the FastAPI app, mirroring docs/build/api.md §Endpoints.
  * Every JSON shape that crosses the network is declared here and nowhere else,
  * so a change to the API doc has exactly one TypeScript counterpart to update.
  */

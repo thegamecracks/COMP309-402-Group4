@@ -1,4 +1,4 @@
-"""The ``comp309-api`` entry point: serve the Flask app the client posts to."""
+"""The ``comp309-api`` entry point: serve the FastAPI app the client posts to."""
 
 
 def main() -> None:

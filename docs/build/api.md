@@ -6,11 +6,23 @@ depend on which dataset we end up with.
 
 ## App
 
-- `packages/api/src/comp309/api/app.py` — Flask app; loads `models/manifest.json` and every
+The app is FastAPI rather than the Flask the brief names; `../adr/0005-fastapi-instead-of-flask.md`
+has the trade-off and what it costs the graded deployment item. Nothing below the framework line
+changes with it: the endpoints, the envelopes, and the demo path are the contract.
+
+- `packages/api/src/comp309/api/app.py` — FastAPI app; loads `models/manifest.json` and every
   `models/<candidate>.pkl` **once** at startup, not per request. Each file unpickles into a
   `ModelBundle` (`pipeline.md`) whose `pipeline` is the fitted `imblearn.pipeline.Pipeline` (or
   scikit-learn's, for a candidate without a sampler).
-- `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the app.
+- `packages/api/src/comp309/api/schemas.py` — the pydantic models for every request and response
+  below. This is the one place a wire shape is written on the server, and the OpenAPI document and
+  `/docs` are generated from it; `packages/frontend/src/lib/contract.ts` is its TypeScript
+  counterpart, so a change lands in both.
+- `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the FastAPI app
+  with `uvicorn` on `127.0.0.1:5000`. The port is the app's choice, not the framework default
+  (`8000`), so the client's dev proxy needs no override (ADR 0005).
+- Routes that call the pipeline are plain `def`, not `async def`: `predict_proba` is synchronous,
+  and an `async` route would block the event loop for every other request while it runs.
 - `packages/frontend/` — the client; `bun run --filter comp309-frontend build` writes the bundle
   that the app serves at `GET /`.
 
@@ -28,6 +40,10 @@ restated on the serving side.
 | `GET`  | `/nodes`         | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
 | `POST` | `/decisions`     | One candidate's decision for one row                                                      |
 | `POST` | `/decisions/all` | Every served candidate's decision for the same row                                        |
+
+FastAPI also serves the OpenAPI description at `GET /openapi.json` and an interactive page at
+`GET /docs`. Both are generated from `schemas.py`, so they are not rows in the table above; this
+file remains the written contract and the one a change is reviewed against (ADR 0005).
 
 `GET /models` returns:
 
@@ -100,6 +116,8 @@ The client uses this to show where the matrix agrees and where it does not.
   a neighbour of is rejected rather than extrapolated (ADR 0003).
 - Validation rules come from the `ModelBundle` the app loads (`pipeline.md`), so the API's
   accepted values are the model's own — no sidecar file to fall out of step with a retrain.
+- FastAPI's own request checks (a body that is not JSON, a value of the wrong type) return `400`
+  in the same `{"errors": ...}` shape rather than FastAPI's default `422`.
 - Any unexpected exception returns `500` with a message and no stack trace.
 
 ## Serialization
@@ -133,7 +151,7 @@ separately (`uv run comp309-api` and `bun run --filter comp309-frontend dev`) wi
 configured to call the API's origin; that loop is not part of the class demo.
 
 Postman stays useful for replaying raw requests and is not the graded artifact. `GET /` belongs to
-the client, so the Flask app serves its build and nothing else.
+the client, so the FastAPI app serves its build and nothing else.
 
 Whatever the client, the demo posts **held-out test rows** — values the model never saw — and
 shows the decision beside the row's true label.
@@ -147,5 +165,6 @@ shows the decision beside the row's true label.
 3. Switch the selector to a second candidate and submit the same row; show that the decision or
    probability moves.
 4. Use "compare all" on the same row and read the matrix's agreements and disagreements.
-5. Replay the same row with `curl` against `POST /decisions` to show the JSON contract.
+5. Replay the same row with `curl` against `POST /decisions` to show the JSON contract, and open
+   `GET /docs` to show the same contract generated from the app's models.
 6. Close on the scores in `models/comparison.md` matching what was just demonstrated.

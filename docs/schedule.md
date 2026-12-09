@@ -20,7 +20,7 @@ for it, not merely exist.
 ## G0: repo ready
 
 - Docs in place; issues created and labelled.
-- `flask` and `matplotlib` declared by the package that uses each; `.python-version` and
+- `fastapi` and `matplotlib` declared by the package that uses each; `.python-version` and
   `requires-python` reconciled at 3.14.
 - Candidate datasets reviewed against ADR 0001's criteria before the group meeting.
 

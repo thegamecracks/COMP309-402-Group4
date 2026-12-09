@@ -5,7 +5,7 @@ datasets.
 
 ## What is expected
 
-A classifier over a TPS dataset, served by a Flask API and exercised from a client against rows the
+A classifier over a TPS dataset, served by a FastAPI app and exercised from a client against rows the
 model never saw. Grading is by iterations on measured progress, not by a written report: each
 iteration asks the group to explain six topics — executive summary, overview of the solution, data
 exploration, feature selection, data modelling, model building — from the docs and the artifacts
@@ -36,7 +36,7 @@ See the [readme](packages/frontend/README.md) there.
 | Path                           | What it is          | Run with                                |
 | ------------------------------ | ------------------- | --------------------------------------- |
 | `packages/predictor/`          | Model pipeline      | `uv run comp309-predictor`              |
-| `packages/api/`                | Flask API           | `uv run comp309-api`                    |
+| `packages/api/`                | FastAPI             | `uv run comp309-api`                    |
 | `packages/frontend/`           | JavaScript frontend | `bun run --filter comp309-frontend dev` |
 | `data/`, `models/`, `figures/` | Data artifacts      | —                                       |
 

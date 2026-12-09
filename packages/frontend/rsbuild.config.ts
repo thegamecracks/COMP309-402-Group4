@@ -12,7 +12,7 @@ interface ProxyResponse {
   end?: (body?: string) => void;
 }
 
-// The client shows "API offline" on its own, so a refused connection while the Flask
+// The client shows "API offline" on its own, so a refused connection while the FastAPI
 // app is down stays quiet instead of printing a red HPM stack per page load.
 const onProxyError = (err: unknown, _req: unknown, res: unknown) => {
   if ((err as { code?: string }).code === 'ECONNREFUSED') {

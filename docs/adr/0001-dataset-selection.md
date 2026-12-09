@@ -5,10 +5,12 @@ into `../data/dataset.md` §3, and every figure below is re-derived from the com
 `../../scripts/verify_adr_0001.py` rather than typed by hand. **Superseded in part by
 [ADR 0003](0003-coordinate-features.md)** (2026-11-26): its feature set replaces `NEIGHBOURHOOD_158`
 with the offset coordinates, so its model and ablation figures describe a feature set that no
-longer ships. The dataset, the label rule, and the exclusions below still stand and are still
-verified. Revised against the two downloaded
-files; the first draft settled criteria 1–4 from the Open Data pages rather than from data, and
-two of its claims did not survive contact with the files.
+longer ships. **Superseded in part by [ADR 0004](0004-stratified-split-and-model-matrix.md)**
+(2026-12-09): its stratified split replaces the temporal holdout below, so the evaluation figures
+are the evidence this decision was accepted on rather than the current protocol. The dataset, the
+label rule, and the exclusions below still stand and are still verified. Revised against the two
+downloaded files; the first draft settled criteria 1–4 from the Open Data pages rather than from
+data, and two of its claims did not survive contact with the files.
 
 The assignment's PDF names bicycle thefts, while the professor allows any dataset from the Crime
 Reporting Dashboards on <https://www.tps.ca/data-maps/data-analytics/>. Those dashboards are
@@ -43,8 +45,10 @@ a **vulnerable road user**.
 
   141,271 rows drop in total, leaving **699,821**, of which 31,962 are VRU-positive (4.57%) and
   12,787 are `BICYCLE`-positive (1.83%).
-- **Evaluation.** Temporal split, not random: train on 2014–2024 (600,350 rows), test on 2025–2026
-  (99,471). Random CV would score the model on years it had already seen and flatters the result.
+- **Evaluation (superseded by ADR 0004).** Temporal split, not random: train on 2014–2024
+  (600,350 rows), test on 2025–2026 (99,471). Random CV would score the model on years it had
+  already seen and flatters the result. ADR 0004 replaces this with a stratified split over every
+  year; the figures below remain the evidence this decision was accepted on.
 
 ## Criteria
 
@@ -54,7 +58,8 @@ criterion 3 is deliberately traded away and the trade is recorded here.
 1. **A real categorical label.** VRU is 4.57% positive over 699,821 rows — imbalanced, but far
    from the near-constant case A2 disqualifies. Both classes are populated in every year of the
    file.
-2. **Enough rows.** 699,821 rows survive cleaning, 99,471 of them held out entirely by year.
+2. **Enough rows.** 699,821 rows survive cleaning, 99,471 of them held out by the temporal split
+   (superseded by ADR 0004).
 3. **Feature variety — traded away.** The original wording asked for features beyond date and
    location "so feature selection has something to select". Restricting to time and neighbourhood
    is what removes the circularity that killed the first draft (see Consequences), and it leaves
@@ -78,7 +83,8 @@ criterion 3 is deliberately traded away and the trade is recorded here.
 ## Considered options
 
 Measured on the downloaded files, not on the Open Data pages' prose. All model figures are logistic
-regression on time + neighbourhood, temporal holdout.
+regression on time + neighbourhood, temporal holdout (the protocol at the time; ADR 0004 later
+replaced the split).
 
 | Candidate                                                             | Evidence                                                                                                                          | Verdict                                                                                                                                   |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |

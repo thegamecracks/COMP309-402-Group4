@@ -54,6 +54,7 @@ Development tools:
 | Name                                          | Description                           |
 | --------------------------------------------- | ------------------------------------- |
 | [Biome](https://biomejs.dev/)                 | Formatter and linter (root workspace) |
+| [Orval](https://orval.dev/)                   | OpenAPI client generator              |
 | [Rsbuild](https://rsbuild.rs)                 | Build tool                            |
 | [Rslint](https://rslint.rs/)                  | Linter                                |
 | [Rstest](https://rstest.rs/)                  | Test framework                        |

@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import pytest
 from comp309.predictor.model import ModelBundle
+from imblearn.pipeline import Pipeline as ImblearnPipeline
 from sklearn.pipeline import Pipeline
 
 
@@ -61,3 +62,10 @@ def test_inverted_bounds_are_rejected() -> None:
             _valid_bundle(),
             bounds={"LAT_WGS84": (44.0, 43.0), "LONG_WGS84": (-80.0, -79.0)},
         )
+
+
+def test_bundle_accepts_a_sampler_pipeline() -> None:
+    """The matrix stores imbalanced-learn's Pipeline when a balance step is present."""
+    bundle = replace(_valid_bundle(), pipeline=ImblearnPipeline([]))
+
+    assert isinstance(bundle.pipeline, ImblearnPipeline)

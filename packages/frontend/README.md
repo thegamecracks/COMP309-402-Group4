@@ -29,10 +29,14 @@ The same two scripts are also defined here for a frontend-only pass.
 ## Development
 
 Run `uv run comp309-api` from the repository root beside `bun run --filter comp309-frontend dev`.
-The dev server proxies `/health`, `/nodes`, and `/predict` to the API at
-`http://127.0.0.1:5000` (override with `API_ORIGIN`), the port `comp309-api` binds rather than the
-ASGI server's default, so no CORS setup is needed and the built client needs no URL config in
-production: it posts to its own origin, which is the FastAPI app itself (see `docs/build/api.md`).
+The dev server proxies `/api` and `/nodes` to the API at `http://127.0.0.1:5000` (override with
+`API_ORIGIN`), the port `comp309-api` binds rather than the ASGI server's default, so no CORS setup
+is needed and the built client needs no URL config in production: it posts to its own origin, which
+is the FastAPI app itself (see `docs/build/api.md`).
+
+The decision and model-list calls come from the generated client in `src/api/`; `src/lib/api.ts` is
+the speculative hand-written client for the `/nodes` response and the pending `/models` envelope,
+because those routes are not in the API's OpenAPI document yet.
 
 ## Vendored Orval
 

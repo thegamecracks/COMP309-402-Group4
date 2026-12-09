@@ -1,12 +1,14 @@
-import type {
-  ApiErrorBody,
-  HealthResponse,
-  ModelInfo,
-  ModelsResponse,
-  NodesResponse,
-  PredictRequest,
-  PredictResponse,
-} from './contract';
+/**
+ * Speculative helpers for the API responses `docs/build/api.md` promises but the
+ * server has not implemented yet.
+ *
+ * The generated client in `src/api/` is the current contract and owns the
+ * `/api/decisions` and `/api/models` routes. This module only guesses at what
+ * the pending `/nodes` and `/models` payloads will look like, so it can be
+ * deleted route by route as Orval starts emitting them.
+ */
+
+import type { ApiErrorBody, ModelInfo, ModelsResponse, NodesResponse } from './contract';
 import type { LatLng } from './features';
 
 /** A failed request, carrying per-field validation messages when the API sent them. */
@@ -76,8 +78,6 @@ export const normalizeNodes = (body: unknown): LatLng[] => {
   return points;
 };
 
-export const getHealth = () => request<HealthResponse>('/health');
-
 /**
  * Parse the pending `GET /models` envelope. The scaffold answers `null`, so an
  * unrecognised body yields `null` and the caller keeps its own default rather
@@ -93,11 +93,5 @@ export const parseModels = (body: unknown): ModelsResponse | null => {
   return { default: fallback, models: entries };
 };
 
+/** `GET /nodes`, the pending snap-node route. */
 export const getNodes = async (): Promise<LatLng[]> => normalizeNodes(await request<NodesResponse>('/nodes'));
-
-export const predict = (payload: PredictRequest) =>
-  request<PredictResponse>('/predict', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });

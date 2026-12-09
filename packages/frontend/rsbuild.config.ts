@@ -27,10 +27,7 @@ const onProxyError = (err: unknown, _req: unknown, res: unknown) => {
 };
 
 const proxy = Object.fromEntries(
-  ['/health', '/nodes', '/predict', '/api'].map((path) => [
-    path,
-    { target: apiOrigin, changeOrigin: true, on: { error: onProxyError } },
-  ]),
+  ['/api', '/nodes'].map((path) => [path, { target: apiOrigin, changeOrigin: true, on: { error: onProxyError } }]),
 );
 
 // Docs: https://rsbuild.rs/config/

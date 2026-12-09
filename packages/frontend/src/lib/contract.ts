@@ -1,19 +1,15 @@
 /**
- * The wire contract with the FastAPI app, mirroring docs/build/api.md §Endpoints.
- * Every JSON shape that crosses the network is declared here and nowhere else,
- * so a change to the API doc has exactly one TypeScript counterpart to update.
+ * Speculative wire shapes for the responses `docs/build/api.md` promises but the
+ * server has not implemented yet.
+ *
+ * The generated client in `src/api/` is the current contract: Orval builds it
+ * from `GET /api/openapi.json`, so `/api/decisions` and `/api/models` already
+ * have authoritative request and response types there. This file holds only the
+ * pending shapes the hand-written helpers in `./api` guess at (`/nodes` and the
+ * `/models` envelope), and it shrinks as Orval starts emitting those routes.
  */
 
 import type { Day, LatLng, Month } from './features';
-
-/** `GET /health`, the first thing the demo hits. */
-export interface HealthResponse {
-  status: string;
-  model: string;
-}
-
-/** `GET /nodes`: snap nodes as `{lat, lng}` objects, bare or under a `nodes` key. */
-export type NodesResponse = LatLng[] | { nodes?: unknown };
 
 /** One entry in the pending `GET /models` registry. */
 export interface ModelInfo {
@@ -37,20 +33,16 @@ export interface ModelsResponse {
   models: ModelInfo[];
 }
 
-/** `POST /predict` request: one flat object of feature name to value. */
+/** `GET /nodes`: snap nodes as `{lat, lng}` objects, bare or under a `nodes` key. */
+export type NodesResponse = LatLng[] | { nodes?: unknown };
+
+/** The pending `POST /decisions` request: one flat object of feature name to value. */
 export interface PredictRequest {
   OCC_HOUR: number;
   OCC_DOW: Day;
   OCC_MONTH: Month;
   LAT_WGS84: number;
   LONG_WGS84: number;
-}
-
-/** `POST /predict` response: the chosen class and its confidence. */
-export interface PredictResponse {
-  prediction: string;
-  probability: number;
-  model: string;
 }
 
 /** A `4xx` body: per-field validation messages, or a plain message for other errors. */

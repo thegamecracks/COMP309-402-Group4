@@ -12,20 +12,30 @@ lands.
 
 ## Where to look
 
-| When you are…                                                                           | Read                                                                                |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| starting or picking up a task — its gate, and that gate's exit criteria                 | `docs/schedule.md`                                                                  |
-| checking what's graded, or a course rule                                                | `docs/brief/assignment.md`                                                          |
-| framing the problem, or citing an assumption (A#) or constraint (C#)                    | `docs/brief/scope.md`                                                               |
-| reading the schema, label rule, or feature set — fixed, not re-derived from `data/raw/` | `docs/data/dataset.md`                                                              |
-| checking what the clean stage dropped, or citing a cleaning count                       | `docs/data/cleaning.md`                                                             |
-| exploring the data, or adding a figure or statistic                                     | `docs/data/exploration.md`                                                          |
-| adding, reordering, or debugging a pipeline stage                                       | `docs/build/pipeline.md`                                                            |
-| changing the API, the client, or the demo path                                          | `docs/build/api.md`                                                                 |
-| preparing the archive, the demo run sheet, or an iteration answer                       | `docs/submission.md`                                                                |
-| drafting the data-exploration answer an iteration probes                                | `docs/report/section-3-data-exploration.md`                                         |
-| reviewing a change — the conventions it must satisfy                                    | `docs/build/pipeline.md` §Conventions, `docs/build/layout.md`, `docs/submission.md` |
-| reopening a settled decision                                                            | `docs/adr/`                                                                         |
+- **Starting or picking up a task** — its gate, and that gate's exit criteria
+  `docs/schedule.md`
+- **Checking what's graded** — or a course rule
+  `docs/brief/assignment.md`
+- **Framing the problem** — or citing an assumption (A#) or constraint (C#)
+  `docs/brief/scope.md`
+- **Reading the schema, label rule, or feature set** — fixed, not re-derived from `data/raw/`
+  `docs/data/dataset.md`
+- **Checking what the clean stage dropped** — or citing a cleaning count
+  `docs/data/cleaning.md`
+- **Exploring the data** — or adding a figure or statistic
+  `docs/data/exploration.md`
+- **Adding, reordering, or debugging a pipeline stage**
+  `docs/build/pipeline.md`
+- **Changing the API, the client, or the demo path**
+  `docs/build/api.md`
+- **Preparing the archive, the demo run sheet, or an iteration answer**
+  `docs/submission.md`
+- **Drafting the data-exploration answer an iteration probes**
+  `docs/report/section-3-data-exploration.md`
+- **Reviewing a change** — the conventions it must satisfy
+  `docs/build/pipeline.md` §Conventions, `docs/build/layout.md`, `docs/submission.md`
+- **Reopening a settled decision**
+  `docs/adr/`
 
 Task ownership and status live in GitHub issues, not in these docs.
 

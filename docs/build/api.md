@@ -6,44 +6,94 @@ depend on which dataset we end up with.
 
 ## App
 
-- `packages/api/src/comp309/api/app.py` — Flask app; loads `models/best.pkl` **once** at startup,
-  not per request. The file unpickles into a `ModelBundle` (`pipeline.md`) whose `pipeline` is the
-  fitted scikit-learn `Pipeline`.
+- `packages/api/src/comp309/api/app.py` — Flask app; loads `models/manifest.json` and every
+  `models/<candidate>.pkl` **once** at startup, not per request. Each file unpickles into a
+  `ModelBundle` (`pipeline.md`) whose `pipeline` is the fitted `imblearn.pipeline.Pipeline` (or
+  scikit-learn's, for a candidate without a sampler).
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the app.
 - `packages/frontend/` — the client; `bun run --filter comp309-frontend build` writes the bundle
   that the app serves at `GET /`.
 
-`comp309-api` depends on `comp309-predictor`, so the bundle's class and the label constants come
-from the package that trained the model rather than being restated on the serving side.
+`comp309-api` depends on `comp309-predictor`, so the bundle's class, the label constants, and the
+`imbalanced-learn` dependency come from the package that trained the model rather than being
+restated on the serving side.
 
 ## Endpoints
 
-| Method | Path       | Purpose                                                                                   |
-| ------ | ---------- | ----------------------------------------------------------------------------------------- |
-| `GET`  | `/`        | The built client, which posts to `/predict`                                               |
-| `GET`  | `/health`  | `{"status": "ok", "model": "<pickle filename>"}` — first thing the demo hits              |
-| `GET`  | `/nodes`   | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
-| `POST` | `/predict` | JSON in, JSON out                                                                         |
+| Method | Path             | Purpose                                                                                   |
+| ------ | ---------------- | ----------------------------------------------------------------------------------------- |
+| `GET`  | `/`              | The built client, which calls `/models`, `/nodes`, and `/decisions`                       |
+| `GET`  | `/health`        | `{"status": "ok", "models": 16, "default": "<candidate id>"}` — first thing the demo hits |
+| `GET`  | `/models`        | The candidate registry: ids, labels, algorithms, balances, weights, and headline scores   |
+| `GET`  | `/nodes`         | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
+| `POST` | `/decisions`     | One candidate's decision for one row                                                      |
+| `POST` | `/decisions/all` | Every served candidate's decision for the same row                                        |
 
-`POST /predict` request — one flat object of feature name → value:
-
-```json
-{ "<feature>": "<value>", "...": "..." }
-```
-
-Response:
+`GET /models` returns:
 
 ```json
-{ "prediction": "<label>", "probability": 0.0, "model": "<pickle filename>" }
+{
+  "default": "<candidate id>",
+  "models": [
+    {
+      "id": "<candidate id>",
+      "label": "VRU",
+      "algorithm": "logistic_regression",
+      "balance": "smote",
+      "class_weight": "balanced",
+      "metrics": { "precision": 0.0, "recall": 0.0, "f1": 0.0, "average_precision": 0.0, "roc_auc": 0.0 }
+    }
+  ]
+}
 ```
 
-`prediction` is the class the model chooses; `probability` is its confidence in that class.
-`POST /predict` builds a one-row frame in the bundle's `features` order and calls the pipeline's
-`predict_proba`; both values come straight from it, and the app contains no transform code.
+The id names the label, algorithm, balance, and weight setting, so a caller can pick a candidate
+without a second lookup. `GET /models?schemas=1` optionally adds `input_schema` and
+`output_schema` per candidate: JSON Schema objects built from that bundle's `features`,
+`categories`, and `bounds`, plus the decision envelope below. The schemas are descriptive; the
+validation rules below are the contract.
+
+`POST /decisions` request — one flat object of feature name → value, plus an optional candidate:
+
+```json
+{
+  "OCC_HOUR": 8,
+  "OCC_DOW": "Monday",
+  "OCC_MONTH": "January",
+  "LAT_WGS84": 43.65,
+  "LONG_WGS84": -79.38,
+  "model": "<candidate id>"
+}
+```
+
+`model` is optional; the manifest's `default` candidate (the winner copied to `models/best.pkl`)
+is used when it is absent. Response:
+
+```json
+{ "decision": "VRU", "probability": 0.0, "model": "<candidate id>" }
+```
+
+`decision` is the positive class name (`VRU` or `BICYCLE`) when the probability is at least 0.5,
+otherwise the negative class (`not VRU` or `not BICYCLE`). `probability` is the model's confidence
+in that decision. `POST /decisions` builds a one-row frame in the bundle's `features` order and
+calls the pipeline's `predict_proba`; both values come straight from it, and the app contains no
+transform code.
+
+`POST /decisions/all` takes the same feature object without `model` and returns every served
+candidate:
+
+```json
+{
+  "decisions": [{ "decision": "VRU", "probability": 0.0, "model": "<candidate id>" }]
+}
+```
+
+The client uses this to show where the matrix agrees and where it does not.
 
 ## Validation
 
 - Missing required feature → `400` with `{"errors": {"<feature>": "required"}}`.
+- Unknown `model` id → `400` naming the accepted ids from the manifest.
 - Value outside the trained bounds, or not one of the trained categories → `400` naming the field
   and what it accepts: the numeric range, or the accepted values.
 - The coordinates are validated against the trained bounding box, so a point the model never saw
@@ -54,12 +104,13 @@ Response:
 
 ## Serialization
 
-Stage 5 pickles each candidate; the winner is copied to `models/best.pkl`. `pickle` is
-version-sensitive across scikit-learn releases, so `uv.lock` pins the version the pickle was
-written with and the demo runs inside that environment. A `Pipeline` is pickled with its step
-classes by reference, so every custom transformer lives in an importable module of
-`comp309.predictor` (`pipeline.md`); a class defined in a stage script or notebook would fail to
-unpickle here.
+Stage 6 pickles each candidate; every bundle is served and the winner is also copied to
+`models/best.pkl`. `pickle` is version-sensitive across scikit-learn and `imbalanced-learn`
+releases, so `uv.lock` pins the versions the pickle was written with and the demo runs inside that
+environment. A `Pipeline` is pickled with its step classes by reference, so every custom
+transformer lives in an importable module of `comp309.predictor` (`pipeline.md`); a class defined
+in a stage script or notebook would fail to unpickle here. A sampler is inert at predict time, so
+an `imbalanced-learn` pickle still scores a single row without resampling it.
 
 ## Client
 
@@ -68,9 +119,13 @@ for the map (#20). It is a member of the root Bun workspace rather than the uv o
 installed from the root: `bun install` once, then `bun run --filter comp309-frontend build` to
 produce the bundle the API serves at `GET /`.
 
-A click on the map is snapped to the nearest of the nodes `GET /nodes` returns. The bundle contains
-training nodes that meet the [minimum collision count](modeling.md#map-snap-threshold), so the pin
-lands on a training intersection and the client posts that node's coordinates.
+The client populates a candidate selector from `GET /models`, defaulting to the manifest's
+`default`. Submitting posts to `POST /decisions` with the selected id; a "compare all" control
+posts the same row to `POST /decisions/all` and shows each candidate's decision and probability
+side by side. A click on the map is snapped to the nearest of the nodes `GET /nodes` returns. The
+bundle contains training nodes that meet the
+[minimum collision count](modeling.md#map-snap-threshold), so the pin lands on a training
+intersection and the client posts that node's coordinates.
 
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
 because it is one process and one URL to show. For development the two halves run
@@ -81,13 +136,16 @@ Postman stays useful for replaying raw requests and is not the graded artifact. 
 the client, so the Flask app serves its build and nothing else.
 
 Whatever the client, the demo posts **held-out test rows** — values the model never saw — and
-shows the prediction beside the row's true label.
+shows the decision beside the row's true label.
 
 ## Demo path
 
 1. `bun run --filter comp309-frontend build`, then `uv run comp309-api`, both from the root;
    `GET /health`.
-2. Load `GET /` and submit one test row through the client; show the response.
-3. Replay the same row with `curl` to show the JSON contract.
-4. Post a handful of test rows and read the predictions against their true labels.
-5. Close on the scores in `models/comparison.md` matching what was just demonstrated.
+2. Load `GET /` and submit one test row through the client with the default candidate; show the
+   response.
+3. Switch the selector to a second candidate and submit the same row; show that the decision or
+   probability moves.
+4. Use "compare all" on the same row and read the matrix's agreements and disagreements.
+5. Replay the same row with `curl` against `POST /decisions` to show the JSON contract.
+6. Close on the scores in `models/comparison.md` matching what was just demonstrated.

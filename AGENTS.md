@@ -53,7 +53,5 @@ Everything else — ruff, ty, pytest, Biome, Rslint, Rstest, Rsbuild, TypeScript
 - `data/raw/` is a read-only snapshot; transformations write to `data/processed/`.
 - Locations are offset to road-intersection nodes, so no output, comment, or iteration answer
   claims address-level or individual-level detail (C1).
-- A task is done when `prek run --all-files` and `uv run pytest` pass. Prek runs the rest — ruff
-  check and format, ty, Biome, lychee, and the frontend's own check, lint, typecheck, and test
-  hooks — so the hook configs are the list of gates and this file does not repeat them. Biome is
-  the only hook that reads Markdown, so a docs-only change still has to pass it.
+- A task is done when `prek run --all-files` pass. If a task changes Python code,
+  `uv run pytest -q --tb=short` must also pass.

@@ -222,6 +222,7 @@ name = "comp309-api"
 version = "1.0.0"
 source = { editable = "packages/api" }
 dependencies = [
+    { name = "click" },
     { name = "comp309-predictor" },
     { name = "fastapi", extra = ["standard"] },
     { name = "httpx2" },
@@ -232,6 +233,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "click", specifier = ">=8.5.1" },
     { name = "comp309-predictor", editable = "packages/predictor" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.165.2" },
     { name = "httpx2", specifier = ">=2.18.0" },

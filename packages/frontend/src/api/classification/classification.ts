@@ -26,14 +26,10 @@ export const makeDecisionWithModel = (
   params: MakeDecisionWithModelParams,
   options?: AxiosRequestConfig,
 ): Promise<AxiosResponse<DecisionResult>> => {
-  return axios.post(
-    `${import.meta.env.PUBLIC_API_URL || 'http://localhost:8000'}/api/decisions`,
-    makeDecisionWithModelBody,
-    {
-      ...options,
-      params: { ...params, ...options?.params },
-    },
-  );
+  return axios.post(`${import.meta.env.PUBLIC_API_URL || ''}/api/decisions`, makeDecisionWithModelBody, {
+    ...options,
+    params: { ...params, ...options?.params },
+  });
 };
 
 export const getMakeDecisionWithModelUrl = (params: MakeDecisionWithModelParams) => {
@@ -43,7 +39,7 @@ export const getMakeDecisionWithModelUrl = (params: MakeDecisionWithModelParams)
       params: null,
     })
     .getUri({
-      url: `${import.meta.env.PUBLIC_API_URL || 'http://localhost:8000'}/api/decisions`,
+      url: `${import.meta.env.PUBLIC_API_URL || ''}/api/decisions`,
       baseURL: '',
       params,
     });
@@ -124,7 +120,7 @@ export const makeDecisionWithAllModels = (
   options?: AxiosRequestConfig,
 ): Promise<AxiosResponse<MakeDecisionWithAllModels200>> => {
   return axios.post(
-    `${import.meta.env.PUBLIC_API_URL || 'http://localhost:8000'}/api/decisions/all`,
+    `${import.meta.env.PUBLIC_API_URL || ''}/api/decisions/all`,
     makeDecisionWithAllModelsBody,
     options,
   );
@@ -137,7 +133,7 @@ export const getMakeDecisionWithAllModelsUrl = () => {
       params: null,
     })
     .getUri({
-      url: `${import.meta.env.PUBLIC_API_URL || 'http://localhost:8000'}/api/decisions/all`,
+      url: `${import.meta.env.PUBLIC_API_URL || ''}/api/decisions/all`,
       baseURL: '',
     });
 };

@@ -16,9 +16,11 @@ export default defineConfig({
       client: 'solid-query',
       schemas: 'src/api/model',
       mode: 'tags-split',
-      // baseUrl can be skipped with custom axios client
+      // Relative by default: the dev server proxies `/api` and the built client
+      // is served by the API, so production needs no URL config. Set
+      // PUBLIC_API_URL only to point a build at a different origin.
       baseUrl: {
-        runtime: "import.meta.env.PUBLIC_API_URL || 'http://localhost:8000'",
+        runtime: "import.meta.env.PUBLIC_API_URL || ''",
       },
       // https://orval.dev/docs/reference/configuration/output#mock
       mock: true,

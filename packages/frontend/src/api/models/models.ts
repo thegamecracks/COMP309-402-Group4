@@ -36,7 +36,7 @@ export const listModels = (
   params?: ListModelsParams,
   options?: AxiosRequestConfig,
 ): Promise<AxiosResponse<unknown>> => {
-  return axios.get(`${import.meta.env.PUBLIC_API_URL || 'http://localhost:8000'}/api/models`, {
+  return axios.get(`${import.meta.env.PUBLIC_API_URL || ''}/api/models`, {
     ...options,
     params: { ...params, ...options?.params },
   });
@@ -49,17 +49,14 @@ export const getListModelsUrl = (params?: ListModelsParams) => {
       params: null,
     })
     .getUri({
-      url: `${import.meta.env.PUBLIC_API_URL || 'http://localhost:8000'}/api/models`,
+      url: `${import.meta.env.PUBLIC_API_URL || ''}/api/models`,
       baseURL: '',
       params,
     });
 };
 
 export const getListModelsQueryKey = (params?: ListModelsParams) => {
-  const queryKey = [
-    `${import.meta.env.PUBLIC_API_URL || 'http://localhost:8000'}/api/models`,
-    ...(params ? [params] : []),
-  ] as const;
+  const queryKey = [`${import.meta.env.PUBLIC_API_URL || ''}/api/models`, ...(params ? [params] : [])] as const;
   return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listModels>>, AxiosError<HTTPValidationError>>;
 };
 

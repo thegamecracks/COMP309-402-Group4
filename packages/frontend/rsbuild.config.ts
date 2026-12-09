@@ -1,6 +1,7 @@
 import { defineConfig } from '@rsbuild/core';
 import { pluginSolid } from '@rsbuild/plugin-solid';
 import { pluginTailwindcss } from '@rsbuild/plugin-tailwindcss';
+import { themeBootstrapScript } from './src/lib/theme';
 
 // In dev the client calls the API through this proxy, so the two halves run as
 // separate processes with no CORS config (docs/build/api.md). Override with API_ORIGIN.
@@ -41,8 +42,7 @@ export default defineConfig({
         tag: 'script',
         head: true,
         append: false,
-        children:
-          "try{var m=localStorage.getItem('comp309-theme'),d=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d)}catch(e){}",
+        children: themeBootstrapScript(),
       },
     ],
   },

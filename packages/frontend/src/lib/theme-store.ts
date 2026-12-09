@@ -1,13 +1,9 @@
 import { createMemo, createSignal } from 'solid-js';
-import { loadMode, resolveDark, type ThemeMode } from './theme';
+import { loadMode, resolveDark, STORAGE_KEY, type ThemeMode } from './theme';
 
-/**
- * Shared theme state, so the header picker and the map's tile layer read the
- * same truth. STORAGE_KEY must match the inline head script in
- * rsbuild.config.ts, which applies the saved theme before first paint.
- */
-const STORAGE_KEY = 'comp309-theme';
-
+// Shared theme state, so the header picker and the map's tile layer read the
+// same truth. The key and the pre-paint rule live in theme.ts, which
+// rsbuild.config.ts inlines, so the first paint and the store cannot drift.
 const prefers = window.matchMedia('(prefers-color-scheme: dark)');
 const [mode, setMode] = createSignal<ThemeMode>(
   loadMode(() => {

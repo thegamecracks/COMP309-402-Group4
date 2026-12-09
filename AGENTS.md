@@ -35,6 +35,7 @@ Task ownership and status live in GitHub issues, not in these docs.
 - `data/raw/` is a read-only snapshot; transformations write to `data/processed/`.
 - Locations are offset to road-intersection nodes, so no output, comment, or iteration answer
   claims address-level or individual-level detail (C1).
-- A task is done when all five gates pass: `uv run ruff check`, `uv run ruff format`,
-  `uv run ty check`, `uv run pytest`, `bun run check`. Biome is the only gate that reads Markdown,
-  so a docs-only change still has to pass it.
+- A task is done when `prek run --all-files` and `uv run pytest` pass. Prek runs the rest — ruff
+  check and format, ty, Biome, lychee, and the frontend's own check, lint, typecheck, and test
+  hooks — so the hook configs are the list of gates and this file does not repeat them. Biome is
+  the only hook that reads Markdown, so a docs-only change still has to pass it.

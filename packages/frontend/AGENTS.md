@@ -9,6 +9,10 @@ contract it exercises is `../../docs/build/api.md`.
 Install once from the repository root (`bun install`), then run any script in `package.json` from
 the root as `bun run --filter comp309-frontend <script>`, or here as `bun run <script>`.
 
+`prek run --all-files` from the root runs this package's hooks — install, check, lint, typecheck,
+and test — as a project of its own, so `.pre-commit-config.yaml` is the list of gates and this file
+does not repeat it.
+
 ## Tool docs and skills
 
 | When you are…                               | Read                                                                            |

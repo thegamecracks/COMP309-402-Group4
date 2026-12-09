@@ -5,6 +5,45 @@ from pathlib import Path
 import pytest
 from comp309.predictor.data import load_raw, raw_dir
 
+DOCUMENTED_DTYPES: dict[str, str] = {
+    "OBJECTID": "int64",
+    "EVENT_UNIQUE_ID": "str",
+    "OCC_DATE": "str",
+    "OCC_MONTH": "str",
+    "OCC_DOW": "str",
+    "OCC_YEAR": "int64",
+    "OCC_HOUR": "int64",
+    "DIVISION": "str",
+    "FATALITIES": "int64",
+    "INJURY_COLLISIONS": "str",
+    "FTR_COLLISIONS": "str",
+    "PD_COLLISIONS": "str",
+    "HOOD_158": "str",
+    "NEIGHBOURHOOD_158": "str",
+    "LONG_WGS84": "float64",
+    "LAT_WGS84": "float64",
+    "AUTOMOBILE": "str",
+    "MOTORCYCLE": "str",
+    "PASSENGER": "str",
+    "BICYCLE": "str",
+    "PEDESTRIAN": "str",
+    "x": "float64",
+    "y": "float64",
+}
+"""`docs/data/dataset.md` §3.1: "`dtype` is what pandas 3 reads without hints"."""
+
+
+def test_load_raw_reads_the_snapshot_with_the_documented_dtypes() -> None:
+    """Pin §3.1's dtypes, which every stage reads the frame without hints assuming.
+
+    pandas infers by chunk by default, and the loader no longer forces the
+    whole-file read that ``low_memory=False`` bought. This is the assertion that
+    the cheaper read still lands on the dtypes the schema documents.
+    """
+    frame = load_raw()
+
+    assert frame.dtypes.astype(str).to_dict() == DOCUMENTED_DTYPES
+
 
 def test_raw_dir_requires_the_repository_root(
     tmp_path: Path,

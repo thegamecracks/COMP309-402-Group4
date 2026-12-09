@@ -1,49 +1,42 @@
-"""Stage 3 — select the model inputs and generate training snap nodes."""
+"""Stage 3 — select model inputs and carry the metadata needed by stage 4."""
 
-import json
+import gzip
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Final
 
 import pandas as pd
-from comp309.predictor.stages.clean import CLEAN_FILE, PROCESSED_DIR
+from comp309.predictor.label import LABEL
+from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY, PROCESSED_DIR
 
 FEATURE_COLUMNS: Final = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", "LAT_WGS84", "LONG_WGS84")
 FEATURES_FILE: Final = "features.csv.gz"
-SNAP_NODES_FILE: Final = "snap_nodes.json"
-TRAIN_END_YEAR: Final = 2024  # docs/data/dataset.md §3.8
-MIN_NODE_COLLISIONS: Final = 3  # docs/build/modeling.md#map-snap-threshold
+YEAR_COLUMN: Final = "OCC_YEAR"
+SPLIT_COLUMNS: Final = (NATURAL_KEY, YEAR_COLUMN, LABEL)
+
+
+def write_gzip_csv(frame: pd.DataFrame, path: Path) -> None:
+    """Write gzip with a fixed mtime and no embedded name for byte-identical reruns."""
+    with (
+        path.open("wb") as handle,
+        gzip.GzipFile(filename="", mode="wb", fileobj=handle, compresslevel=9, mtime=0) as archive,
+    ):
+        frame.to_csv(archive, index=False, lineterminator="\n")
 
 
 def run() -> None:
-    """Write the five raw features in cleaned row order and the eligible training nodes."""
+    """Write the model inputs and split metadata in cleaned row order."""
     source = PROCESSED_DIR / CLEAN_FILE
     if not source.is_file():
         raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor clean` first.")
 
-    columns = list(FEATURE_COLUMNS)
+    columns = [*FEATURE_COLUMNS, *SPLIT_COLUMNS]
     # Preserve the cleaned CSV values exactly, including coordinate precision.
-    cleaned = pd.read_csv(source, usecols=[*columns, "OCC_YEAR"], dtype=str, keep_default_na=False)
+    cleaned = pd.read_csv(source, usecols=columns, dtype=str, keep_default_na=False)
     features = cleaned.loc[:, columns]
-    coordinate_columns = ["LAT_WGS84", "LONG_WGS84"]
-    training_rows = cleaned["OCC_YEAR"].astype(int) <= TRAIN_END_YEAR
-    training_coordinates = cleaned.loc[training_rows, coordinate_columns].astype(float)
-    counts = training_coordinates.groupby(coordinate_columns, sort=True).size()
-    nodes = counts[counts >= MIN_NODE_COLLISIONS].index.tolist()
-
     destination = PROCESSED_DIR / FEATURES_FILE
-    node_destination = PROCESSED_DIR / SNAP_NODES_FILE
     with TemporaryDirectory(dir=PROCESSED_DIR) as directory:
         temporary_file = Path(directory) / FEATURES_FILE
-        temporary_nodes = Path(directory) / SNAP_NODES_FILE
-        features.to_csv(
-            temporary_file,
-            index=False,
-            lineterminator="\n",
-            compression={"method": "gzip", "mtime": 0},
-        )
-        temporary_nodes.write_text(json.dumps(nodes, allow_nan=False) + "\n", encoding="utf-8")
+        write_gzip_csv(features, temporary_file)
         temporary_file.replace(destination)
-        temporary_nodes.replace(node_destination)
-    print(f"features: {len(features):,} rows, {len(columns)} columns; {destination}")
-    print(f"snap nodes: {len(nodes):,} training nodes; {node_destination}")
+    print(f"features: {len(features):,} rows, {len(FEATURE_COLUMNS)} model inputs; {destination}")

@@ -73,7 +73,8 @@ Use **N = 3 training collisions per node**. Group the cleaned training rows by t
 the model bundle for [`GET /nodes`](api.md#endpoints). The frontend snaps a pin to the nearest
 returned node using geographic distance.
 
-The measurement uses the 600,350 cleaned rows from the documented 2014–2024 training partition.
+The measurement uses every cleaned row in the documented 2014–2024 training partition
+([`dataset.md` §3.8](../data/dataset.md#38-split)).
 Each distinct training intersection represents one potential click and has equal weight. For each
 candidate N, measure the great-circle distance from every intersection to its nearest eligible
 node. An intersection that remains eligible moves zero metres. This measures displacement at

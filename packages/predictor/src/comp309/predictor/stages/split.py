@@ -13,24 +13,20 @@ from comp309.predictor.stages.features import (
     FEATURE_COLUMNS,
     FEATURES_FILE,
     SPLIT_COLUMNS,
-    YEAR_COLUMN,
     write_gzip_csv,
 )
 from sklearn.model_selection import StratifiedShuffleSplit
 
 TRAIN_FILE: Final = "train.csv.gz"
 TEST_FILE: Final = "test.csv.gz"
-SPLIT_METADATA_FILE: Final = "split_metadata.json"
-SNAP_NODES_FILE: Final = "snap_nodes.json"
-TEST_FRACTION: Final = 0.2
+SPLIT_STATS_FILE: Final = "split_stats.json"
+TEST_FRACTION: Final = 0.1
 RANDOM_STATE: Final = 42
-STRATIFY_COLUMNS: Final = (YEAR_COLUMN, LABEL)
-COORDINATE_COLUMNS: Final = ("LAT_WGS84", "LONG_WGS84")
-MIN_NODE_COLLISIONS: Final = 3  # docs/build/modeling.md#map-snap-threshold
+STRATIFY_COLUMNS: Final = (LABEL,)
 
 
 def run() -> None:
-    """Split the stage 3 feature frame and derive snap nodes from training rows."""
+    """Split the stage 3 feature frame and lock the partition statistics."""
     source = PROCESSED_DIR / FEATURES_FILE
     if not source.is_file():
         raise FileNotFoundError(
@@ -53,10 +49,6 @@ def run() -> None:
     train_indices, test_indices = next(splitter.split(frame, frame.loc[:, list(STRATIFY_COLUMNS)]))
     train, test = frame.iloc[train_indices], frame.iloc[test_indices]
 
-    coordinates = train.loc[:, list(COORDINATE_COLUMNS)].astype(float)
-    counts = coordinates.groupby(list(COORDINATE_COLUMNS), sort=True).size()
-    nodes = counts[counts >= MIN_NODE_COLLISIONS].index.tolist()
-
     with TemporaryDirectory(dir=PROCESSED_DIR) as directory:
         temporary = Path(directory)
         write_gzip_csv(train, temporary / TRAIN_FILE)
@@ -65,7 +57,7 @@ def run() -> None:
         for filename in (TRAIN_FILE, TEST_FILE):
             with (temporary / filename).open("rb") as artifact:
                 checksums[filename] = file_digest(artifact, "sha256").hexdigest()
-        metadata = {
+        stats = {
             "method": type(splitter).__name__,
             "n_splits": splitter.n_splits,
             "random_state": RANDOM_STATE,
@@ -76,31 +68,24 @@ def run() -> None:
             "test_rows": len(test),
             "sha256": checksums,
         }
-        
-        manifest = json.dumps(metadata, indent=2) + "\n"
-        lock = PROCESSED_DIR / SPLIT_METADATA_FILE
-        
+
+        manifest = json.dumps(stats, indent=2) + "\n"
+        lock = PROCESSED_DIR / SPLIT_STATS_FILE
+
         if lock.exists():
             if lock.read_text(encoding="utf-8") != manifest:
                 raise RuntimeError(f"The proposed split differs from the locked split in {lock}.")
         else:
             if any((PROCESSED_DIR / name).exists() for name in (TRAIN_FILE, TEST_FILE)):
-                raise RuntimeError(f"Existing partitions have no split metadata in {lock}.")
-            (temporary / SPLIT_METADATA_FILE).write_text(manifest, encoding="utf-8")
+                raise RuntimeError(f"Existing partitions have no split stats in {lock}.")
+            (temporary / SPLIT_STATS_FILE).write_text(manifest, encoding="utf-8")
             # Record the expected outputs before publishing either partition so a rerun
             # can complete an interrupted write without replacing the held-out file.
-            (temporary / SPLIT_METADATA_FILE).rename(lock)
+            (temporary / SPLIT_STATS_FILE).rename(lock)
 
         for filename in (TRAIN_FILE, TEST_FILE):
             destination = PROCESSED_DIR / filename
             if not destination.exists():
                 (temporary / filename).rename(destination)
 
-        (temporary / SNAP_NODES_FILE).write_text(
-            json.dumps(nodes, allow_nan=False) + "\n",
-            encoding="utf-8",
-        )
-        (temporary / SNAP_NODES_FILE).replace(PROCESSED_DIR / SNAP_NODES_FILE)
-
     print(f"split: {len(train):,} train rows, {len(test):,} test rows; {lock}")
-    print(f"snap nodes: {len(nodes):,} training nodes; {PROCESSED_DIR / SNAP_NODES_FILE}")

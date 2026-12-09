@@ -8,7 +8,6 @@ from typing import Any
 
 import pandas as pd
 import pytest
-from comp309.predictor.data import load_raw
 from comp309.predictor.label import kept_frame
 from comp309.predictor.stages import STAGES
 from comp309.predictor.stages.clean import (
@@ -293,13 +292,13 @@ def test_the_cleaner_is_idempotent() -> None:
 
 
 @pytest.fixture(scope="module")
-def cleaned_snapshot() -> tuple[pd.DataFrame, CleanStats]:
+def cleaned_snapshot(raw_snapshot: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
     """Clean the committed snapshot once for the four doc-count checks.
 
     The tests below read the same counts off the same 841k-row snapshot, so
-    each of them loading and cleaning it again would only repeat that work.
+    each of them cleaning it again would only repeat that work.
     """
-    return clean(load_raw())
+    return clean(raw_snapshot)
 
 
 def test_the_cleaned_file_is_built_from_the_committed_snapshot(

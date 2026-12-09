@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from comp309.predictor.data import load_raw, raw_dir
 
@@ -33,16 +34,16 @@ DOCUMENTED_DTYPES: dict[str, str] = {
 """`docs/data/dataset.md` §3.1: "`dtype` is what pandas 3 reads without hints"."""
 
 
-def test_load_raw_reads_the_snapshot_with_the_documented_dtypes() -> None:
+def test_load_raw_reads_the_snapshot_with_the_documented_dtypes(
+    raw_snapshot: pd.DataFrame,
+) -> None:
     """Pin §3.1's dtypes, which every stage reads the frame without hints assuming.
 
     pandas infers by chunk by default, and the loader no longer forces the
     whole-file read that ``low_memory=False`` bought. This is the assertion that
     the cheaper read still lands on the dtypes the schema documents.
     """
-    frame = load_raw()
-
-    assert frame.dtypes.astype(str).to_dict() == DOCUMENTED_DTYPES
+    assert raw_snapshot.dtypes.astype(str).to_dict() == DOCUMENTED_DTYPES
 
 
 def test_raw_dir_requires_the_repository_root(

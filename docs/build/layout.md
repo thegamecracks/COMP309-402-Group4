@@ -51,8 +51,10 @@ from the root too; the filter matches the package name (`comp309-frontend`), not
 
 `pipeline.md` owns the stage contract; this table only says which of its paths git tracks. Ignored
 artifacts are rebuilt by re-running the stage that writes them (C5). `data/processed/clean.*` and
-`features.*` are inspection snapshots for exploration and the iteration evidence; stages 5–6 read
-only `train.*` and `test.*` (`pipeline.md`).
+`features.*` are inspection snapshots for exploration and the iteration evidence; `train.*` and
+`test.*` are the locked split and `split_stats.json` records its counts. Stages 5–6 read only
+`train.*` and `test.*` (`pipeline.md`). `models/` holds one bundle per candidate, plus
+`metrics.json`, `comparison.md`, `manifest.json`, and `best.pkl`.
 
 ## notebooks/
 

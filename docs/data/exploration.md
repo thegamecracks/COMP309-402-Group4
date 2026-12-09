@@ -117,8 +117,8 @@ so a pairs plot renders as stripes. The V matrix carries the same associations q
   at 42,672 because the snapshot stops at 2026-09-30. The VRU share does not follow the counts:
   it declines from 5.28% (2014) to 3.51% (2019), jumps to 5.01% in both 2020 and 2021, then
   settles around 4.7%. Fewer collisions were reported in the pandemic years, and a larger share
-  of them involved vulnerable road users — the training window (2014–2024) contains both
-  regimes, which is worth stating in the report's modelling section.
+  of them involved vulnerable road users — the file contains both regimes, and ADR 0004's
+  stratified split keeps both in train and test, so the comparison is not a year effect.
 - **Neighbourhood — the strongest spread** (`figures/vru_by_neighbourhood.png`): across the 156
   neighbourhoods with at least 1,000 collisions, VRU share runs from 1.75% (Banbury-Don Mills,
   11,290 collisions) to 13.18% (Palmerston-Little Italy, 2,647) — 7.5× the bottom, in the same

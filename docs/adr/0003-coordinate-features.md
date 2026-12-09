@@ -3,7 +3,10 @@
 **Status: accepted 2026-11-26. Supersedes ADR 0001's feature set; its dataset, label rule, and
 exclusions stand.** Every figure below is re-derived from the committed snapshot by
 `../../scripts/verify_adr_0003.py` rather than typed by hand. **Revised 2026-12-06:** the snap
-radius N is derived in #10, not #12; #12 builds the node list from it.
+radius N is derived in #10, not #12; #12 builds the node list from it. **Revised 2026-12-09:** the
+current evaluation split is ADR 0004's stratified split; the encoding comparison below was
+measured under ADR 0001's temporal holdout and remains the feature-selection evidence. The 99.60%
+test-pairs figure is a property of that holdout.
 
 ADR 0001 made `NEIGHBOURHOOD_158` the location feature. That forced the API to enumerate 158
 category values, and it made a map click impossible to serve honestly: the dataset carries no
@@ -29,9 +32,9 @@ and drop the neighbourhood from the model's inputs.
 
 ## Considered options
 
-Temporal holdout as in ADR 0001 (train 2014–2024, test 2025–2026). All rows are logistic
-regression or a depth-10, leaf-100 tree over `OCC_HOUR`, `OCC_DOW`, `OCC_MONTH` plus the encoding
-named. AUC on the held-out years:
+Temporal holdout as in ADR 0001 (train 2014–2024, test 2025–2026; ADR 0004 later replaced the
+split). All rows are logistic regression or a depth-10, leaf-100 tree over `OCC_HOUR`, `OCC_DOW`,
+`OCC_MONTH` plus the encoding named. AUC on the held-out years:
 
 | Spatial encoding                      | LR · VRU     | LR · `BICYCLE` | Tree · VRU | Tree · `BICYCLE` | Verdict                                                                                           |
 | ------------------------------------- | ------------ | -------------- | ---------- | ---------------- | ------------------------------------------------------------------------------------------------- |
@@ -53,9 +56,9 @@ named. AUC on the held-out years:
   against ADR 0001's 0.652/0.780.
 - **The 158-value enumeration leaves the API.** Validation becomes a bounding box, and the
   client's accepted area is the box the model was trained on.
-- **A click between nodes is an interpolation.** 99.60% of test rows sit on a coordinate pair that
-  also occurs in training, so the measured AUC describes the offset intersections, not an arbitrary
-  point. A click off a node is interpolated from its neighbours, and every output and demo answer
+- **A click between nodes is an interpolation.** Under the temporal holdout, 99.60% of test rows
+  sit on a coordinate pair that also occurs in training, so the measured AUC describes the offset
+  intersections, not an arbitrary point. A click off a node is interpolated from its neighbours, and every output and demo answer
   says "the intersections around here", never "this address" (C1).
 - **Coordinates are not a hood lookup in disguise.** 2,233 coordinate pairs straddle more than one
   neighbourhood, so the encoding carries detail the hood cannot.

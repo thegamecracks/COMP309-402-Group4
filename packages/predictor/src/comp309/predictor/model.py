@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from imblearn.pipeline import Pipeline as ImblearnPipeline
 from sklearn.pipeline import Pipeline
 
 type CategoryValue = str | int
@@ -13,13 +14,16 @@ type Bounds = tuple[float, float]
 type Node = tuple[float, float]
 """A snap node as ``(latitude, longitude)``, matching the client's map order."""
 
+type FittedPipeline = Pipeline | ImblearnPipeline
+"""A fitted scikit-learn pipeline, or imbalanced-learn's when a sampler is a step."""
+
 
 @dataclass(frozen=True)
 class ModelBundle:
     """Everything the API needs to validate and score one row."""
 
-    pipeline: Pipeline
-    """The fitted preprocessing-and-estimator pipeline."""
+    pipeline: FittedPipeline
+    """The fitted preprocessing-and-estimator pipeline, including any sampler."""
     features: tuple[str, ...]
     """The API's input fields in training order."""
     categories: dict[str, tuple[CategoryValue, ...]]

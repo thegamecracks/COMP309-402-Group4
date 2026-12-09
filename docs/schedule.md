@@ -7,7 +7,7 @@ observable in the repo, not when they are reported as done.
 Some gates create a document that does not exist yet: a path inside a gate's criteria names that
 gate's output, not something to go and read today.
 
-Today is 2026-12-06. Grading is by iterations on measured progress: 2026-12-03 (completed),
+Today is 2026-12-09. Grading is by iterations on measured progress: 2026-12-03 (completed),
 2026-12-08, and 2026-12-10. An iteration asks what the work is and why, so the docs have to answer
 for it, not merely exist.
 
@@ -37,25 +37,27 @@ for it, not merely exist.
   `docs/data/exploration.md`.
 - The cleaning decisions recorded with the row count each one moved, in `docs/data/cleaning.md`,
   which stage 2 writes.
-- Feature set decided and written to `docs/build/modeling.md`, including the encoding and
-  imbalance strategy, and the `Pipeline` steps that implement them.
+- Feature set and encoding decided and written to `docs/build/modeling.md`, with the balancing
+  matrix and the `Pipeline` steps that implement them (ADR 0004).
 - `docs/data/exploration.md`, `docs/data/cleaning.md`, and `docs/build/modeling.md` answer the
   exploration, cleaning, and feature-selection parts of the topics at iteration 2.
 
 ## G3: model chosen
 
-- Logistic regression and decision tree each trained as a single `sklearn` `Pipeline` that shares
-  the cleaning and encoding steps, scored, and compared; confusion matrices and ROC curves saved
-  as files, not screenshots.
-- Best model pickled to `models/`; choice and rejected alternatives in `docs/build/modeling.md`
-  plus an ADR.
+- The candidate matrix (SMOTE/ADASYN × logistic regression/decision tree × class weights)
+  trained as single `Pipeline`s that share the cleaning and encoding steps, tuned on `train.*`,
+  and scored on one stratified `test.*`; confusion matrices and ROC curves saved as files, not
+  screenshots.
+- Every candidate pickled to `models/` with a manifest; the winner copied to `models/best.pkl`,
+  with the choice and rejected alternatives in `docs/build/modeling.md` plus ADR 0004.
 - `docs/build/modeling.md` and `models/comparison.md` answer the modelling and model-building
   topics at iteration 2.
 
 ## G4: deployment working
 
-- API scores held-out test rows through `POST /predict`; the client in `packages/frontend/` is
-  committed and builds from a clean checkout.
+- API scores held-out test rows through `POST /decisions` and `/decisions/all`; the client in
+  `packages/frontend/` lets a user pick a candidate or compare all, and builds from a clean
+  checkout.
 - `docs/build/api.md` matches what the app actually does.
 
 ## G5: rehearsal
@@ -66,11 +68,11 @@ for it, not merely exist.
 ## G6: demo and submission
 
 - Live demo executed for the class. It is ungraded and needs no slides; the assumptions,
-  constraints, and technologies are explained as part of it.
+  constraints, technologies, and the candidate matrix are explained as part of it.
 - Archive uploaded to Luminate, named per `brief/assignment.md`.
 
 ## If a gate slips
 
-Cut in this order: extra models beyond the two required → Power BI visuals → front-end polish
-beyond the shipped client. Deployment (25%) and the required two algorithms (15%) are never the
-things that slip.
+Cut in this order: extra encodings and feature-importance depth → the second balancing technique
+(keep one) → Power BI visuals → front-end polish beyond the model selector. Deployment (25%) and
+the required two algorithms (15%) are never the things that slip.

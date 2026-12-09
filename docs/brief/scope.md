@@ -27,7 +27,8 @@ person or address (C1).
 ## In scope
 
 - Exploration, cleaning, feature selection, training, scoring, and model selection.
-- Two algorithms minimum (logistic regression, decision tree), compared on held-out data.
+- Two algorithms minimum (logistic regression, decision tree), compared on held-out data across
+  the balancing matrix (ADR 0004).
 - A pickled model behind a Flask API, plus a client that posts real feature values.
 - The exploration, modelling, and comparison docs the iterations are answered from, plus a demo
   script (`../submission.md`).
@@ -50,7 +51,8 @@ person or address (C1).
   the feature set.
 - **A4** Field values are accurate enough for aggregate advice. TPS labels the data preliminary
   and unverified.
-- **A5** If a historical slice is used, its patterns still hold for advice given today.
+- **A5** The data is historical, so advice describes patterns in observed years. A stratified
+  split tests interpolation among those years, not a forecast; no output claims a future year.
 
 ## Constraints
 
@@ -59,9 +61,10 @@ person or address (C1).
 - **C2** The data carries no personal information under MFIPPA, and we add none: user inputs are
   scored and discarded.
 - **C3** Three iterations to 2026-12-10, five students working part-time, then the demo and the
-  archive. Logistic regression and decision trees are the floor; extra models happen only if the
-  training gate in `../schedule.md` is met. No report or deck is produced, so the evidence lives in
-  the docs and the artifacts an iteration is answered from rather than in a separate write-up.
+  archive. Logistic regression and decision trees are the floor; the balancing matrix compares
+  them (ADR 0004) and extra algorithms happen only if the training gate in `../schedule.md` is
+  met. No report or deck is produced, so the evidence lives in the docs and the artifacts an
+  iteration is answered from rather than in a separate write-up.
 - **C4** The model loads from a `pickle` file inside Flask with no external service and no live
   data feed, so the demo runs offline from a checkout, with `models/` either committed or rebuilt
   by `uv run comp309-predictor --all`.
@@ -69,8 +72,8 @@ person or address (C1).
 
 ## Definition of done
 
-- The API returns a prediction and probability for every row of the held-out test set, and the
-  numbers shown at an iteration match a fresh run of the scripts.
+- The API returns a decision and probability for every row of the held-out test set for every
+  served candidate, and the numbers shown at an iteration match a fresh run of the scripts.
 - The six topics in `assignment.md` are answerable from `../data/exploration.md`,
   `../build/modeling.md`, and `../../models/comparison.md`.
 - The demo runs from a clean checkout.

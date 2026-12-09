@@ -60,7 +60,7 @@ ROLES: Final[dict[str, str]] = {
     "OCC_DATE": "time",
     "OCC_MONTH": "feature (time)",
     "OCC_DOW": "feature (time)",
-    "OCC_YEAR": "time (split key)",
+    "OCC_YEAR": "time (year)",
     "OCC_HOUR": "feature (time)",
     "DIVISION": "location (not a feature)",
     "FATALITIES": "outcome (A3)",

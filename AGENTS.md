@@ -3,7 +3,8 @@
 COMP309 (Data Warehousing and Analytics), section 402, group 4: five students, one week, a
 classifier over a Toronto Police Service open dataset served from a Flask API. The dataset is
 **Traffic Collisions (ASR-T-TBL-001)** with a vulnerable-road-user label, fixed by
-`docs/adr/0001-dataset-selection.md`.
+`docs/adr/0001-dataset-selection.md`. The stratified split and the candidate matrix are fixed by
+`docs/adr/0004-stratified-split-and-model-matrix.md`.
 
 Two console scripts do the work: `uv run comp309-predictor` (the pipeline) and `uv run comp309-api`
 (the Flask server). Run every command from the repository root — artifact paths are relative to it
@@ -18,7 +19,7 @@ lands.
   `docs/brief/assignment.md`
 - **Framing the problem** — or citing an assumption (A#) or constraint (C#)
   `docs/brief/scope.md`
-- **Reading the schema, label rule, or feature set** — fixed, not re-derived from `data/raw/`
+- **Reading the schema, label rule, feature set, or split** — fixed, not re-derived from `data/raw/`
   `docs/data/dataset.md`
 - **Checking what the clean stage dropped** — or citing a cleaning count
   `docs/data/cleaning.md`
@@ -26,6 +27,8 @@ lands.
   `docs/data/exploration.md`
 - **Adding, reordering, or debugging a pipeline stage**
   `docs/build/pipeline.md`
+- **Choosing a feature's encoding, the balancing matrix, or the snap threshold**
+  `docs/build/modeling.md`
 - **Changing the API, the client, or the demo path**
   `docs/build/api.md`
 - **Preparing the archive, the demo run sheet, or an iteration answer**

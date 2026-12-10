@@ -8,6 +8,7 @@ rates are computed on applies ADR 0001's exclusion rule read-only — writing th
 cleaned file is stage 2's job, not this one.
 """
 
+import logging
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Annotated, Final, Self
@@ -24,6 +25,8 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy.stats import chi2_contingency
+
+log = logging.getLogger(__name__)
 
 FIGURES_DIR: Final = Path("figures")
 """Stage output, relative to the repository root (``docs/build/layout.md``)."""
@@ -286,10 +289,13 @@ def run() -> None:
     mpl.use("Agg")
     payload = explore(load_raw(), FIGURES_DIR)
     kept = payload.kept
-    print(
-        f"explore: {payload.raw.rows:,} raw rows, "
-        f"{kept.rows:,} kept ({kept.vru_rate:.2%} VRU), "
-        f"{len(payload.figures)} files under {FIGURES_DIR}/",
+    log.info(
+        "explore: %s raw rows, %s kept (%.2f%% VRU), %s files under %s/",
+        f"{payload.raw.rows:,}",
+        f"{kept.rows:,}",
+        kept.vru_rate * 100,
+        len(payload.figures),
+        FIGURES_DIR,
     )
 
 

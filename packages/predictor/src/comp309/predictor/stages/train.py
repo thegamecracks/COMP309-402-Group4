@@ -1,6 +1,7 @@
 """Stage 5 — fit and serialize the ADR 0004 model matrix using the locked training split."""
 
 import json
+import logging
 import os
 import pickle
 from dataclasses import dataclass
@@ -32,6 +33,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 from threadpoolctl import threadpool_limits
+
+log = logging.getLogger(__name__)
 
 MODELS_DIR: Final = Path("models")
 METRICS_FILE: Final = "metrics.json"
@@ -122,7 +125,7 @@ def run() -> None:
         # and by the matching weighted/unweighted candidate.
         memory = Memory(output / "cache", verbose=0)
         order = _dispatch_order()
-        print(f"train: fitting {len(order)} candidates on {N_JOBS} workers", flush=True)
+        log.info("train: fitting %s candidates on %s workers", len(order), N_JOBS)
         fitted = Parallel(n_jobs=N_JOBS, batch_size=1)(
             delayed(_fit_bundle)(
                 candidate,
@@ -160,7 +163,7 @@ def run() -> None:
             filename = f"{candidate.id}.pkl"
             (output / filename).replace(MODELS_DIR / filename)
         (output / METRICS_FILE).replace(MODELS_DIR / METRICS_FILE)
-    print(f"train: wrote {len(records)} bundles and {MODELS_DIR / METRICS_FILE}")
+    log.info("train: wrote %s bundles and %s", len(records), MODELS_DIR / METRICS_FILE)
 
 
 def _dispatch_order() -> tuple[Candidate, ...]:

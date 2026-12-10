@@ -1,13 +1,19 @@
 """Run the predictor pipeline stages from the repository root."""
 
 import argparse
+import logging
 from collections.abc import Sequence
 
+from comp309.lib.logging import LogVerbosity, console, setup_logging
 from comp309.predictor.stages import STAGES, Stage
+
+log = logging.getLogger(__name__)
 
 
 def main(argv: Sequence[str] | None = None, *, stages: Sequence[Stage] = STAGES) -> None:
     """Run one stage by name, run the chain with ``--all``, or list the stages."""
+    setup_logging(verbosity=LogVerbosity.PROJECT_DEBUG)
+
     parser = _parser()
     args = parser.parse_args(argv)
 
@@ -49,15 +55,15 @@ def _parser() -> argparse.ArgumentParser:
 
 def _list_stages(stages: Sequence[Stage]) -> None:
     if not stages:
-        print("No stages registered.")
+        console.print("No stages registered.")
         return
 
     width = max(len(stage.name) for stage in stages)
-    print("Stages:")
+    console.print("Stages:")
     for stage in stages:
-        print(f"  {stage.name:<{width}}  {stage.description}")
+        console.print(f"  {stage.name:<{width}}  {stage.description}")
 
 
 def _run_stage(stage: Stage) -> None:
-    print(f"Running {stage.name}...")
+    log.info("Running %s...", stage.name)
     stage.run()

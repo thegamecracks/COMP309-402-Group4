@@ -120,3 +120,7 @@ notebook, figure script, or API handler applies a transform outside it.
   after unpickling.
 - Every artifact path above is the single source of truth for where a thing lives; docs and code
   point at these paths rather than describing them again.
+- Stages report through a module logger, `log = logging.getLogger(__name__)`, at `INFO`. The CLI
+  calls `setup_logging(verbosity=LogVerbosity.PROJECT_DEBUG)` once, so a stage's summary reaches the
+  terminal without every dependency's debug output. Output meant for a person rather than a log —
+  the stage list — goes through `from comp309.lib.logging import console`, not `print`.

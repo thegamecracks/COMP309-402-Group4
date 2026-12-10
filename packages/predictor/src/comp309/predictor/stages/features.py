@@ -10,6 +10,7 @@ pipeline. The dtypes ``dataset.md`` §3.1 names come back in the ``Pipeline``'s
 to trust the CSV text.
 """
 
+import logging
 from pathlib import Path
 from typing import Final
 
@@ -17,6 +18,8 @@ import pandas as pd
 from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir, write_gzip_csv
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY
+
+log = logging.getLogger(__name__)
 
 FEATURE_COLUMNS: Final = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", "LAT_WGS84", "LONG_WGS84")
 """The five model inputs `dataset.md` §3.7 and ADR 0003 fix."""
@@ -44,7 +47,12 @@ def run() -> None:
     )
     matrix = features(cleaned)
     destination = write(matrix, PROCESSED_DIR)
-    print(f"features: {len(matrix):,} rows, {len(FEATURE_COLUMNS)} model inputs; {destination}")
+    log.info(
+        "features: %s rows, %s model inputs; %s",
+        f"{len(matrix):,}",
+        len(FEATURE_COLUMNS),
+        destination,
+    )
 
 
 def features(cleaned: pd.DataFrame) -> pd.DataFrame:

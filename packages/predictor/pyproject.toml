@@ -8,6 +8,7 @@ version = "1.0.0"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "comp309-lib",
     "imbalanced-learn>=0.14.2",
     "joblib>=1.6.0",
     "matplotlib>=3.11.2",
@@ -24,3 +25,6 @@ comp309-predictor = "comp309.predictor.cli:main"
 
 [tool.uv.build-backend]
 module-name = "comp309.predictor"
+
+[tool.uv.sources]
+comp309-lib = { workspace = true }

@@ -1,11 +1,22 @@
 """Behaviour of the predictor CLI at its ``main`` seam."""
 
+import logging
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
+from comp309.lib.logging import LogVerbosity
+from comp309.predictor import cli
 from comp309.predictor.cli import main
 from comp309.predictor.stages import Stage
+
+
+@pytest.fixture(autouse=True)
+def logging_calls(monkeypatch: pytest.MonkeyPatch) -> list[LogVerbosity]:
+    """Record the CLI's logging setup instead of configuring the test's own output."""
+    calls: list[LogVerbosity] = []
+    monkeypatch.setattr(cli, "setup_logging", lambda *, verbosity: calls.append(verbosity))
+    return calls
 
 
 def _stage(name: str, calls: list[str]) -> Stage:
@@ -17,6 +28,13 @@ def _stage(name: str, calls: list[str]) -> Stage:
 
 def _stages(calls: list[str]) -> tuple[Stage, ...]:
     return (_stage("clean", calls), _stage("explore", calls))
+
+
+def test_configures_project_debug_logging(logging_calls: list[LogVerbosity]) -> None:
+    """Show the stages' summaries and warnings without every dependency's debug noise."""
+    main([], stages=())
+
+    assert logging_calls == [LogVerbosity.PROJECT_DEBUG]
 
 
 def test_empty_registry_lists_nothing(capsys: pytest.CaptureFixture[str]) -> None:
@@ -40,24 +58,29 @@ def test_listing_shows_stages_in_registry_order(
     assert out.index("clean") < out.index("explore")
 
 
-def test_named_stage_runs_only_that_stage(capsys: pytest.CaptureFixture[str]) -> None:
+def test_named_stage_runs_only_that_stage(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """Run one stage alone, so a rerun does not redo the whole chain."""
     calls: list[str] = []
 
-    main(["clean"], stages=_stages(calls))
+    with caplog.at_level(logging.INFO):
+        main(["clean"], stages=_stages(calls))
 
     assert calls == ["clean"]
-    assert capsys.readouterr().out == "Running clean...\n"
+    assert caplog.messages == ["Running clean..."]
+    assert [record.levelno for record in caplog.records] == [logging.INFO]
 
 
-def test_all_runs_every_stage_in_order(capsys: pytest.CaptureFixture[str]) -> None:
+def test_all_runs_every_stage_in_order(caplog: pytest.LogCaptureFixture) -> None:
     """Run the chain in registry order, because each stage reads the previous one's artifact."""
     calls: list[str] = []
 
-    main(["--all"], stages=_stages(calls))
+    with caplog.at_level(logging.INFO):
+        main(["--all"], stages=_stages(calls))
 
     assert calls == ["clean", "explore"]
-    assert capsys.readouterr().out == "Running clean...\nRunning explore...\n"
+    assert caplog.messages == ["Running clean...", "Running explore..."]
 
 
 def test_unknown_stage_exits_with_a_usage_error(

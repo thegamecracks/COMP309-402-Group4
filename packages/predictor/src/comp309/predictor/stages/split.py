@@ -1,5 +1,6 @@
 """Stage 4 — write and lock the train and test partitions before fitting."""
 
+import logging
 from hashlib import file_digest
 from pathlib import Path
 from typing import Annotated, Final, Self
@@ -18,6 +19,8 @@ from pydantic import (
     model_validator,
 )
 from sklearn.model_selection import StratifiedShuffleSplit
+
+log = logging.getLogger(__name__)
 
 TRAIN_FILE: Final = "train.csv.gz"
 TEST_FILE: Final = "test.csv.gz"
@@ -186,7 +189,12 @@ def run() -> None:
             if not path.exists():
                 (temporary / path.name).rename(path)
 
-    print(f"split: {len(train):,} train rows, {len(test):,} test rows; {lock}")
+    log.info(
+        "split: %s train rows, %s test rows; %s",
+        f"{len(train):,}",
+        f"{len(test):,}",
+        lock,
+    )
 
 
 def _partition_labels(partition: pd.DataFrame) -> PartitionLabels:

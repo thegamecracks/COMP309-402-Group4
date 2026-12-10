@@ -15,6 +15,7 @@ first would keep whichever row came first, so an unusable first row would cost
 us a usable second one and the frame would silently lose a labelled collision.
 """
 
+import logging
 from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Final, Self
@@ -32,6 +33,8 @@ from comp309.predictor.label import (
 )
 from comp309.predictor.transformers import TEXT_COLUMNS, CollisionCleaner, canonical_values
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+log = logging.getLogger(__name__)
 
 CLEAN_FILE: Final = "clean.csv.gz"
 STATS_FILE: Final = "clean_stats.json"
@@ -213,9 +216,13 @@ def run() -> None:
     frame, stats = clean(load_raw())
     written = write(frame, stats, PROCESSED_DIR)
     paths = ", ".join(str(path) for path in written)
-    print(
-        f"clean: {stats.raw.rows:,} raw rows, {stats.cleaned.rows:,} kept "
-        f"({stats.labels.vru_rate:.2%} VRU), {stats.cleaned.columns} columns; {paths}",
+    log.info(
+        "clean: %s raw rows, %s kept (%.2f%% VRU), %s columns; %s",
+        f"{stats.raw.rows:,}",
+        f"{stats.cleaned.rows:,}",
+        stats.labels.vru_rate * 100,
+        stats.cleaned.columns,
+        paths,
     )
 
 

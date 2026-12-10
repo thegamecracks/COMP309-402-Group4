@@ -259,6 +259,7 @@ name = "comp309-predictor"
 version = "1.0.0"
 source = { editable = "packages/predictor" }
 dependencies = [
+    { name = "comp309-lib" },
     { name = "imbalanced-learn" },
     { name = "joblib" },
     { name = "matplotlib" },
@@ -272,6 +273,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "comp309-lib", editable = "packages/lib" },
     { name = "imbalanced-learn", specifier = ">=0.14.2" },
     { name = "joblib", specifier = ">=1.6.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },

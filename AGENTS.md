@@ -29,8 +29,11 @@ lands.
   `docs/build/pipeline.md`
 - **Choosing a feature's encoding, the balancing matrix, or the snap threshold**
   `docs/build/modeling.md`
-- **Changing the API, the client, or the demo path**
+- **Changing the API, the frontend, or the demo path**
   `docs/build/api.md`
+- **Writing, testing, or debugging the frontend** — its commands, Solid 2.0 rules, library docs, and
+  skills
+  `packages/frontend/AGENTS.md`
 - **Preparing the archive, the demo run sheet, or an iteration answer**
   `docs/submission.md`
 - **Drafting the data-exploration answer an iteration probes**

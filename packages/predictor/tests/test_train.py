@@ -113,6 +113,8 @@ def trained(
 
     The fits run in this process so the coverage gate sees ``_fit`` and the steps
     it builds: a joblib worker reports nothing, which left stage 5's core at 73%.
+    Both tests that read this fixture are marked ``slow``, so the extra seconds
+    stay off the default run.
     """
     root = tmp_path_factory.mktemp("train")
     with pytest.MonkeyPatch.context() as patch:
@@ -135,6 +137,7 @@ def trained(
     )
 
 
+@pytest.mark.slow
 def test_train_writes_reproducible_bundles_using_only_the_training_file(
     trained: Trained,
 ) -> None:
@@ -199,6 +202,7 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     assert trained.second_metrics == trained.first_metrics
 
 
+@pytest.mark.slow
 def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) -> None:
     """Report a fit as it lands, then close with the total the matrix took."""
     metrics = json.loads(trained.first_metrics)

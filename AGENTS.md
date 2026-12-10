@@ -70,5 +70,7 @@ Everything else — ruff, ty, pytest, Biome, Rslint, Rstest, Rsbuild, TypeScript
 - Locations are offset to road-intersection nodes, so no output, comment, or iteration answer
   claims address-level or individual-level detail (C1).
 - A task is done when `prek run --all-files` pass. If a task changes Python code,
-  `uv run pytest -q --tb=short` must also pass. After running pytest, view missed
-  code coverage with `uv run coverage report --skip-covered --skip-empty --show-missing`.
+  `uv run pytest -q --tb=short -m "slow or not slow"` must also pass: the default run skips
+  `slow` tests, which read the committed snapshot end to end. Add `-n0` when iterating on one
+  test module, where xdist's worker startup costs more than it saves. After running pytest, view
+  missed code coverage with `uv run coverage report --skip-covered --skip-empty --show-missing`.

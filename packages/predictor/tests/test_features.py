@@ -168,6 +168,7 @@ def test_features_is_registered_between_clean_and_split() -> None:
     assert names.index("clean") < names.index("features") < names.index("split")
 
 
+@pytest.mark.slow
 def test_the_artifact_is_built_from_the_committed_snapshot(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

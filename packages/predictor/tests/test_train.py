@@ -57,7 +57,17 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     assert metrics["random_state"] == train.RANDOM_STATE
     assert metrics["train_rows"] == size
 
-    row = frame.loc[:, list(FEATURE_COLUMNS)].iloc[:1]
+    held_out = pd.DataFrame(
+        [
+            {
+                "OCC_HOUR": 23,
+                "OCC_DOW": "Sunday",
+                "OCC_MONTH": "December",
+                "LAT_WGS84": 43.685,
+                "LONG_WGS84": -79.485,
+            },
+        ],
+    )
     for record in records:
         with (models / record["artifact"]).open("rb") as file:
             bundle = pickle.load(file)  # noqa: S301 - artifacts created by this test
@@ -66,7 +76,10 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         assert tuple(bundle.pipeline.named_steps) == ("clean", "encode", "balance", "model")
         assert isinstance(bundle.pipeline, ImblearnPipeline) == record["served"]
         assert bundle.pipeline.memory is None
-        assert 0 <= bundle.pipeline.predict_proba(row)[0, 1] <= 1
+        before = bundle.pipeline.predict_proba(held_out)
+        restored = pickle.loads(pickle.dumps(bundle))  # noqa: S301 - this test's artifact
+        after = restored.pipeline.predict_proba(held_out)
+        np.testing.assert_array_equal(before, after)
         assert set(record["cv_scores"]) == set(train.SCORING)
 
     train.run()

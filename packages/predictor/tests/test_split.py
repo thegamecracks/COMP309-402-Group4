@@ -152,6 +152,20 @@ def test_split_refuses_a_lock_it_cannot_verify(
         split.run()
 
 
+def test_split_refuses_partitions_that_have_no_lock_beside_them(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A partition nobody recorded cannot be verified, so it is not adopted as the split."""
+    _split_small_frame(tmp_path, monkeypatch)
+    (tmp_path / split.SPLIT_STATS_FILE).unlink()
+
+    with pytest.raises(RuntimeError, match="no split stats"):
+        split.run()
+    assert (tmp_path / split.TEST_FILE).exists()
+    assert not (tmp_path / split.SPLIT_STATS_FILE).exists()
+
+
 def test_split_rejects_case_insensitive_duplicates(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

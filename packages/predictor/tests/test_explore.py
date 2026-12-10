@@ -1,9 +1,13 @@
 """The exploration stage's compute seam and written artifacts."""
 
-import importlib.util
 import json
 import logging
 import re
+import subprocess
+import sys
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib as mpl
@@ -126,24 +130,51 @@ def _row(
     }
 
 
+@dataclass(frozen=True)
+class Exploration:
+    """One module-wide ``explore()`` run, its artifacts, and the records it logged."""
+
+    payload: ExplorationStats
+    out_dir: Path
+    records: tuple[logging.LogRecord, ...]
+
+
+@pytest.fixture(scope="module")
+def exploration(
+    tmp_path_factory: pytest.TempPathFactory,
+    recording: Callable[[logging.Logger], AbstractContextManager[list[logging.LogRecord]]],
+) -> Exploration:
+    """Run ``explore()`` once for the tests that each assert a different facet of it."""
+    out_dir = tmp_path_factory.mktemp("exploration")
+    with recording(explore_module.log) as records:
+        payload = explore(_raw(), out_dir, hood_min_rows=1)
+    return Exploration(payload, out_dir, tuple(records))
+
+
 def test_stage_import_leaves_the_matplotlib_backend_alone() -> None:
     """The stage must not force a backend on anything that imports it.
 
     It used to call ``mpl.use("Agg")`` at import time, which silently killed the
-    inline backend in any notebook that imported these helpers. The probe loads
-    a second copy of the module instead of reloading it, so the classes this
-    test module imported keep their identity.
+    inline backend in any notebook that imported these helpers. This has to be a
+    subprocess: pytest imports this module, and the stage with it, during
+    collection, so an in-process check would always see the module imported
+    already. The probe sets a backend and then imports the stage, so a forced
+    backend shows up as the wrong name rather than as a missing import.
     """
-    spec = importlib.util.spec_from_file_location("_explore_probe", explore_module.__file__)
-    assert spec is not None
-    assert spec.loader is not None
-    original = mpl.get_backend()
-    try:
-        mpl.use("pdf")
-        spec.loader.exec_module(importlib.util.module_from_spec(spec))
-        assert mpl.get_backend().lower() == "pdf"
-    finally:
-        mpl.use(original)
+    probe = (
+        "import matplotlib as mpl; mpl.use('pdf'); "
+        "import comp309.predictor.stages.explore; "
+        "print(mpl.get_backend().lower())"
+    )
+
+    result = subprocess.run(  # noqa: S603 - fixed interpreter and a literal probe
+        [sys.executable, "-c", probe],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert result.stdout.strip() == "pdf", f"importing the stage set {result.stdout.strip()}"
 
 
 def test_explore_is_the_first_registered_stage() -> None:
@@ -222,12 +253,12 @@ def test_v_matrix_is_symmetric_with_a_unit_diagonal() -> None:
 
 
 def test_explore_writes_every_figure_and_a_serializable_stats_file(
-    tmp_path: Path,
+    exploration: Exploration,
 ) -> None:
     """Write every declared figure and round-trip the stats file through the same model."""
-    payload = explore(_raw(), tmp_path, hood_min_rows=1)
+    payload = exploration.payload
 
-    written = sorted(path.name for path in tmp_path.iterdir())
+    written = sorted(path.name for path in exploration.out_dir.iterdir())
     assert written == sorted(FIGURE_FILES)
     assert len(payload.figures) == 9
     assert payload.kept.rows == 7
@@ -235,7 +266,7 @@ def test_explore_writes_every_figure_and_a_serializable_stats_file(
     assert payload.kept.vru_rate == pytest.approx(3 / 7, abs=1e-6)
     assert payload.raw.rows == 11
 
-    text = (tmp_path / "exploration_stats.json").read_text()
+    text = (exploration.out_dir / "exploration_stats.json").read_text()
     assert ExplorationStats.model_validate_json(text) == payload
     stats = json.loads(text)
     assert stats["kept"]["vru_rate"] == payload.kept.vru_rate
@@ -244,35 +275,25 @@ def test_explore_writes_every_figure_and_a_serializable_stats_file(
     assert stats["figures"] == payload.figures
 
 
-def test_explore_reports_each_phase_and_artifact(
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
+def test_explore_reports_each_phase_and_artifact(exploration: Exploration) -> None:
     """Name every artifact as it lands, so the stage's slowest work visibly progresses."""
-    with caplog.at_level(logging.DEBUG, logger="comp309.predictor.stages.explore"):
-        explore(_raw(), tmp_path, hood_min_rows=1)
-
-    assert caplog.messages == [
+    assert [record.getMessage() for record in exploration.records] == [
         "explore: 11 rows x 23 columns",
         "explore: kept 7 of 11 rows (42.86% VRU)",
         "explore: hood table keeps 2 of 2 neighbourhoods (1+ collisions)",
         "explore: strongest Cramér's V is hour x day of week at 1.000",
         "explore: 1 null cells, 1 N/R rows, 2 NSA rows",
-        *(f"explore: wrote {tmp_path / name}" for name in FIGURE_FILES),
+        *(f"explore: wrote {exploration.out_dir / name}" for name in FIGURE_FILES),
     ]
 
 
-def test_explore_holds_its_detail_back_at_info(
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
+def test_explore_holds_its_detail_back_at_info(exploration: Exploration) -> None:
     """Keep the intermediate counts out of the info stream a person watches."""
-    with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.explore"):
-        explore(_raw(), tmp_path, hood_min_rows=1)
-
-    assert caplog.messages == [
+    assert [
+        record.getMessage() for record in exploration.records if record.levelno >= logging.INFO
+    ] == [
         "explore: kept 7 of 11 rows (42.86% VRU)",
-        *(f"explore: wrote {tmp_path / name}" for name in FIGURE_FILES),
+        *(f"explore: wrote {exploration.out_dir / name}" for name in FIGURE_FILES),
     ]
 
 

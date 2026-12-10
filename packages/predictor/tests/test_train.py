@@ -4,6 +4,9 @@ import json
 import logging
 import pickle
 import re
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
@@ -88,17 +91,42 @@ def _train_small_frame(
     return models, digest
 
 
+@dataclass(frozen=True)
+class Trained:
+    """Two module-wide ``train.run()`` calls, the first one's records, and both metrics files."""
+
+    root: Path
+    models: Path
+    digest: str
+    records: tuple[logging.LogRecord, ...]
+    first_metrics: bytes
+    second_metrics: bytes
+
+
+@pytest.fixture(scope="module")
+def trained(
+    tmp_path_factory: pytest.TempPathFactory,
+    recording: Callable[[logging.Logger], AbstractContextManager[list[logging.LogRecord]]],
+) -> Trained:
+    """Fit the matrix twice, keeping the first run's log and both metrics files."""
+    root = tmp_path_factory.mktemp("train")
+    with pytest.MonkeyPatch.context() as patch:
+        models, digest = _train_small_frame(root, patch)
+        with recording(train.log) as records:
+            train.run()
+        first_metrics = (models / train.METRICS_FILE).read_bytes()
+        train.run()
+        second_metrics = (models / train.METRICS_FILE).read_bytes()
+    return Trained(root, models, digest, tuple(records), first_metrics, second_metrics)
+
+
 def test_train_writes_reproducible_bundles_using_only_the_training_file(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    trained: Trained,
 ) -> None:
     """Exercise both samplers, both targets, the control pair, and pickle prediction."""
-    models, digest = _train_small_frame(tmp_path, monkeypatch)
+    models = trained.models
 
-    train.run()
-    metrics_path = models / train.METRICS_FILE
-    original = metrics_path.read_bytes()
-    metrics = json.loads(original)
+    metrics = json.loads(trained.first_metrics)
     records = metrics["candidates"]
     served = [record for record in records if record["served"]]
     controls = [record for record in records if not record["served"]]
@@ -110,7 +138,7 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     }
     assert metrics["random_state"] == train.RANDOM_STATE
     assert metrics["train_rows"] == TRAIN_ROWS
-    assert metrics["train_sha256"] == digest
+    assert metrics["train_sha256"] == trained.digest
     assert metrics["versions"] == {
         "scikit_learn": sklearn.__version__,
         "imbalanced_learn": imblearn.__version__,
@@ -153,43 +181,34 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         else:
             assert record["sampling"] is None
 
-    train.run()
-    assert metrics_path.read_bytes() == original
+    assert trained.second_metrics == trained.first_metrics
 
 
-def test_run_streams_each_candidate_and_closes_with_the_total(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
+def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) -> None:
     """Report a fit as it lands: the matrix takes minutes and completes out of dispatch order."""
-    models, digest = _train_small_frame(tmp_path, monkeypatch)
-
-    with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.train"):
-        train.run()
-
-    metrics = json.loads((models / train.METRICS_FILE).read_text(encoding="utf-8"))
+    metrics = json.loads(trained.first_metrics)
+    messages = [record.getMessage() for record in trained.records if record.levelno >= logging.INFO]
     scores = {record["id"]: record["cv_scores"] for record in metrics["candidates"]}
-    assert caplog.messages[0] == (
-        f"train: reading {tmp_path / 'processed' / train.TRAIN_FILE}, "
-        f"sha256 {digest[:12]} (matches the lock)"
+    assert messages[0] == (
+        f"train: reading {trained.root / 'processed' / train.TRAIN_FILE}, "
+        f"sha256 {trained.digest[:12]} (matches the lock)"
     )
-    assert caplog.messages[1] == "train: 74 snap nodes, 2+ collisions each"
+    assert messages[1] == "train: 74 snap nodes, 2+ collisions each"
 
-    dispatch = caplog.messages[2]
+    dispatch = messages[2]
     assert dispatch.startswith(
         f"train: fitting {len(scores)} candidates on {train.N_JOBS} workers: ",
     )
     assert sorted(dispatch.partition("workers: ")[2].split(", ")) == sorted(scores)
-    assert sorted(caplog.messages[3:-1]) == sorted(
+    assert sorted(messages[3:-1]) == sorted(
         f"train: finished {name} "
         f"(average precision {record[train.REFIT_METRIC]:.3f}, f1 {record['f1']:.3f})"
         for name, record in scores.items()
     )
     assert re.fullmatch(
         rf"train: fitted {len(scores)} candidates in \d+\.\ds; bundles and {train.METRICS_FILE} "
-        rf"under {re.escape(str(models))}/",
-        caplog.messages[-1],
+        rf"under {re.escape(str(trained.models))}/",
+        messages[-1],
     )
 
 

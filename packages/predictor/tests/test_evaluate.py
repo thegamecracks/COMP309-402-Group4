@@ -2,6 +2,7 @@
 
 import json
 import pickle
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
@@ -215,14 +216,37 @@ def _small_repo(
     return models
 
 
-def test_evaluate_publishes_the_report_registry_and_figures(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """One run writes the three artifacts the API and the report read, plus the figures."""
-    models = _small_repo(tmp_path, monkeypatch)
+@dataclass(frozen=True)
+class Published:
+    """One module-wide ``evaluate.run()``, the tree it wrote, and its style calls."""
 
-    evaluate.run()
+    root: Path
+    models: Path
+    style_calls: tuple[None, ...]
+
+
+@pytest.fixture(scope="module")
+def published(tmp_path_factory: pytest.TempPathFactory) -> Published:
+    """Publish one evaluation for the tests that assert a different part of it."""
+    root = tmp_path_factory.mktemp("evaluate")
+    style_calls: list[None] = []
+    real_style = evaluate.apply_style
+
+    def _spy() -> None:
+        """Record the call and then apply the style, so the figures still match."""
+        style_calls.append(None)
+        real_style()
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(evaluate, "apply_style", _spy)
+        models = _small_repo(root, patch)
+        evaluate.run()
+    return Published(root, models, tuple(style_calls))
+
+
+def test_evaluate_publishes_the_report_registry_and_figures(published: Published) -> None:
+    """One run writes the three artifacts the API and the report read, plus the figures."""
+    models = published.models
 
     manifest = json.loads((models / evaluate.MANIFEST_FILE).read_text())
     evaluation = json.loads((models / evaluate.EVALUATION_FILE).read_text())
@@ -241,7 +265,7 @@ def test_evaluate_publishes_the_report_registry_and_figures(
     assert (
         evaluation["test"]["sha256"]
         == sha256(
-            (tmp_path / "processed" / TEST_FILE).read_bytes(),
+            (published.root / "processed" / TEST_FILE).read_bytes(),
         ).hexdigest()
     )
     duplicates = {
@@ -253,7 +277,7 @@ def test_evaluate_publishes_the_report_registry_and_figures(
 
     assert "## Recommendation" in report
     assert f"`{CONTROL_ID}`" in report
-    figures = tmp_path / "figures" / "evaluate"
+    figures = published.root / "figures" / "evaluate"
     assert (figures / "roc-vru.png").is_file()
     assert (figures / "roc-control-ablation.png").is_file()
     for candidate_id in (*MATRIX_IDS, CONTROL_ID, CONTROL_CYCLIC_ID):
@@ -317,15 +341,6 @@ def test_evaluate_refuses_metrics_measured_on_another_training_split(
         evaluate.run()
 
 
-def test_evaluate_applies_the_shared_figure_style(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_evaluate_applies_the_shared_figure_style(published: Published) -> None:
     """Stage 6 and stage 1 must draw the same chart, so stage 6 applies the shared style."""
-    _small_repo(tmp_path, monkeypatch)
-    calls: list[None] = []
-    monkeypatch.setattr(evaluate, "apply_style", lambda: calls.append(None))
-
-    evaluate.run()
-
-    assert calls == [None]
+    assert published.style_calls == (None,)

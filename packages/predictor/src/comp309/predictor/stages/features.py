@@ -1,10 +1,13 @@
 """Stage 3 — select the model inputs and generate training snap nodes.
 
-The matrix keeps the cleaned file's values as text. Rewriting the coordinates as
-floats would reformat them, and the node list groups by the exact pair, so a
-reformatted pair would no longer match the cleaned frame it came from. The dtypes
-``dataset.md`` §3.1 names come back in the ``Pipeline``'s ``clean`` step, which
-coerces every row stage 5 fits or scores, so no reader has to trust the CSV text.
+The matrix keeps the cleaned file's values as text rather than re-deriving them
+from inferred dtypes. The node list groups by the exact pair, so the matrix has to
+stay comparable to the cleaned file it came from character for character, and
+reading the coordinates as floats would make that depend on pandas' float
+formatting round-tripping: a property of the current snapshot, not of the
+pipeline. The dtypes ``dataset.md`` §3.1 names come back in the ``Pipeline``'s
+``clean`` step, which coerces every row stage 5 fits or scores, so no reader has
+to trust the CSV text.
 """
 
 import json

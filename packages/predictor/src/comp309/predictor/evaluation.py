@@ -10,9 +10,20 @@ drift from the artifact it describes
 (``docs/adr/0007-serve-every-candidate.md``).
 """
 
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from typing import Annotated, Final, Literal, Self, get_args
 
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
+from comp309.predictor.model import FittedPipeline
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from sklearn.metrics import (
+    average_precision_score,
+    precision_recall_fscore_support,
+    roc_auc_score,
+)
 
 MANIFEST_FILE: Final = "manifest.json"
 """The registry the API serves, in the shape `docs/build/api.md` fixes."""
@@ -36,6 +47,15 @@ type Count = Annotated[int, Field(ge=0)]
 type Rate = Annotated[float, Field(ge=0, le=1)]
 type Probability = Annotated[float, Field(ge=0, le=1)]
 type Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+type FloatArray = npt.NDArray[np.float64]
+type BoolArray = npt.NDArray[np.bool_]
+type IndexArray = npt.NDArray[np.intp]
+
+DECISION_THRESHOLD: Final = 0.5
+"""The probability `POST /api/decisions` turns into a decision (`docs/build/api.md`)."""
+
+CONFIDENCE: Final = 0.95
+"""The share of the bootstrap distribution the published interval covers."""
 
 
 class _Artifact(BaseModel):
@@ -232,3 +252,221 @@ class Evaluation(_Artifact):
                 if name != candidate.id and name not in ids:
                     raise ValueError(f"{candidate.id} names unknown candidate {name!r}")
         return self
+
+
+@dataclass(frozen=True)
+class Degeneracy:
+    """Whether a candidate repeats another one's function, and the evidence for it."""
+
+    duplicate_of: str | None
+    """The earlier candidate whose test probabilities are bit-identical, if any."""
+    near_duplicate_of: tuple[str, ...]
+    """Candidates whose paired difference interval contains zero, if any."""
+    max_probability_delta: float
+    """The largest absolute probability difference from the closest other candidate."""
+
+
+def positive_probabilities(pipeline: FittedPipeline, features: pd.DataFrame) -> FloatArray:
+    """Score rows through the fitted pipeline and return the positive class's probability."""
+    probabilities = np.asarray(pipeline.predict_proba(features), dtype=np.float64)
+    positive = np.flatnonzero(np.asarray(pipeline.classes_) == 1)
+    if positive.size != 1:
+        raise ValueError(f"pipeline does not have exactly one positive class: {pipeline.classes_}")
+    return probabilities[:, int(positive[0])]
+
+
+def confusion_at(
+    target: BoolArray,
+    probabilities: FloatArray,
+    *,
+    threshold: float = DECISION_THRESHOLD,
+) -> Confusion:
+    """Count the four cells at the threshold the API turns a probability into a decision."""
+    predicted = probabilities >= threshold
+    positive = target.astype(bool)
+    return Confusion(
+        true_positive=int(np.count_nonzero(predicted & positive)),
+        false_positive=int(np.count_nonzero(predicted & ~positive)),
+        true_negative=int(np.count_nonzero(~predicted & ~positive)),
+        false_negative=int(np.count_nonzero(~predicted & positive)),
+    )
+
+
+def threshold_scores(
+    target: BoolArray,
+    probabilities: FloatArray,
+    *,
+    threshold: float = DECISION_THRESHOLD,
+) -> tuple[float, float, float]:
+    """Return positive-class precision, recall, and F1 at the served threshold."""
+    precision, recall, f1, _ = precision_recall_fscore_support(
+        target,
+        probabilities >= threshold,
+        average="binary",
+        zero_division=0,
+    )
+    return float(precision), float(recall), float(f1)
+
+
+def ranking_scores(target: BoolArray, probabilities: FloatArray) -> tuple[float, float]:
+    """Return the threshold-free scores: average precision and ROC AUC."""
+    return (
+        float(average_precision_score(target, probabilities)),
+        float(roc_auc_score(target, probabilities)),
+    )
+
+
+def draw_indices(
+    target: BoolArray,
+    *,
+    draws: int,
+    seed: int,
+    stratified: bool,
+) -> Iterator[IndexArray]:
+    """Yield one resample of row positions per draw, reproducibly from ``seed``.
+
+    Every candidate is scored on the same draw, which is what makes a difference
+    between two candidates' scores meaningful. The draws come from a generator
+    seeded once, so a worker that scores a single candidate regenerates the same
+    sequence without the parent sharing 70k-row index arrays with it.
+
+    A stratified draw resamples the positives and the negatives separately, so the
+    observed class balance survives the resampling and the interval describes the
+    distribution the service is scored on.
+    """
+    generator = np.random.default_rng(seed)
+    positive = np.flatnonzero(target)
+    negative = np.flatnonzero(~target)
+    for _ in range(draws):
+        if stratified:
+            yield np.concatenate(
+                (
+                    generator.choice(positive, positive.size),
+                    generator.choice(negative, negative.size),
+                ),
+            )
+        else:
+            yield generator.integers(0, target.size, target.size, dtype=np.intp)
+
+
+def bootstrap_scores(
+    target: BoolArray,
+    probabilities: FloatArray,
+    *,
+    draws: int,
+    seed: int,
+    stratified: bool,
+) -> FloatArray:
+    """Return the average precision of ``draws`` resamples, paired across candidates."""
+    return np.array(
+        [
+            average_precision_score(target[indices], probabilities[indices])
+            for indices in draw_indices(target, draws=draws, seed=seed, stratified=stratified)
+        ],
+        dtype=np.float64,
+    )
+
+
+def interval(scores: FloatArray) -> Interval:
+    """Return the percentile interval a bootstrap distribution supports."""
+    tail = (1 - CONFIDENCE) / 2
+    low, high = np.quantile(scores, [tail, 1 - tail])
+    return Interval(low=float(low), high=float(high))
+
+
+def degeneracy(
+    probabilities: dict[str, FloatArray],
+    scores: dict[str, FloatArray],
+) -> dict[str, Degeneracy]:
+    """Flag candidates that repeat another's function rather than adding a result.
+
+    Two tiers, because resampling makes ``class_weight`` redundant in two different
+    ways. A sampler that balances the classes exactly leaves ``class_weight`` as a
+    no-op, so the pair fits the same function and scores bit-identically: that is
+    ``duplicate_of``. A sampler that overshoots — ADASYN rounds its per-point sample
+    counts — leaves a small reweighting, so the pair differs without differing
+    measurably: that is ``near_duplicate_of``, and the paired difference interval is
+    what decides it, not a threshold on the probability gap.
+    """
+    ids = list(probabilities)
+    duplicates: dict[str, str] = {}
+    for position, candidate in enumerate(ids):
+        for earlier in ids[:position]:
+            if np.array_equal(probabilities[candidate], probabilities[earlier]):
+                duplicates[candidate] = earlier
+                break
+
+    tail = (1 - CONFIDENCE) / 2
+    near: dict[str, set[str]] = {candidate: set() for candidate in ids}
+    for position, first in enumerate(ids):
+        for second in ids[position + 1 :]:
+            if first in duplicates or second in duplicates:
+                continue
+            low, high = np.quantile(scores[first] - scores[second], [tail, 1 - tail])
+            if low <= 0.0 <= high:
+                near[first].add(second)
+                near[second].add(first)
+
+    verdicts: dict[str, Degeneracy] = {}
+    for candidate in ids:
+        deltas = [
+            float(np.max(np.abs(probabilities[candidate] - probabilities[other])))
+            for other in ids
+            if other != candidate
+        ]
+        verdicts[candidate] = Degeneracy(
+            duplicate_of=duplicates.get(candidate),
+            near_duplicate_of=tuple(sorted(near[candidate])),
+            max_probability_delta=min(deltas) if deltas else 0.0,
+        )
+    return verdicts
+
+
+def importances(
+    pipeline: FittedPipeline,
+    inputs: Sequence[str],
+) -> tuple[dict[str, float], dict[str, float]]:
+    """Aggregate the fitted model's importances to the inputs and keep the column detail.
+
+    The estimator is fitted on the encoder's output, so its ``feature_importances_`` or
+    coefficients name encoded columns — ``OCC_HOUR_sin``, ``LAT_WGS84`` — and the
+    review needs the share of each of the five inputs. The mapping comes from the
+    encoder's own ``get_feature_names_out`` rather than from a hardcoded column order,
+    so an encoding change moves both together.
+    """
+    encode = pipeline.named_steps["encode"]
+    names = [str(name) for name in encode.get_feature_names_out()]
+    values = _importance_values(pipeline.named_steps["model"], len(names))
+    total = float(values.sum())
+    if total <= 0:
+        raise ValueError(f"{type(pipeline.named_steps['model']).__name__} reports no importance")
+
+    shares = values / total
+    by_column = {name: float(share) for name, share in zip(names, shares, strict=True)}
+    by_input = dict.fromkeys(inputs, 0.0)
+    for name, share in by_column.items():
+        leaf = name.rsplit("__", maxsplit=1)[-1]
+        match = next(
+            (feature for feature in inputs if leaf == feature or leaf.startswith(f"{feature}_")),
+            None,
+        )
+        if match is None:
+            named = ", ".join(inputs)
+            raise ValueError(f"encoded column {name!r} names none of the inputs: {named}")
+        by_input[match] += share
+    return by_input, by_column
+
+
+def _importance_values(model: object, expected: int) -> FloatArray:
+    """Read the fitted estimator's per-column importance, whichever form it reports."""
+    fitted = getattr(model, "feature_importances_", None)
+    if fitted is not None:
+        values = np.asarray(fitted, dtype=np.float64)
+    else:
+        coefficients = getattr(model, "coef_", None)
+        if coefficients is None:
+            raise TypeError(f"{type(model).__name__} reports neither importances nor coefficients")
+        values = np.abs(np.asarray(coefficients, dtype=np.float64)).ravel()
+    if values.size != expected:
+        raise ValueError(f"estimator reports {values.size} importances for {expected} columns")
+    return values

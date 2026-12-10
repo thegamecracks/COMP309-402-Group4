@@ -3,6 +3,8 @@
 Data Analytics Group 4 Project, using the [Toronto Police Service](https://data.tps.ca/pages/open-data)
 datasets.
 
+![Frontend](docs/images/frontend.jpg)
+
 ## What is expected
 
 A classifier over a TPS dataset, served by a FastAPI app and exercised from a client against rows the

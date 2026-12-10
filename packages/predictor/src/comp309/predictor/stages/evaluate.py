@@ -40,6 +40,7 @@ from comp309.predictor.evaluation import (
     ranking_scores,
     threshold_scores,
 )
+from comp309.predictor.figures import apply_style
 from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.report import (
@@ -418,6 +419,7 @@ def _write_figures(
     targets: dict[str, np.ndarray],
 ) -> int:
     """Draw each candidate's confusion matrix and ROC, plus the per-label overlays."""
+    apply_style()
     curves: dict[str, RocCurve] = {}
     for candidate in candidates:
         target = targets[candidate.label]

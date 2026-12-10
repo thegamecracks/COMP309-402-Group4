@@ -315,3 +315,17 @@ def test_evaluate_refuses_metrics_measured_on_another_training_split(
 
     with pytest.raises(RuntimeError, match="different"):
         evaluate.run()
+
+
+def test_evaluate_applies_the_shared_figure_style(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Stage 6 and stage 1 must draw the same chart, so stage 6 applies the shared style."""
+    _small_repo(tmp_path, monkeypatch)
+    calls: list[None] = []
+    monkeypatch.setattr(evaluate, "apply_style", lambda: calls.append(None))
+
+    evaluate.run()
+
+    assert calls == [None]

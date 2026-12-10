@@ -73,6 +73,15 @@ the mean validation scores, fitted estimator parameters, the searched space and 
 count, the library versions, seed, and the worker and thread counts it ran under in
 `models/metrics.json`. Stage 6 uses the locked `test.*` for final scoring.
 
+Two properties of this matrix need care when reading `metrics.json`. Resampling can make
+`class_weight` redundant: every SMOTE pair fits the same coefficients or tree and publishes
+identical validation scores with and without `class_weight="balanced"`, and the ADASYN pairs
+differ only in the last digits. Stage 6 should flag such a degenerate pair instead of reporting it
+as an independent result. Also, stage 5's precision, recall, and F1 use the default 0.5 probability
+threshold. Both controls score zero there, yet their average precision is in the same range as the
+served candidates, so the zero is a threshold effect, not evidence that the control carries no
+signal.
+
 ## Evaluation protocol
 
 Score every candidate on the same locked `test.*` at the observed class balance. Report

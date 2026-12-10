@@ -655,12 +655,13 @@ saturating cells are division x neighbourhood (0.915) and nothing else."""
 def render_numeric_corr(corr: pd.DataFrame, out_dir: Path) -> Path:
     """Heatmap of `DataFrame.corr()`, the course's correlation call, on the numeric columns."""
     fig, ax = plt.subplots(figsize=(7, 5.5))
+    # Symmetric bounds put vlag's midpoint at zero; seaborn's center path still calls
+    # the deprecated Colormap.set_bad, so leave center unset.
     sns.heatmap(
         corr,
         annot=True,
         fmt=".2f",
         cmap="vlag",
-        center=0.0,
         vmin=-1.0,
         vmax=1.0,
         square=True,

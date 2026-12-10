@@ -10,6 +10,7 @@ dev = [
     "coverage>=7.18.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.8.0",
     "ruff>=0.17.6",
     "ty>=0.0.110",
 ]
@@ -19,7 +20,7 @@ branch = true
 source_pkgs = ["comp309"]
 
 [tool.pytest]
-addopts = ["--cov", "--cov-report="]
+addopts = ["--cov", "--cov-report=", "-n", "4", "--dist", "loadscope"]
 anyio_mode = "auto"
 testpaths = ["packages/*/tests"]
 

@@ -98,6 +98,7 @@ class Trained:
     root: Path
     models: Path
     digest: str
+    workers: int
     records: tuple[logging.LogRecord, ...]
     first_metrics: bytes
     second_metrics: bytes
@@ -108,16 +109,30 @@ def trained(
     tmp_path_factory: pytest.TempPathFactory,
     recording: Callable[[logging.Logger], AbstractContextManager[list[logging.LogRecord]]],
 ) -> Trained:
-    """Fit the matrix twice, keeping the first run's log and both metrics files."""
+    """Fit the matrix twice, keeping the first run's log and both metrics files.
+
+    The fits run in this process so the coverage gate sees ``_fit`` and the steps
+    it builds: a joblib worker reports nothing, which left stage 5's core at 73%.
+    """
     root = tmp_path_factory.mktemp("train")
     with pytest.MonkeyPatch.context() as patch:
         models, digest = _train_small_frame(root, patch)
+        patch.setattr(train, "N_JOBS", 1)
+        workers = train.N_JOBS
         with recording(train.log) as records:
             train.run()
         first_metrics = (models / train.METRICS_FILE).read_bytes()
         train.run()
         second_metrics = (models / train.METRICS_FILE).read_bytes()
-    return Trained(root, models, digest, tuple(records), first_metrics, second_metrics)
+    return Trained(
+        root,
+        models,
+        digest,
+        workers,
+        tuple(records),
+        first_metrics,
+        second_metrics,
+    )
 
 
 def test_train_writes_reproducible_bundles_using_only_the_training_file(
@@ -185,7 +200,7 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
 
 
 def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) -> None:
-    """Report a fit as it lands: the matrix takes minutes and completes out of dispatch order."""
+    """Report a fit as it lands, then close with the total the matrix took."""
     metrics = json.loads(trained.first_metrics)
     messages = [record.getMessage() for record in trained.records if record.levelno >= logging.INFO]
     scores = {record["id"]: record["cv_scores"] for record in metrics["candidates"]}
@@ -197,7 +212,7 @@ def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) 
 
     dispatch = messages[2]
     assert dispatch.startswith(
-        f"train: fitting {len(scores)} candidates on {train.N_JOBS} workers: ",
+        f"train: fitting {len(scores)} candidates on {trained.workers} workers: ",
     )
     assert sorted(dispatch.partition("workers: ")[2].split(", ")) == sorted(scores)
     assert sorted(messages[3:-1]) == sorted(

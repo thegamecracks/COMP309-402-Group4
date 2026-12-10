@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 
 from comp309.api.logging import LogVerbosity, setup_logging
-from comp309.api.routers import decisions, models
+from comp309.api.routers import decisions, metrics, models
 from fastapi import APIRouter, FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
@@ -77,5 +77,6 @@ def _make_api_router() -> APIRouter:
     """Mount every domain router under its API prefix."""
     api = APIRouter()
     api.include_router(decisions.router, prefix="/decisions")
+    api.include_router(metrics.router)
     api.include_router(models.router, prefix="/models")
     return api

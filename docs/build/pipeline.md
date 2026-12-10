@@ -78,6 +78,9 @@ notebook, figure script, or API handler applies a transform outside it.
 - `packages/predictor/src/comp309/predictor/report.py` — stage 6's renderers and markdown,
   beside `figures.py`; `evaluation.py` holds the schema, metrics, and bootstrap the report
   reads, so the API imports the wire schema without loading matplotlib.
+- `packages/predictor/src/comp309/predictor/lock.py` — the split lock document
+  (`SplitStats`), the partition names, and the one verification stages 4–6 call; a failure
+  names the stage that rebuilds the lock.
 - `packages/predictor/src/comp309/predictor/cli.py` — the `comp309-predictor` entry point:
 
   ```sh

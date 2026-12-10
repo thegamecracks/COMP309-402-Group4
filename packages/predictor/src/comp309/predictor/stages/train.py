@@ -5,7 +5,6 @@ import logging
 import os
 import pickle
 from dataclasses import dataclass
-from hashlib import file_digest
 from itertools import product
 from pathlib import Path
 from time import perf_counter
@@ -16,10 +15,11 @@ import pandas as pd
 import sklearn
 from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
+from comp309.predictor.lock import TRAIN_FILE, verify
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
 from comp309.predictor.snap import choose_threshold, measure_counts
 from comp309.predictor.stages.features import FEATURE_COLUMNS
-from comp309.predictor.stages.split import RANDOM_STATE, SPLIT_STATS_FILE, TRAIN_FILE, SplitStats
+from comp309.predictor.stages.split import RANDOM_STATE
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from imblearn.over_sampling import ADASYN, SMOTE
 from imblearn.pipeline import Pipeline as ImblearnPipeline
@@ -104,10 +104,8 @@ CANDIDATES: Final = (
 def run() -> None:
     """Read the training split, fit the matrix and controls, and publish their artifacts."""
     started = perf_counter()
-    source = PROCESSED_DIR / TRAIN_FILE
-    if not source.is_file():
-        raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor split` first.")
-    train_sha256 = _locked_train_digest(source)
+    locked = verify(TRAIN_FILE, PROCESSED_DIR)
+    source, train_sha256 = locked.path, locked.sha256
     log.info("train: reading %s, sha256 %s (matches the lock)", source, train_sha256[:12])
     columns = [*FEATURE_COLUMNS, *LABELS]
     train = pd.read_csv(source, usecols=columns)
@@ -258,23 +256,6 @@ def _fit_bundle(
     with (output / f"{candidate.id}.pkl").open("wb") as handle:
         pickle.dump(bundle, handle, protocol=pickle.HIGHEST_PROTOCOL)
     return record
-
-
-def _locked_train_digest(source: Path) -> str:
-    """Verify the training file against stage 4's lock and return the locked digest."""
-    lock = PROCESSED_DIR / SPLIT_STATS_FILE
-    if not lock.is_file():
-        raise FileNotFoundError(f"{lock} is missing. Run `uv run comp309-predictor split` first.")
-    stats = SplitStats.model_validate_json(lock.read_text(encoding="utf-8"))
-    with source.open("rb") as artifact:
-        digest = file_digest(artifact, "sha256").hexdigest()
-    locked = stats.sha256[TRAIN_FILE]
-    if digest != locked:
-        raise RuntimeError(
-            f"{source} does not match the digest locked in {lock}. "
-            "Delete it and rerun `uv run comp309-predictor split`.",
-        )
-    return locked
 
 
 def _sampling(pipeline: FittedPipeline) -> dict[str, object] | None:

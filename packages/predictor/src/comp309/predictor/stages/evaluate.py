@@ -4,7 +4,6 @@ import json
 import logging
 import os
 import shutil
-from hashlib import file_digest
 from pathlib import Path
 from time import perf_counter
 from typing import Final, Literal, cast
@@ -42,6 +41,7 @@ from comp309.predictor.evaluation import (
 )
 from comp309.predictor.figures import apply_style
 from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
+from comp309.predictor.lock import TEST_FILE, TRAIN_FILE, SplitStats, verify
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.report import (
     COMPARISON_FILE,
@@ -53,13 +53,7 @@ from comp309.predictor.report import (
 )
 from comp309.predictor.serving import load_bundles
 from comp309.predictor.stages.features import FEATURE_COLUMNS
-from comp309.predictor.stages.split import (
-    RANDOM_STATE,
-    SPLIT_STATS_FILE,
-    TEST_FILE,
-    TRAIN_FILE,
-    SplitStats,
-)
+from comp309.predictor.stages.split import RANDOM_STATE
 from comp309.predictor.stages.train import (
     BLAS_THREADS,
     METRICS_FILE,
@@ -83,8 +77,8 @@ LABELS: Final = (LABEL, SECONDARY_LABEL)
 def run() -> None:
     """Read the locked test partition, score every bundle, and publish the report."""
     started = perf_counter()
-    stats, test_sha256 = _locked_test()
-    source = PROCESSED_DIR / TEST_FILE
+    locked = verify(TEST_FILE, PROCESSED_DIR)
+    source, stats, test_sha256 = locked.path, locked.stats, locked.sha256
     metrics = _read_metrics(stats)
 
     records = cast("list[dict[str, object]]", metrics["candidates"])
@@ -197,25 +191,6 @@ def run() -> None:
         len(candidates),
         perf_counter() - started,
     )
-
-
-def _locked_test() -> tuple[SplitStats, str]:
-    """Verify the test file against stage 4's lock and return the lock and its digest."""
-    source = PROCESSED_DIR / TEST_FILE
-    if not source.is_file():
-        raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor split` first.")
-    lock = PROCESSED_DIR / SPLIT_STATS_FILE
-    if not lock.is_file():
-        raise FileNotFoundError(f"{lock} is missing. Run `uv run comp309-predictor split` first.")
-    stats = SplitStats.model_validate_json(lock.read_text(encoding="utf-8"))
-    with source.open("rb") as artifact:
-        digest = file_digest(artifact, "sha256").hexdigest()
-    if digest != stats.sha256[TEST_FILE]:
-        raise RuntimeError(
-            f"{source} does not match the digest locked in {lock}. "
-            "Delete it and rerun `uv run comp309-predictor split`.",
-        )
-    return stats, digest
 
 
 def _read_metrics(stats: SplitStats) -> dict[str, object]:

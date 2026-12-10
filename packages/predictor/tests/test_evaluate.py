@@ -10,10 +10,10 @@ import numpy as np
 import pandas as pd
 import pytest
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
+from comp309.predictor.lock import SPLIT_STATS_FILE, TEST_FILE, TRAIN_FILE, SplitStats
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import evaluate
 from comp309.predictor.stages.features import FEATURE_COLUMNS
-from comp309.predictor.stages.split import SPLIT_STATS_FILE, TEST_FILE, TRAIN_FILE, SplitStats
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression

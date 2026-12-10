@@ -6,4 +6,9 @@
  */
 import type { DecisionResult } from './decisionResult.ts';
 
-export type MakeDecisionWithAllModels200 = { [key: string]: DecisionResult };
+/**
+ * Every served candidate's decision for the same row.
+ */
+export interface DecisionBatch {
+  decisions: DecisionResult[];
+}

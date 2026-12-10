@@ -1,19 +1,13 @@
 /**
- * Speculative wire shapes for the responses `docs/build/api.md` promises but the
- * server has not implemented yet.
+ * The wire shapes the hand-written helpers still guess at.
  *
  * The generated client in `src/api/` is the current contract: Orval builds it
- * from `GET /api/openapi.json`, so `/api/decisions`, `/api/decisions/all`, and
- * `/api/models` already have authoritative request and response types there.
- * This file holds only the pending shapes the hand-written helpers in `./api`
- * guess at (`/nodes` and the scaffold's `/decisions/all` map), and it shrinks as
- * Orval starts emitting those routes.
+ * from `GET /api/openapi.json`, so `/api/models`, `/api/nodes`,
+ * `/api/decisions`, and `/api/decisions/all` all have authoritative request and
+ * response types there. What remains here is the scaffold's compare-all map and
+ * error envelope, which the client's own components read; it shrinks as the
+ * generated routes replace those helpers (#34).
  */
-
-import type { Day, LatLng, Month } from './features';
-
-/** `GET /nodes`: snap nodes as `{lat, lng}` objects, bare or under a `nodes` key. */
-export type NodesResponse = LatLng[] | { nodes?: unknown };
 
 /**
  * One candidate's row in the compare-all table. `api.md`'s envelope carries a
@@ -24,15 +18,6 @@ export interface CandidateDecision {
   decision: string | null;
   probability: number | null;
   value: number | null;
-}
-
-/** The pending `POST /decisions` request: one flat object of feature name to value. */
-export interface PredictRequest {
-  OCC_HOUR: number;
-  OCC_DOW: Day;
-  OCC_MONTH: Month;
-  LAT_WGS84: number;
-  LONG_WGS84: number;
 }
 
 /** A `4xx` body: per-field validation messages, or a plain message for other errors. */

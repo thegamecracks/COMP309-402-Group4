@@ -1,4 +1,4 @@
-import type { PredictRequest } from './contract';
+import type { ComparisonRequest } from '../api/model';
 
 export interface LatLng {
   lat: number;
@@ -49,7 +49,7 @@ export const parseFrom = <T extends string>(values: readonly T[], value: string)
   values.find((v) => v === value) ?? values[0];
 
 /** One flat object of feature name → value, in the bundle's feature order. */
-export const buildRequest = (hour: number, dow: Day, month: Month, node: LatLng): PredictRequest => ({
+export const buildRequest = (hour: number, dow: Day, month: Month, node: LatLng): ComparisonRequest => ({
   OCC_HOUR: hour,
   OCC_DOW: dow,
   OCC_MONTH: month,

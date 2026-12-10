@@ -8,7 +8,7 @@
 import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from 'msw';
 import { HttpResponse, http } from 'msw';
 
-import type { DecisionResult, MakeDecisionWithAllModels200 } from '../model';
+import type { ComparisonRequest, DecisionBatch, DecisionRequest, DecisionResult } from '../model';
 
 import {
   getMakeDecisionWithAllModelsResponseMock,
@@ -23,12 +23,14 @@ export {
 export const getMakeDecisionWithModelMockHandler = (
   overrideResponse?:
     | DecisionResult
-    | ((info: Parameters<HttpResponseResolver<PathParams, unknown[]>>[0]) => Promise<DecisionResult> | DecisionResult),
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, DecisionRequest>>[0],
+      ) => Promise<DecisionResult> | DecisionResult),
   options?: RequestHandlerOptions,
 ) => {
-  return http.post<PathParams, unknown[]>(
+  return http.post<PathParams, DecisionRequest>(
     '*/api/decisions',
-    async (info: Parameters<HttpResponseResolver<PathParams, unknown[]>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, DecisionRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'
@@ -44,15 +46,15 @@ export const getMakeDecisionWithModelMockHandler = (
 
 export const getMakeDecisionWithAllModelsMockHandler = (
   overrideResponse?:
-    | MakeDecisionWithAllModels200
+    | DecisionBatch
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, unknown[]>>[0],
-      ) => Promise<MakeDecisionWithAllModels200> | MakeDecisionWithAllModels200),
+        info: Parameters<HttpResponseResolver<PathParams, ComparisonRequest>>[0],
+      ) => Promise<DecisionBatch> | DecisionBatch),
   options?: RequestHandlerOptions,
 ) => {
-  return http.post<PathParams, unknown[]>(
+  return http.post<PathParams, ComparisonRequest>(
     '*/api/decisions/all',
-    async (info: Parameters<HttpResponseResolver<PathParams, unknown[]>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, ComparisonRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'

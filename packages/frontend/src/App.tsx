@@ -72,7 +72,7 @@ const App = () => {
   const busy = () => isBusy(predictState()) || isBusy(compareState());
 
   onSettled(() => {
-    // `/nodes` has no generated route yet; `getNodes` is the speculative client.
+    // `getNodes` normalizes the response; #34 can use Orval's node hook instead.
     getNodes()
       .then(setNodes)
       .catch(() => setNodes([]));
@@ -93,7 +93,7 @@ const App = () => {
 
   const requestJson = () => {
     const point = node();
-    return point ? JSON.stringify(Object.values(buildRequest(hour(), dow(), month(), point))) : '';
+    return point ? JSON.stringify({ ...buildRequest(hour(), dow(), month(), point), model: model() }) : '';
   };
 
   const submit = () => {
@@ -102,19 +102,14 @@ const App = () => {
     if (!point || !candidate || !inScope() || busy()) return;
     // One result at a time: a stale compare table would sit beside the new row.
     compare.reset();
-    // The scaffold takes `list[object]`; when the pending contract's flat
-    // object lands, Orval's body type changes and this drops the list wrap.
-    decision.mutate({
-      data: Object.values(buildRequest(hour(), dow(), month(), point)),
-      params: { model: candidate },
-    });
+    decision.mutate({ data: { ...buildRequest(hour(), dow(), month(), point), model: candidate } });
   };
 
   const compareAll = () => {
     const point = node();
     if (!point || !inScope() || busy()) return;
     decision.reset();
-    compare.mutate({ data: Object.values(buildRequest(hour(), dow(), month(), point)) });
+    compare.mutate({ data: buildRequest(hour(), dow(), month(), point) });
   };
 
   return (

@@ -7,7 +7,10 @@
 
 export * from './algorithm.ts';
 export * from './balance.ts';
+export * from './comparisonRequest.ts';
 export * from './count.ts';
+export * from './decisionBatch.ts';
+export * from './decisionRequest.ts';
 export * from './decisionResult.ts';
 export * from './encoding.ts';
 export * from './healthResponse.ts';
@@ -16,13 +19,13 @@ export * from './interval.ts';
 export * from './labelSummary.ts';
 export * from './lockedTest.ts';
 export * from './lockedTestLabels.ts';
-export * from './makeDecisionWithAllModels200.ts';
-export * from './makeDecisionWithModelParams.ts';
 export * from './manifest.ts';
 export * from './manifestModel.ts';
 export * from './modelMetrics.ts';
+export * from './nodesResponse.ts';
 export * from './probability.ts';
 export * from './rate.ts';
 export * from './sha256.ts';
+export * from './snapNode.ts';
 export * from './validationError.ts';
 export * from './validationErrorCtx.ts';

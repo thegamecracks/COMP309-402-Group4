@@ -10,29 +10,26 @@ import { useMutation } from '@tanstack/solid-query';
 import type { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import axios from 'axios';
 
-import type {
-  DecisionResult,
-  HTTPValidationError,
-  MakeDecisionWithAllModels200,
-  MakeDecisionWithModelParams,
-} from '../model';
+import type { ComparisonRequest, DecisionBatch, DecisionRequest, DecisionResult, HTTPValidationError } from '../model';
 
 /**
- * Make a prediction with the given model and input.
+ * Score one row with the named candidate.
+ *
+ * The row is validated against that candidate's own bundle and scored by its
+ * pipeline; the app applies no transform of its own.
+ *
+ * :raises HTTPException: With 400 for an unknown candidate or a value the bundle
+ *     does not accept, and 503 when no registry was published.
  * @summary Make Decision With Model
  */
 export const makeDecisionWithModel = (
-  makeDecisionWithModelBody: unknown[],
-  params: MakeDecisionWithModelParams,
+  decisionRequest: DecisionRequest,
   options?: AxiosRequestConfig,
 ): Promise<AxiosResponse<DecisionResult>> => {
-  return axios.post(`${import.meta.env.PUBLIC_API_URL || ''}/api/decisions`, makeDecisionWithModelBody, {
-    ...options,
-    params: { ...params, ...options?.params },
-  });
+  return axios.post(`${import.meta.env.PUBLIC_API_URL || ''}/api/decisions`, decisionRequest, options);
 };
 
-export const getMakeDecisionWithModelUrl = (params: MakeDecisionWithModelParams) => {
+export const getMakeDecisionWithModelUrl = () => {
   return axios
     .create({
       baseURL: '',
@@ -41,7 +38,6 @@ export const getMakeDecisionWithModelUrl = (params: MakeDecisionWithModelParams)
     .getUri({
       url: `${import.meta.env.PUBLIC_API_URL || ''}/api/decisions`,
       baseURL: '',
-      params,
     });
 };
 
@@ -75,21 +71,27 @@ export const getMakeDecisionWithModelMutationOptions = <
     Awaited<ReturnType<typeof makeDecisionWithModel>>,
     MakeDecisionWithModelMutationVariables
   > = (props) => {
-    const { data, params } = props ?? {};
+    const { data } = props ?? {};
 
-    return makeDecisionWithModel(data, params, axiosOptions);
+    return makeDecisionWithModel(data, axiosOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
 export type MakeDecisionWithModelMutationResult = NonNullable<Awaited<ReturnType<typeof makeDecisionWithModel>>>;
-export type MakeDecisionWithModelMutationBody = unknown[];
+export type MakeDecisionWithModelMutationBody = DecisionRequest;
 export type MakeDecisionWithModelMutationError = AxiosError<HTTPValidationError>;
-export type MakeDecisionWithModelMutationVariables = { data: unknown[]; params: MakeDecisionWithModelParams };
+export type MakeDecisionWithModelMutationVariables = { data: DecisionRequest };
 
 /**
- * Make a prediction with the given model and input.
+ * Score one row with the named candidate.
+ *
+ * The row is validated against that candidate's own bundle and scored by its
+ * pipeline; the app applies no transform of its own.
+ *
+ * :raises HTTPException: With 400 for an unknown candidate or a value the bundle
+ *     does not accept, and 503 when no registry was published.
  * @summary Make Decision With Model
  */
 export const useMakeDecisionWithModel = <TError = AxiosError<HTTPValidationError>, TContext = unknown>(
@@ -112,18 +114,20 @@ export const useMakeDecisionWithModel = <TError = AxiosError<HTTPValidationError
   return useMutation(() => getMakeDecisionWithModelMutationOptions(options), queryClient);
 };
 /**
- * Make a prediction across all models with the given input.
+ * Score one row with every served candidate, in the manifest's order.
+ *
+ * The row is validated once against the first candidate's bundle, because the
+ * registry refuses a directory whose bundles disagree about the accepted values.
+ *
+ * :raises HTTPException: With 400 for a value the bundles do not accept, and 503
+ *     when no registry was published.
  * @summary Make Decision With All Models
  */
 export const makeDecisionWithAllModels = (
-  makeDecisionWithAllModelsBody: unknown[],
+  comparisonRequest: ComparisonRequest,
   options?: AxiosRequestConfig,
-): Promise<AxiosResponse<MakeDecisionWithAllModels200>> => {
-  return axios.post(
-    `${import.meta.env.PUBLIC_API_URL || ''}/api/decisions/all`,
-    makeDecisionWithAllModelsBody,
-    options,
-  );
+): Promise<AxiosResponse<DecisionBatch>> => {
+  return axios.post(`${import.meta.env.PUBLIC_API_URL || ''}/api/decisions/all`, comparisonRequest, options);
 };
 
 export const getMakeDecisionWithAllModelsUrl = () => {
@@ -179,12 +183,18 @@ export const getMakeDecisionWithAllModelsMutationOptions = <
 export type MakeDecisionWithAllModelsMutationResult = NonNullable<
   Awaited<ReturnType<typeof makeDecisionWithAllModels>>
 >;
-export type MakeDecisionWithAllModelsMutationBody = unknown[];
+export type MakeDecisionWithAllModelsMutationBody = ComparisonRequest;
 export type MakeDecisionWithAllModelsMutationError = AxiosError<HTTPValidationError>;
-export type MakeDecisionWithAllModelsMutationVariables = { data: unknown[] };
+export type MakeDecisionWithAllModelsMutationVariables = { data: ComparisonRequest };
 
 /**
- * Make a prediction across all models with the given input.
+ * Score one row with every served candidate, in the manifest's order.
+ *
+ * The row is validated once against the first candidate's bundle, because the
+ * registry refuses a directory whose bundles disagree about the accepted values.
+ *
+ * :raises HTTPException: With 400 for a value the bundles do not accept, and 503
+ *     when no registry was published.
  * @summary Make Decision With All Models
  */
 export const useMakeDecisionWithAllModels = <TError = AxiosError<HTTPValidationError>, TContext = unknown>(

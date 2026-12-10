@@ -6,12 +6,24 @@
  */
 import { faker } from '@faker-js/faker';
 
-import type { DecisionResult, MakeDecisionWithAllModels200 } from '../model';
+import type { DecisionBatch, DecisionResult } from '../model';
 
 export const getMakeDecisionWithModelResponseMock = (
   overrideResponse: Partial<Extract<DecisionResult, object>> = {},
-): DecisionResult => ({ value: faker.number.float({ fractionDigits: 2 }), ...overrideResponse });
+): DecisionResult => ({
+  decision: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  probability: faker.number.float({ fractionDigits: 2 }),
+  model: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
 
-export const getMakeDecisionWithAllModelsResponseMock = (): MakeDecisionWithAllModels200 => ({
-  [faker.string.alphanumeric(5)]: { value: faker.number.float({ fractionDigits: 2 }) },
+export const getMakeDecisionWithAllModelsResponseMock = (
+  overrideResponse: Partial<Extract<DecisionBatch, object>> = {},
+): DecisionBatch => ({
+  decisions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    decision: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    probability: faker.number.float({ fractionDigits: 2 }),
+    model: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
+  ...overrideResponse,
 });

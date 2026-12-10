@@ -9,7 +9,8 @@
  * Orval starts emitting them.
  */
 
-import type { CandidateDecision, NodesResponse } from './contract';
+import type { NodesResponse } from '../api/model';
+import type { CandidateDecision } from './contract';
 import type { LatLng } from './features';
 
 /** A JSON object, so unknown bodies can be narrowed before their fields are read. */
@@ -104,5 +105,5 @@ export const parseAllDecisions = (body: unknown): CandidateDecision[] | null => 
   return rows.length > 0 ? rows : null;
 };
 
-/** `GET /nodes`, the pending snap-node route. */
+/** `GET /nodes`, which Orval now generates a hook for; #34 replaces this helper. */
 export const getNodes = async (): Promise<LatLng[]> => normalizeNodes(await request<NodesResponse>('/nodes'));

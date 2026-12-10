@@ -6,8 +6,10 @@
  */
 
 /**
- * A single model's prediction for one set of features.
+ * One candidate's decision for one row, and the probability behind it.
  */
 export interface DecisionResult {
-  value: number;
+  decision: string;
+  probability: number;
+  model: string;
 }

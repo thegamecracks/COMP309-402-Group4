@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from comp309.predictor.stages.clean import run as run_clean
 from comp309.predictor.stages.explore import run as run_explore
+from comp309.predictor.stages.features import run as run_features
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,11 @@ STAGES: tuple[Stage, ...] = (
         name="clean",
         description="The frozen modelling frame into data/processed/.",
         run=run_clean,
+    ),
+    Stage(
+        name="features",
+        description="The five model inputs into data/processed/features.csv.gz.",
+        run=run_features,
     ),
 )
 """Stages 1-6 in pipeline order. Stage 7 (serve) is the API, not a stage."""

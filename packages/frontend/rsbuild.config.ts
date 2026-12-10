@@ -3,48 +3,41 @@ import { pluginSolid } from '@rsbuild/plugin-solid';
 import { pluginTailwindcss } from '@rsbuild/plugin-tailwindcss';
 import { themeBootstrapScript } from './src/lib/theme';
 
-// In dev the client calls the API through this proxy, so the two halves run as
-// separate processes with no CORS config (docs/build/api.md). Override with API_ORIGIN.
-const apiOrigin = process.env.API_ORIGIN ?? 'http://127.0.0.1:5000';
-
-interface ProxyResponse {
-  headersSent?: boolean;
-  writeHead?: (status: number, headers?: Record<string, string>) => void;
-  end?: (body?: string) => void;
-}
-
-// The client shows "API offline" on its own, so a refused connection while the FastAPI
-// app is down stays quiet instead of printing a red HPM stack per page load.
-const onProxyError = (err: unknown, _req: unknown, res: unknown) => {
-  if ((err as { code?: string }).code === 'ECONNREFUSED') {
-    const r = res as ProxyResponse;
-    if (r.writeHead && r.end && !r.headersSent) {
-      r.writeHead(503, { 'Content-Type': 'application/json' });
-      r.end('{"message":"API offline"}');
-    }
-    return;
-  }
-  console.error('[proxy]', err);
-};
-
-const proxy = Object.fromEntries(
-  ['/api', '/nodes'].map((path) => [path, { target: apiOrigin, changeOrigin: true, on: { error: onProxyError } }]),
-);
+// Dev talks to a separately running `uv run comp309-api`; the build posts to its
+// own origin because the FastAPI app serves the bundle (docs/build/api.md).
+const devApiOrigin = 'http://localhost:5000';
 
 // Docs: https://rsbuild.rs/config/
-export default defineConfig({
-  plugins: [pluginSolid(), pluginTailwindcss()],
-  html: {
-    title: 'VRU collision classifier',
-    // Apply the saved theme before first paint so there is no flash.
-    tags: [
-      {
-        tag: 'script',
-        head: true,
-        append: false,
-        children: themeBootstrapScript(),
+export default defineConfig(({ command }) => {
+  const apiBaseUrl = process.env.PUBLIC_API_URL ?? (command === 'dev' ? devApiOrigin : '');
+
+  return {
+    plugins: [pluginSolid(), pluginTailwindcss()],
+    source: {
+      // The generated client reads this at runtime; define it per mode so the
+      // dev server calls the API directly and the build stays relative.
+      define: {
+        'import.meta.env.PUBLIC_API_URL': JSON.stringify(apiBaseUrl),
       },
-    ],
-  },
-  server: { proxy },
+    },
+    html: {
+      title: 'VRU collision classifier',
+      // Apply the saved theme before first paint so there is no flash.
+      tags: [
+        {
+          tag: 'script',
+          head: true,
+          append: false,
+          children: themeBootstrapScript(),
+        },
+      ],
+    },
+    output: {
+      // The API mounts this directory at `GET /`.
+      distPath: { root: '../api/src/comp309/api/frontend' },
+      // Only the build owns this directory; a dev server writes to memory and must
+      // not wipe the bundle the API is already serving.
+      cleanDistPath: command === 'build' ? { enable: true, keep: [/\.gitkeep$/] } : false,
+    },
+  };
 });

@@ -16,9 +16,9 @@ export default defineConfig({
       client: 'solid-query',
       schemas: 'src/api/model',
       mode: 'tags-split',
-      // Relative by default: the dev server proxies `/api` and the built client
-      // is served by the API, so production needs no URL config. Set
-      // PUBLIC_API_URL only to point a build at a different origin.
+      // Relative by default: the built client is served by the API, so production
+      // needs no URL config. Rsbuild defines PUBLIC_API_URL as the dev origin for
+      // `rsbuild` and as '' for `rsbuild build`; set it yourself only to override.
       baseUrl: {
         runtime: "import.meta.env.PUBLIC_API_URL || ''",
       },

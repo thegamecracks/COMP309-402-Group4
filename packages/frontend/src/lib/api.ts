@@ -39,10 +39,13 @@ const messageOf = (body: unknown, status: number): string => {
   return `Request failed (${status})`;
 };
 
-const request = async <T>(url: string, init?: RequestInit): Promise<T> => {
+/** Empty in a build, so requests stay relative to the API that serves the bundle. */
+const API_BASE_URL = import.meta.env.PUBLIC_API_URL || '';
+
+const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
   let res: Response;
   try {
-    res = await fetch(url, init);
+    res = await fetch(`${API_BASE_URL}${path}`, init);
   } catch {
     throw new ApiError('API unreachable');
   }

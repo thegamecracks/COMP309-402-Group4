@@ -1,6 +1,7 @@
 """Stage 5 — fit and serialize the ADR 0004 model matrix using the locked training split."""
 
 import json
+import os
 import pickle
 from dataclasses import dataclass
 from hashlib import file_digest
@@ -18,7 +19,7 @@ from comp309.predictor.stages.split import RANDOM_STATE, SPLIT_STATS_FILE, TRAIN
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from imblearn.over_sampling import ADASYN, SMOTE
 from imblearn.pipeline import Pipeline as ImblearnPipeline
-from joblib import Memory
+from joblib import Memory, Parallel, delayed
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -34,6 +35,14 @@ MODELS_DIR: Final = Path("models")
 METRICS_FILE: Final = "metrics.json"
 CV_FOLDS: Final = 3
 SEARCH_ITERATIONS: Final = 3
+N_JOBS: Final = max(1, min(8, os.process_cpu_count() or 1))
+"""Candidates fitted at once, capped so a wide host is not oversubscribed."""
+
+BLAS_THREADS: Final = 1
+"""Linear algebra threads per fit, in this process and in every worker it spawns."""
+
+THREAD_ENVIRONMENT: Final = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+"""Variables a worker process reads when it imports numpy, one thread pool per backend."""
 SAMPLER_NEIGHBORS: Final = 5
 REFIT_METRIC: Final = "average_precision"
 LABELS: Final = (LABEL, SECONDARY_LABEL)
@@ -105,24 +114,34 @@ def run() -> None:
     }
     nodes, minimum_node_collisions = _training_nodes(features)
 
-    with staging_dir(MODELS_DIR) as output, threadpool_limits(limits=2):
+    with staging_dir(MODELS_DIR) as output, threadpool_limits(limits=BLAS_THREADS):
+        _limit_workers()
         # The same fold's preprocessing and resampling can be reused by each search trial
         # and by the matching weighted/unweighted candidate.
         memory = Memory(output / "cache", verbose=0)
-        records = []
-        for candidate in CANDIDATES:
-            print(f"train: {candidate.id}", flush=True)
-            bundle_path = output / f"{candidate.id}.pkl"
-            pipeline, record = _fit(candidate, features, train[candidate.label], memory)
-            bundle = ModelBundle(pipeline, FEATURE_COLUMNS, categories, bounds, nodes)
-            with bundle_path.open("wb") as handle:
-                pickle.dump(bundle, handle, protocol=pickle.HIGHEST_PROTOCOL)
-            records.append(record)
+        order = _dispatch_order()
+        print(f"train: fitting {len(order)} candidates on {N_JOBS} workers", flush=True)
+        fitted = Parallel(n_jobs=N_JOBS, batch_size=1)(
+            delayed(_fit_bundle)(
+                candidate,
+                features,
+                train[candidate.label],
+                memory,
+                output,
+                categories,
+                bounds,
+                nodes,
+            )
+            for candidate in order
+        )
+        by_id = {str(record["id"]): record for record in fitted}
+        records = [by_id[candidate.id] for candidate in CANDIDATES]
 
         metrics = {
             "train_rows": len(train),
             "train_sha256": train_sha256,
             "random_state": RANDOM_STATE,
+            "execution": {"n_jobs": N_JOBS, "blas_threads": BLAS_THREADS},
             "minimum_node_collisions": minimum_node_collisions,
             "validation": {"folds": CV_FOLDS, "refit_metric": REFIT_METRIC},
             "candidates": records,
@@ -136,6 +155,51 @@ def run() -> None:
             (output / filename).replace(MODELS_DIR / filename)
         (output / METRICS_FILE).replace(MODELS_DIR / METRICS_FILE)
     print(f"train: wrote {len(records)} bundles and {MODELS_DIR / METRICS_FILE}")
+
+
+def _dispatch_order() -> tuple[Candidate, ...]:
+    """Order the fits longest-first, so one slow candidate cannot set the whole run's clock.
+
+    ``records`` is rebuilt in ``CANDIDATES`` order afterwards, so the published
+    ``metrics.json`` does not inherit the scheduler's ordering.
+    """
+    algorithm_cost = {"decision_tree": 0, "logistic_regression": 1}
+    return tuple(
+        sorted(
+            CANDIDATES,
+            key=lambda candidate: (algorithm_cost[candidate.algorithm], not candidate.served),
+        ),
+    )
+
+
+def _limit_workers() -> None:
+    """Pin the thread pools of the processes ``Parallel`` spawns.
+
+    ``threadpool_limits`` above governs this process, but it cannot reach a worker
+    that imports numpy after being spawned, so each worker reads its limit from the
+    environment instead. Without this every worker opens a full-width pool of its
+    own and the run spends its time in contention rather than in the fits.
+    """
+    for variable in THREAD_ENVIRONMENT:
+        os.environ[variable] = str(BLAS_THREADS)
+
+
+def _fit_bundle(
+    candidate: Candidate,
+    features: pd.DataFrame,
+    target: pd.Series,
+    memory: Memory,
+    output: Path,
+    categories: dict[str, tuple[CategoryValue, ...]],
+    bounds: dict[str, tuple[float, float]],
+    nodes: tuple[Node, ...],
+) -> dict[str, object]:
+    """Fit one candidate, pickle its bundle into ``output``, and return its metrics record."""
+    pipeline, record = _fit(candidate, features, target, memory)
+    bundle = ModelBundle(pipeline, FEATURE_COLUMNS, categories, bounds, nodes)
+    with (output / f"{candidate.id}.pkl").open("wb") as handle:
+        pickle.dump(bundle, handle, protocol=pickle.HIGHEST_PROTOCOL)
+    return record
 
 
 def _locked_train_digest(source: Path) -> str:

@@ -9,6 +9,7 @@ from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.stages import features, split
 from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY
 from comp309.predictor.stages.features import FEATURE_COLUMNS, FEATURES_FILE
+from pydantic import ValidationError
 
 
 def _split_small_frame(
@@ -52,9 +53,11 @@ def test_split_preserves_strata_and_locks_membership(
     expected = frame.set_index(NATURAL_KEY).sort_index()[labels]
     pd.testing.assert_frame_equal(actual, expected)
 
-    stats = json.loads((tmp_path / split.SPLIT_STATS_FILE).read_text(encoding="utf-8"))
-    assert stats["random_state"] == split.RANDOM_STATE
-    assert (stats["train_fraction"], stats["test_fraction"]) == (0.9, 0.1)
+    stats = split.SplitStats.model_validate_json(
+        (tmp_path / split.SPLIT_STATS_FILE).read_text(encoding="utf-8"),
+    )
+    assert stats.random_state == split.RANDOM_STATE
+    assert (stats.train_fraction, stats.test_fraction) == (0.9, 0.1)
     original_train, original_test = train_path.read_bytes(), test_path.read_bytes()
     train_path.unlink()
     split.run()
@@ -80,6 +83,45 @@ def test_split_refuses_a_partition_that_no_longer_matches_the_lock(
     with pytest.raises(RuntimeError, match="does not match the locked split"):
         split.run()
     assert test_path.read_bytes() == tampered
+
+
+def test_split_stats_reject_a_document_that_disagrees_with_itself() -> None:
+    """A lock whose counts, fractions, or digests do not add up cannot verify a partition."""
+    document = {
+        "method": "StratifiedShuffleSplit",
+        "n_splits": 1,
+        "random_state": 42,
+        "stratify_columns": [LABEL],
+        "train_fraction": 0.9,
+        "test_fraction": 0.1,
+        "rows": 50,
+        "train_rows": 45,
+        "test_rows": 5,
+        "sha256": dict.fromkeys(split.PARTITION_FILES, "0" * 64),
+    }
+
+    assert split.SplitStats.model_validate(document).rows == 50
+    with pytest.raises(ValidationError, match="is not 1"):
+        split.SplitStats.model_validate(document | {"test_fraction": 0.2})
+    with pytest.raises(ValidationError, match="is not 50 rows"):
+        split.SplitStats.model_validate(document | {"train_rows": 44})
+    with pytest.raises(ValidationError, match="not the partitions"):
+        split.SplitStats.model_validate(document | {"sha256": {}})
+
+
+def test_split_refuses_a_lock_it_cannot_verify(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A lock written by an older schema is named, not trusted or silently replaced."""
+    _split_small_frame(tmp_path, monkeypatch)
+    lock = tmp_path / split.SPLIT_STATS_FILE
+    document = json.loads(lock.read_text(encoding="utf-8"))
+    del document["rows"]
+    lock.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="not a split stats document"):
+        split.run()
 
 
 def test_split_rejects_case_insensitive_duplicates(

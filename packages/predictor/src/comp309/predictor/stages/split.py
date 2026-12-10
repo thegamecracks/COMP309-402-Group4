@@ -1,24 +1,93 @@
 """Stage 4 — write and lock the train and test partitions before fitting."""
 
-import json
 from hashlib import file_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Final
+from typing import Annotated, Final, Self
 
 import pandas as pd
 from comp309.predictor.artifacts import PROCESSED_DIR, write_gzip_csv
 from comp309.predictor.label import LABEL
 from comp309.predictor.stages.clean import NATURAL_KEY
 from comp309.predictor.stages.features import FEATURE_COLUMNS, FEATURES_FILE, SPLIT_COLUMNS
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
 from sklearn.model_selection import StratifiedShuffleSplit
 
 TRAIN_FILE: Final = "train.csv.gz"
 TEST_FILE: Final = "test.csv.gz"
+PARTITION_FILES: Final = (TRAIN_FILE, TEST_FILE)
+"""The two partitions stage 4 locks, one digest each."""
 SPLIT_STATS_FILE: Final = "split_stats.json"
 TEST_FRACTION: Final = 0.1
 RANDOM_STATE: Final = 42
 STRATIFY_COLUMNS: Final = (LABEL,)
+
+
+type Count = Annotated[int, Field(ge=0)]
+type Rate = Annotated[float, Field(ge=0, le=1)]
+type Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class _StatsModel(BaseModel):
+    """A stats document: immutable, and closed to keys the schema does not name."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class SplitStats(_StatsModel):
+    """The split's parameters, its row counts, and each partition's digest.
+
+    The lock is the only record of what stage 4 wrote, and a rerun verifies the
+    partitions against it, so it has to reconcile with itself here: a lock whose
+    counts disagree with its own fractions cannot verify anything.
+    """
+
+    method: str
+    n_splits: Annotated[int, Field(ge=1)]
+    random_state: int
+    stratify_columns: Annotated[tuple[str, ...], Field(min_length=1)]
+    train_fraction: Rate
+    test_fraction: Rate
+    rows: Count
+    train_rows: Count
+    test_rows: Count
+    sha256: dict[str, Sha256]
+
+    @model_validator(mode="after")
+    def _counts_reconcile(self) -> Self:
+        if abs(self.train_fraction + self.test_fraction - 1) > 1e-9:
+            raise ValueError(
+                f"train {self.train_fraction} plus test {self.test_fraction} is not 1",
+            )
+        if self.train_rows + self.test_rows != self.rows:
+            raise ValueError(
+                f"train {self.train_rows} plus test {self.test_rows} is not {self.rows} rows",
+            )
+        for name, count, fraction in (
+            ("train", self.train_rows, self.train_fraction),
+            ("test", self.test_rows, self.test_fraction),
+        ):
+            if abs(count - fraction * self.rows) > 1:
+                raise ValueError(
+                    f"{count} {name} rows is not the {fraction:.0%} of {self.rows} "
+                    "rows the fraction claims",
+                )
+        return self
+
+    @model_validator(mode="after")
+    def _digests_name_the_partitions(self) -> Self:
+        if set(self.sha256) != set(PARTITION_FILES):
+            raise ValueError(
+                f"sha256 names {sorted(self.sha256)}, not the partitions {list(PARTITION_FILES)}",
+            )
+        return self
 
 
 def run() -> None:
@@ -49,50 +118,66 @@ def run() -> None:
         temporary = Path(directory)
         write_gzip_csv(train, temporary / TRAIN_FILE)
         write_gzip_csv(test, temporary / TEST_FILE)
-        checksums = {
-            filename: _digest(temporary / filename) for filename in (TRAIN_FILE, TEST_FILE)
-        }
-        stats = {
-            "method": type(splitter).__name__,
-            "n_splits": splitter.n_splits,
-            "random_state": RANDOM_STATE,
-            "stratify_columns": STRATIFY_COLUMNS,
-            "train_fraction": 1 - TEST_FRACTION,
-            "test_fraction": TEST_FRACTION,
-            "train_rows": len(train),
-            "test_rows": len(test),
-            "sha256": checksums,
-        }
+        checksums = {filename: _digest(temporary / filename) for filename in PARTITION_FILES}
+        stats = SplitStats(
+            method=type(splitter).__name__,
+            n_splits=splitter.n_splits,
+            random_state=RANDOM_STATE,
+            stratify_columns=STRATIFY_COLUMNS,
+            train_fraction=1 - TEST_FRACTION,
+            test_fraction=TEST_FRACTION,
+            rows=len(frame),
+            train_rows=len(train),
+            test_rows=len(test),
+            sha256=checksums,
+        )
 
-        manifest = json.dumps(stats, indent=2) + "\n"
+        manifest = stats.model_dump_json(indent=2) + "\n"
         lock = PROCESSED_DIR / SPLIT_STATS_FILE
 
         if lock.exists():
-            if lock.read_text(encoding="utf-8") != manifest:
-                raise RuntimeError(f"The proposed split differs from the locked split in {lock}.")
+            _compare_lock(lock, stats)
         else:
-            if any((PROCESSED_DIR / name).exists() for name in (TRAIN_FILE, TEST_FILE)):
+            if any((PROCESSED_DIR / name).exists() for name in PARTITION_FILES):
                 raise RuntimeError(f"Existing partitions have no split stats in {lock}.")
             (temporary / SPLIT_STATS_FILE).write_text(manifest, encoding="utf-8")
             # Record the expected outputs before publishing either partition so a rerun
             # can complete an interrupted write without replacing the held-out file.
             (temporary / SPLIT_STATS_FILE).rename(lock)
 
-        published = [PROCESSED_DIR / filename for filename in (TRAIN_FILE, TEST_FILE)]
-        tampered = [
-            path for path in published if path.exists() and _digest(path) != checksums[path.name]
-        ]
-        if tampered:
-            names = ", ".join(str(path) for path in tampered)
-            raise RuntimeError(
-                f"{names} does not match the locked split in {lock}. "
-                "Delete it and rerun `uv run comp309-predictor split` to restore the partition.",
-            )
+        published = [PROCESSED_DIR / filename for filename in PARTITION_FILES]
+        _check_partitions(published, stats, lock)
         for path in published:
             if not path.exists():
                 (temporary / path.name).rename(path)
 
     print(f"split: {len(train):,} train rows, {len(test):,} test rows; {lock}")
+
+
+def _compare_lock(lock: Path, stats: SplitStats) -> None:
+    """Fail unless ``lock`` is a valid document describing the split ``stats`` proposes."""
+    try:
+        locked = SplitStats.model_validate_json(lock.read_text(encoding="utf-8"))
+    except ValidationError as error:
+        raise RuntimeError(
+            f"{lock} is not a split stats document this stage can verify. "
+            "Delete it and both partitions, then rerun `uv run comp309-predictor split`.",
+        ) from error
+    if locked != stats:
+        raise RuntimeError(f"The proposed split differs from the locked split in {lock}.")
+
+
+def _check_partitions(published: list[Path], stats: SplitStats, lock: Path) -> None:
+    """Fail when a partition on disk no longer matches the digest the lock records."""
+    tampered = [
+        path for path in published if path.exists() and _digest(path) != stats.sha256[path.name]
+    ]
+    if tampered:
+        names = ", ".join(str(path) for path in tampered)
+        raise RuntimeError(
+            f"{names} does not match the locked split in {lock}. "
+            "Delete it and rerun `uv run comp309-predictor split` to restore the partition.",
+        )
 
 
 def _digest(path: Path) -> str:

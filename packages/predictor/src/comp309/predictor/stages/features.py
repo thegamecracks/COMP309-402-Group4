@@ -8,7 +8,10 @@ from typing import Final
 import pandas as pd
 from comp309.predictor.stages.clean import CLEAN_FILE, PROCESSED_DIR
 
-FEATURE_COLUMNS: Final = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", "LAT_WGS84", "LONG_WGS84")
+COORDINATE_COLUMNS: Final = ("LAT_WGS84", "LONG_WGS84")
+"""The exact pair the snap nodes group by; both are model inputs."""
+
+FEATURE_COLUMNS: Final = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", *COORDINATE_COLUMNS)
 FEATURES_FILE: Final = "features.csv.gz"
 SNAP_NODES_FILE: Final = "snap_nodes.json"
 TRAIN_END_YEAR: Final = 2024  # docs/data/dataset.md §3.8
@@ -26,7 +29,7 @@ def run() -> None:
     # Preserve the cleaned CSV values exactly, including coordinate precision.
     cleaned = pd.read_csv(source, usecols=[*columns, "OCC_YEAR"], dtype=str, keep_default_na=False)
     features = cleaned.loc[:, columns]
-    coordinate_columns = ["LAT_WGS84", "LONG_WGS84"]
+    coordinate_columns = list(COORDINATE_COLUMNS)
     training_rows = cleaned["OCC_YEAR"].astype(int) <= TRAIN_END_YEAR
     training_coordinates = cleaned.loc[training_rows, coordinate_columns].astype(float)
     counts = training_coordinates.groupby(coordinate_columns, sort=True).size()

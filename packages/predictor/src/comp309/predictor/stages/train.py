@@ -6,15 +6,14 @@ from dataclasses import dataclass
 from hashlib import file_digest
 from itertools import product
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Final
 
 import numpy as np
 import pandas as pd
+from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
 from comp309.predictor.snap import choose_threshold, measure
-from comp309.predictor.stages.clean import PROCESSED_DIR
 from comp309.predictor.stages.features import FEATURE_COLUMNS
 from comp309.predictor.stages.split import RANDOM_STATE, TRAIN_FILE
 from comp309.predictor.transformers import CollisionCleaner, CyclicTimeEncoder
@@ -123,9 +122,7 @@ def run() -> None:
     with source.open("rb") as artifact:
         train_sha256 = file_digest(artifact, "sha256").hexdigest()
 
-    MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=MODELS_DIR) as directory, threadpool_limits(limits=2):
-        output = Path(directory)
+    with staging_dir(MODELS_DIR) as output, threadpool_limits(limits=2):
         # The same fold's preprocessing and resampling can be reused by each search trial
         # and by the matching weighted/unweighted candidate.
         memory = Memory(output / "cache", verbose=0)

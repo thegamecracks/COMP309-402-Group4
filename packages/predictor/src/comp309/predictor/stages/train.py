@@ -6,17 +6,16 @@ from dataclasses import dataclass
 from hashlib import file_digest
 from itertools import product
 from pathlib import Path
-from typing import Final
+from typing import Final, cast
 
-import numpy as np
 import pandas as pd
 from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
-from comp309.predictor.snap import choose_threshold, measure
+from comp309.predictor.snap import choose_threshold, measure_counts
 from comp309.predictor.stages.features import FEATURE_COLUMNS
 from comp309.predictor.stages.split import RANDOM_STATE, TRAIN_FILE
-from comp309.predictor.transformers import CollisionCleaner, CyclicTimeEncoder
+from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from imblearn.over_sampling import ADASYN, SMOTE
 from imblearn.pipeline import Pipeline as ImblearnPipeline
 from joblib import Memory
@@ -40,21 +39,6 @@ REFIT_METRIC: Final = "average_precision"
 LABELS: Final = (LABEL, SECONDARY_LABEL)
 TIME_COLUMNS: Final = FEATURE_COLUMNS[:3]
 COORDINATE_COLUMNS: Final = FEATURE_COLUMNS[3:]
-WEEKDAYS: Final = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-MONTHS: Final = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
 SCORING: Final = {
     REFIT_METRIC: "average_precision",
     "roc_auc": "roc_auc",
@@ -168,9 +152,11 @@ def _sampling(pipeline: FittedPipeline) -> dict[str, object] | None:
 
 
 def _training_nodes(features: pd.DataFrame) -> tuple[tuple[Node, ...], int]:
-    counts = features.groupby(list(COORDINATE_COLUMNS), sort=True).size()
-    coordinates = counts.index.to_frame(index=False).to_numpy(dtype=np.float64)
-    spacing, measurements = measure(coordinates, counts.to_numpy(dtype=np.int64))
+    counts = cast(
+        "pd.Series",
+        features.groupby(list(COORDINATE_COLUMNS), sort=True).size(),
+    )
+    spacing, measurements = measure_counts(counts)
     threshold = choose_threshold(spacing, measurements).minimum_count
     nodes = tuple((float(lat), float(lon)) for lat, lon in counts[counts >= threshold].index)
     return nodes, threshold

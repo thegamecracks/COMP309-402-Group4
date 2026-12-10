@@ -19,6 +19,7 @@ import pandas as pd
 import seaborn as sns
 from comp309.predictor.data import load_raw
 from comp309.predictor.label import PARTICIPANTS, kept_frame
+from comp309.predictor.transformers import MONTHS, WEEKDAYS
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -91,23 +92,6 @@ SENTINELS: Final[dict[str, object]] = {
     "y": 0.0,
 }
 """Placeholder values that are not nulls (dataset.md §3.6)."""
-
-MONTH_ORDER: Final = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
-
-DOW_ORDER: Final = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 V_LABELS: Final = (
     ("VRU label", "VRU"),
@@ -321,8 +305,8 @@ def explore(
 
     kept = kept_frame(raw)
     hour_t = rate_table(kept, "OCC_HOUR", order=range(24))
-    month_t = rate_table(kept, "OCC_MONTH", order=MONTH_ORDER)
-    dow_t = rate_table(kept, "OCC_DOW", order=DOW_ORDER)
+    month_t = rate_table(kept, "OCC_MONTH", order=MONTHS)
+    dow_t = rate_table(kept, "OCC_DOW", order=WEEKDAYS)
     year_t = rate_table(kept, "OCC_YEAR")
     hood_t = hood_table(kept, hood_min_rows)
     vmat = v_matrix(kept)
@@ -518,7 +502,7 @@ def _value_summary(series: pd.Series, column: str) -> str:
 def _calendar_order(values: Iterable[object]) -> list[str]:
     """Months and weekdays in calendar order; anything else alphabetical."""
     as_set = set(values)
-    for order in (MONTH_ORDER, DOW_ORDER):
+    for order in (MONTHS, WEEKDAYS):
         if as_set <= set(order):
             return [value for value in order if value in as_set]
     return sorted(str(value) for value in as_set)

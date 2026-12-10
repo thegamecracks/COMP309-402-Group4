@@ -28,6 +28,25 @@ TEXT_COLUMNS: Final = ("DIVISION", "HOOD_158", "NEIGHBOURHOOD_158", *PARTICIPANT
 UNKNOWN_TOKENS: Final = {"n/r": "N/R", "nsa": "NSA"}
 """Placeholder spellings, lowercased for comparison, mapped to their canonical form."""
 
+WEEKDAYS: Final = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+"""The ordinal weekday categories `CyclicTimeEncoder` expects."""
+
+MONTHS: Final = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+"""The ordinal month categories `CyclicTimeEncoder` expects."""
+
 
 class CollisionCleaner(BaseEstimator, TransformerMixin):
     """Coerce a collision frame to the dtypes the rest of the pipeline expects.

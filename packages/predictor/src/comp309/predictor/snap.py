@@ -10,6 +10,7 @@ from typing import Final
 
 import numpy as np
 import numpy.typing as npt
+import pandas as pd
 from sklearn.neighbors import BallTree
 
 EARTH_RADIUS_M: Final = 6_371_000
@@ -50,6 +51,12 @@ def measure(
         if p95_metres > spacing:
             break
     return spacing, measurements
+
+
+def measure_counts(counts: pd.Series) -> tuple[float, list[Measurement]]:
+    """Measure node spacing and movement from per-node collision counts."""
+    coordinates = counts.index.to_frame(index=False).to_numpy(dtype=np.float64)
+    return measure(coordinates, counts.to_numpy(dtype=np.int64))
 
 
 def choose_threshold(spacing: float, measurements: list[Measurement]) -> Measurement:

@@ -1,4 +1,11 @@
-"""Stage 3 — select the model inputs and generate training snap nodes."""
+"""Stage 3 — select the model inputs and generate training snap nodes.
+
+The matrix keeps the cleaned file's values as text. Rewriting the coordinates as
+floats would reformat them, and the node list groups by the exact pair, so a
+reformatted pair would no longer match the cleaned frame it came from. The dtypes
+``dataset.md`` §3.1 names come back in the ``Pipeline``'s ``clean`` step, which
+coerces every row stage 5 fits or scores, so no reader has to trust the CSV text.
+"""
 
 import json
 from pathlib import Path
@@ -26,7 +33,8 @@ def run() -> None:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
     columns = list(FEATURE_COLUMNS)
-    # Preserve the cleaned CSV values exactly, including coordinate precision.
+    # Preserve the cleaned CSV values exactly, including coordinate precision
+    # (module docstring).
     cleaned = pd.read_csv(source, usecols=[*columns, "OCC_YEAR"], dtype=str, keep_default_na=False)
     features = cleaned.loc[:, columns]
     coordinate_columns = list(COORDINATE_COLUMNS)

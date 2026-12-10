@@ -20,6 +20,7 @@ def run() -> None:
     source = PROCESSED_DIR / CLEAN_FILE
     if not source.is_file():
         raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor clean` first.")
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
     columns = list(FEATURE_COLUMNS)
     # Preserve the cleaned CSV values exactly, including coordinate precision.

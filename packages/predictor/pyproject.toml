@@ -25,6 +25,3 @@ comp309-predictor = "comp309.predictor.cli:main"
 
 [tool.uv.build-backend]
 module-name = "comp309.predictor"
-
-[tool.uv.sources]
-comp309-lib = { workspace = true }

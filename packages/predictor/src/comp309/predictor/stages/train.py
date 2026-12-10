@@ -1,0 +1,261 @@
+"""Stage 5 — fit and serialize the ADR 0004 model matrix using the locked training split."""
+
+import json
+import pickle
+from dataclasses import dataclass
+from hashlib import file_digest
+from itertools import product
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Final
+
+import numpy as np
+import pandas as pd
+from comp309.predictor.label import LABEL, SECONDARY_LABEL
+from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
+from comp309.predictor.snap import choose_threshold, measure
+from comp309.predictor.stages.clean import PROCESSED_DIR
+from comp309.predictor.stages.features import FEATURE_COLUMNS
+from comp309.predictor.stages.split import RANDOM_STATE, TRAIN_FILE
+from comp309.predictor.transformers import CollisionCleaner, CyclicTimeEncoder
+from imblearn.over_sampling import ADASYN, SMOTE
+from imblearn.pipeline import Pipeline as ImblearnPipeline
+from joblib import Memory
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import f1_score, make_scorer, precision_score
+from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold
+from sklearn.neighbors import NearestNeighbors
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+from threadpoolctl import threadpool_limits
+
+MODELS_DIR: Final = Path("models")
+METRICS_FILE: Final = "metrics.json"
+CV_FOLDS: Final = 3
+SEARCH_ITERATIONS: Final = 3
+SAMPLER_NEIGHBORS: Final = 5
+REFIT_METRIC: Final = "average_precision"
+LABELS: Final = (LABEL, SECONDARY_LABEL)
+TIME_COLUMNS: Final = FEATURE_COLUMNS[:3]
+COORDINATE_COLUMNS: Final = FEATURE_COLUMNS[3:]
+WEEKDAYS: Final = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+MONTHS: Final = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+SCORING: Final = {
+    REFIT_METRIC: "average_precision",
+    "roc_auc": "roc_auc",
+    "precision": make_scorer(precision_score, zero_division=0),
+    "recall": "recall",
+    "f1": make_scorer(f1_score, zero_division=0),
+}
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """One factor combination, or one encoding in the report-only control pair."""
+
+    label: str
+    algorithm: str
+    balance: str
+    weighted: bool
+    encoding: str = "cyclic"
+
+    @property
+    def served(self) -> bool:
+        """Whether the candidate belongs to the served model matrix."""
+        return self.balance != "passthrough"
+
+    @property
+    def id(self) -> str:
+        """A stable id used for the pickle and its metrics entry."""
+        if not self.served:
+            return f"{self.label.lower()}-{self.algorithm}-control-{self.encoding}"
+        weights = "balanced" if self.weighted else "unweighted"
+        return f"{self.label.lower()}-{self.algorithm}-{self.balance}-{weights}"
+
+
+CANDIDATES: Final = (
+    *(
+        Candidate(label, algorithm, sampler, weighted)
+        for label, algorithm, sampler, weighted in product(
+            LABELS,
+            ("logistic_regression", "decision_tree"),
+            ("smote", "adasyn"),
+            (False, True),
+        )
+    ),
+    Candidate(LABEL, "logistic_regression", "passthrough", weighted=False, encoding="onehot"),
+    Candidate(LABEL, "logistic_regression", "passthrough", weighted=False),
+)
+
+
+def run() -> None:
+    """Read the training split, fit the matrix and controls, and publish their artifacts."""
+    source = PROCESSED_DIR / TRAIN_FILE
+    if not source.is_file():
+        raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor split` first.")
+    columns = [*FEATURE_COLUMNS, *LABELS]
+    train = pd.read_csv(source, usecols=columns)
+    features = train.loc[:, list(FEATURE_COLUMNS)]
+    categories: dict[str, tuple[CategoryValue, ...]] = {
+        name: tuple(sorted(features[name].dropna().unique().tolist())) for name in TIME_COLUMNS
+    }
+    bounds = {
+        name: (float(features[name].min()), float(features[name].max()))
+        for name in COORDINATE_COLUMNS
+    }
+    nodes, minimum_node_collisions = _training_nodes(features)
+    with source.open("rb") as artifact:
+        train_sha256 = file_digest(artifact, "sha256").hexdigest()
+
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=MODELS_DIR) as directory, threadpool_limits(limits=2):
+        output = Path(directory)
+        # The same fold's preprocessing and resampling can be reused by each search trial
+        # and by the matching weighted/unweighted candidate.
+        memory = Memory(output / "cache", verbose=0)
+        records = []
+        for candidate in CANDIDATES:
+            print(f"train: {candidate.id}", flush=True)
+            bundle_path = output / f"{candidate.id}.pkl"
+            pipeline, record = _fit(candidate, features, train[candidate.label], memory)
+            bundle = ModelBundle(pipeline, FEATURE_COLUMNS, categories, bounds, nodes)
+            with bundle_path.open("wb") as handle:
+                pickle.dump(bundle, handle, protocol=pickle.HIGHEST_PROTOCOL)
+            records.append(record)
+
+        metrics = {
+            "train_rows": len(train),
+            "train_sha256": train_sha256,
+            "random_state": RANDOM_STATE,
+            "minimum_node_collisions": minimum_node_collisions,
+            "validation": {"folds": CV_FOLDS, "refit_metric": REFIT_METRIC},
+            "candidates": records,
+        }
+        (output / METRICS_FILE).write_text(
+            json.dumps(metrics, indent=2, allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+        for candidate in CANDIDATES:
+            filename = f"{candidate.id}.pkl"
+            (output / filename).replace(MODELS_DIR / filename)
+        (output / METRICS_FILE).replace(MODELS_DIR / METRICS_FILE)
+    print(f"train: wrote {len(records)} bundles and {MODELS_DIR / METRICS_FILE}")
+
+
+def _training_nodes(features: pd.DataFrame) -> tuple[tuple[Node, ...], int]:
+    counts = features.groupby(list(COORDINATE_COLUMNS), sort=True).size()
+    coordinates = counts.index.to_frame(index=False).to_numpy(dtype=np.float64)
+    spacing, measurements = measure(coordinates, counts.to_numpy(dtype=np.int64))
+    threshold = choose_threshold(spacing, measurements).minimum_count
+    nodes = tuple((float(lat), float(lon)) for lat, lon in counts[counts >= threshold].index)
+    return nodes, threshold
+
+
+def _encode(candidate: Candidate) -> ColumnTransformer:
+    if candidate.encoding == "cyclic":
+        ordinal = OrdinalEncoder(categories=[list(range(24)), list(WEEKDAYS), list(MONTHS)])
+        time_steps = [("ordinal", ordinal), ("cyclic", CyclicTimeEncoder())]
+    else:
+        time_steps = [("onehot", OneHotEncoder(handle_unknown="ignore"))]
+    time = Pipeline([("impute", SimpleImputer(strategy="most_frequent")), *time_steps])
+    coordinates = Pipeline(
+        [
+            ("impute", SimpleImputer(strategy="median")),
+            (
+                "scale",
+                StandardScaler() if candidate.algorithm == "logistic_regression" else "passthrough",
+            ),
+        ],
+    )
+    return ColumnTransformer(
+        [
+            ("time", time, list(TIME_COLUMNS)),
+            ("coordinates", coordinates, list(COORDINATE_COLUMNS)),
+        ],
+    )
+
+
+def _fit(
+    candidate: Candidate,
+    features: pd.DataFrame,
+    target: pd.Series,
+    memory: Memory,
+) -> tuple[FittedPipeline, dict[str, object]]:
+    class_weight = "balanced" if candidate.weighted else None
+    if candidate.algorithm == "logistic_regression":
+        estimator = LogisticRegression(
+            class_weight=class_weight,
+            max_iter=300,
+            random_state=RANDOM_STATE,
+        )
+        params = {"model__C": [0.1, 1.0, 10.0] if candidate.served else [1.0]}
+    else:
+        estimator = DecisionTreeClassifier(class_weight=class_weight, random_state=RANDOM_STATE)
+        params = {"model__max_depth": [6, 10, 14], "model__min_samples_leaf": [50, 100, 200]}
+    # Imbalanced-learn excludes the query row itself from the neighbor estimator's results.
+    neighbors = NearestNeighbors(n_neighbors=SAMPLER_NEIGHBORS + 1, algorithm="kd_tree")
+    if candidate.balance == "smote":
+        balance = SMOTE(k_neighbors=neighbors, random_state=RANDOM_STATE)
+    elif candidate.balance == "adasyn":
+        balance = ADASYN(n_neighbors=neighbors, random_state=RANDOM_STATE)
+    else:
+        balance = "passthrough"
+    steps = [
+        ("clean", CollisionCleaner()),
+        ("encode", _encode(candidate)),
+        ("balance", balance),
+        ("model", estimator),
+    ]
+    pipeline = (
+        ImblearnPipeline(steps, memory=memory)
+        if candidate.served
+        else Pipeline(steps, memory=memory)
+    )
+    search = RandomizedSearchCV(
+        pipeline,
+        params,
+        n_iter=SEARCH_ITERATIONS if candidate.served else 1,
+        scoring=SCORING,
+        refit=REFIT_METRIC,
+        cv=StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE),
+        random_state=RANDOM_STATE,
+        error_score="raise",
+    )
+    search.fit(features, target)
+    fitted = search.best_estimator_
+    fitted.memory = None
+    return fitted, {
+        "id": candidate.id,
+        "artifact": f"{candidate.id}.pkl",
+        "served": candidate.served,
+        "label": candidate.label,
+        "algorithm": candidate.algorithm,
+        "balance": candidate.balance,
+        "class_weight": class_weight,
+        "encoding": candidate.encoding,
+        "random_state": RANDOM_STATE,
+        "parameters": fitted.named_steps["model"].get_params(deep=False),
+        "sampling": {"strategy": "auto", "neighbors": SAMPLER_NEIGHBORS}
+        if candidate.served
+        else None,
+        "cv_scores": {
+            metric: float(search.cv_results_[f"mean_test_{metric}"][search.best_index_])
+            for metric in SCORING
+        },
+    }

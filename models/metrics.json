@@ -2,6 +2,10 @@
   "train_rows": 629838,
   "train_sha256": "d318d0284ada4601170eaec8f475ea262791fc189172085a7de6ba84d2c2d47f",
   "random_state": 42,
+  "execution": {
+    "n_jobs": 8,
+    "blas_threads": 1
+  },
   "minimum_node_collisions": 3,
   "validation": {
     "folds": 3,
@@ -154,7 +158,7 @@
       },
       "cv_scores": {
         "average_precision": 0.06559263993464058,
-        "roc_auc": 0.6039649249724701,
+        "roc_auc": 0.60396492497247,
         "precision": 0.061187328361369725,
         "recall": 0.5884727296764204,
         "f1": 0.11084880388431236

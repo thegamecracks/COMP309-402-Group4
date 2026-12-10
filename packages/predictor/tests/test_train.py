@@ -81,6 +81,13 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         after = restored.pipeline.predict_proba(held_out)
         np.testing.assert_array_equal(before, after)
         assert set(record["cv_scores"]) == set(train.SCORING)
+        if record["served"]:
+            assert record["sampling"] == {
+                "strategy": "auto",
+                "neighbors": train.SAMPLER_NEIGHBORS,
+            }
+        else:
+            assert record["sampling"] is None
 
     train.run()
     assert metrics_path.read_bytes() == original

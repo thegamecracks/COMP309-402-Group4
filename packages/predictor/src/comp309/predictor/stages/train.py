@@ -155,6 +155,18 @@ def run() -> None:
     print(f"train: wrote {len(records)} bundles and {MODELS_DIR / METRICS_FILE}")
 
 
+def _sampling(pipeline: FittedPipeline) -> dict[str, object] | None:
+    """Read the fitted balance step instead of restating its settings."""
+    sampler = pipeline.named_steps["balance"]
+    if sampler == "passthrough":
+        return None
+    neighbors = sampler.k_neighbors if isinstance(sampler, SMOTE) else sampler.n_neighbors
+    return {
+        "strategy": sampler.sampling_strategy,
+        "neighbors": int(neighbors.n_neighbors) - 1,
+    }
+
+
 def _training_nodes(features: pd.DataFrame) -> tuple[tuple[Node, ...], int]:
     counts = features.groupby(list(COORDINATE_COLUMNS), sort=True).size()
     coordinates = counts.index.to_frame(index=False).to_numpy(dtype=np.float64)
@@ -248,9 +260,7 @@ def _fit(
         "encoding": candidate.encoding,
         "random_state": RANDOM_STATE,
         "parameters": fitted.named_steps["model"].get_params(deep=False),
-        "sampling": {"strategy": "auto", "neighbors": SAMPLER_NEIGHBORS}
-        if candidate.served
-        else None,
+        "sampling": _sampling(fitted),
         "cv_scores": {
             metric: float(search.cv_results_[f"mean_test_{metric}"][search.best_index_])
             for metric in SCORING

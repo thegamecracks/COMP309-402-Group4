@@ -17,6 +17,8 @@ from typing import ClassVar, Final, TextIO
 from rich.console import Console
 from rich.logging import RichHandler
 
+__all__ = ("LogVerbosity", "console", "setup_logging")
+
 PROJECT_PACKAGE: Final = __name__.partition(".")[0]
 """The log namespace every ``comp309`` distribution shares, such as ``comp309.predictor``."""
 
@@ -53,9 +55,9 @@ def setup_logging(*, verbosity: LogVerbosity) -> None:
     if verbosity >= LogVerbosity.GLOBAL_DEBUG:
         root_level = logging.DEBUG
 
-    if is_docker():
+    if _is_docker():
         handler = logging.StreamHandler()
-        if stream_supports_colour(handler.stream):
+        if _stream_supports_colour(handler.stream):
             formatter = _ColourFormatter()
         else:
             formatter = logging.Formatter(
@@ -65,11 +67,7 @@ def setup_logging(*, verbosity: LogVerbosity) -> None:
             )
     else:
         handler = RichHandler(
-            console=Console(
-                # HACK: in docker, compensate for docker compose's prefix
-                width=int(os.getenv("COLUMNS") or 148) - (28 * is_docker()),
-                soft_wrap=is_docker(),
-            ),
+            console=console,
             rich_tracebacks=True,
             tracebacks_suppress=[
                 "fastapi",
@@ -99,7 +97,7 @@ def setup_logging(*, verbosity: LogVerbosity) -> None:
         log.propagate = True
 
 
-def stream_supports_colour(stream: TextIO) -> bool:
+def _stream_supports_colour(stream: TextIO) -> bool:
     """Return whether ANSI colour codes should be written to ``stream``.
 
     Honours the ``FORCE_COLOR`` and ``NO_COLOR`` environment variables.
@@ -121,7 +119,7 @@ def stream_supports_colour(stream: TextIO) -> bool:
 
     if sys.platform != "win32":
         # Docker does not consistently have a tty attached to it
-        return is_a_tty or is_docker()
+        return is_a_tty or _is_docker()
 
     # ANSICON checks for things like ConEmu
     # WT_SESSION checks if this is Windows Terminal
@@ -129,12 +127,20 @@ def stream_supports_colour(stream: TextIO) -> bool:
 
 
 @cache
-def is_docker() -> bool:
+def _is_docker() -> bool:
     """Return whether this process is running inside a Docker container."""
     path = Path("/proc/self/cgroup")
     return Path("/.dockerenv").exists() or (
         path.is_file() and any("docker" in line for line in path.open())
     )
+
+
+console = Console(
+    # HACK: in docker, compensate for docker compose's prefix
+    width=int(os.getenv("COLUMNS") or 148) - (28 * _is_docker()),
+    soft_wrap=_is_docker(),
+)
+"""The console command output is written to, shared with the log handler's output."""
 
 
 class _ColourFormatter(logging.Formatter):

@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from comp309.predictor.data import load_raw
+from comp309.predictor.figures import apply_style, save as save_figure
 from comp309.predictor.label import PARTICIPANTS, kept_frame
 from comp309.predictor.transformers import MONTHS, WEEKDAYS
 from matplotlib.figure import Figure
@@ -314,7 +315,7 @@ def explore(
     """Compute every exploration statistic and write the figures under ``out_dir``."""
     log.debug("explore: %s rows x %s columns", f"{len(raw):,}", raw.shape[1])
     out_dir.mkdir(parents=True, exist_ok=True)
-    _apply_style()
+    apply_style()
 
     kept = kept_frame(raw)
     log.info(
@@ -502,29 +503,13 @@ def _placeholder_mask(column: str, series: pd.Series) -> pd.Series:
     return series == sentinel
 
 
-def _apply_style() -> None:
-    plt.rcParams.update(
-        {
-            "figure.facecolor": "white",
-            "axes.facecolor": "white",
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-            "font.size": 11,
-            "axes.titlesize": 13,
-            "axes.labelsize": 11,
-            "savefig.dpi": 200,
-        },
-    )
-
-
 def _comma_axis(axis: plt.Axes) -> None:
     """Format a count axis with thousands separators."""
     axis.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
 
 
 def _save(fig: Figure, path: Path) -> Path:
-    fig.savefig(path, bbox_inches="tight")
-    plt.close(fig)
+    save_figure(fig, path)
     # Rendering is most of this stage's wall clock, so each artifact is a heartbeat.
     log.info("explore: wrote %s", path)
     return path

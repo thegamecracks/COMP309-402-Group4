@@ -2,10 +2,14 @@
 
 import importlib.metadata
 import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from comp309.api.routers import decisions, metrics, models
 from comp309.lib.logging import setup_logging
+from comp309.predictor.artifacts import MODELS_DIR
+from comp309.predictor.serving import load_registry
 from fastapi import APIRouter, FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
@@ -25,14 +29,24 @@ def app() -> FastAPI:
     return create_app()
 
 
-def create_app() -> FastAPI:
+def create_app(models_dir: Path = MODELS_DIR) -> FastAPI:
     """Create the ASGI application.
 
+    :param models_dir: The directory holding the manifest and the bundles it names.
     :returns: The configured FastAPI application.
     """
     assert __package__ is not None
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        # Loaded once here rather than per request: unpickling 18 bundles takes about a
+        # second, and a request must not pay it. ``load_registry`` returns ``None`` for an
+        # unbuilt checkout, which the routes report as 503 rather than crashing on.
+        app.state.registry = load_registry(models_dir)
+        yield
+
     app = FastAPI(
-        # lifespan=lifespan,
+        lifespan=lifespan,
         title="COMP309",
         description="",
         version=importlib.metadata.version(__package__),

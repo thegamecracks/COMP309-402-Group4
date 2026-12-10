@@ -1,25 +1,25 @@
-"""The served registry: the manifest stage 6 writes, loaded once per process."""
+"""The registry the app loaded at startup, and the one error its absence raises."""
 
-import logging
-from functools import cache
-from pathlib import Path
-from typing import Final
+from typing import Final, cast
 
-from comp309.predictor.evaluation import MANIFEST_FILE, Manifest
+from comp309.predictor.serving import Registry
+from fastapi import HTTPException, Request, status
 
-log = logging.getLogger(__name__)
-
-MANIFEST_PATH: Final = Path("models", MANIFEST_FILE)
-"""The registry stage 6 writes, relative to the repository root (`docs/build/layout.md`)."""
+UNBUILT: Final = "Model manifest not found; run `uv run comp309-predictor evaluate`."
+"""The message an unevaluated checkout gets, naming the stage that builds the manifest."""
 
 
-@cache
-def manifest() -> Manifest | None:
-    """Load the registry once, treating an unbuilt one as absent rather than fatal."""
-    if not MANIFEST_PATH.is_file():
-        log.warning(
-            "Model manifest not found at %s; run `uv run comp309-predictor evaluate`.",
-            MANIFEST_PATH,
-        )
-        return None
-    return Manifest.model_validate_json(MANIFEST_PATH.read_bytes())
+def loaded(request: Request) -> Registry | None:
+    """Return the registry this process loaded, or ``None`` when nothing was published."""
+    return cast("Registry | None", request.app.state.registry)
+
+
+def required(request: Request) -> Registry:
+    """Return the registry, or refuse the request because the artifacts are not there.
+
+    :raises HTTPException: With 503 when stage 6 has not written a servable registry.
+    """
+    registry = loaded(request)
+    if registry is None:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=UNBUILT)
+    return registry

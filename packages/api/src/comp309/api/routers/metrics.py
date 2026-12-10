@@ -4,7 +4,7 @@ import logging
 from typing import Literal
 
 from comp309.api import registry
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 router = APIRouter(tags=["Metrics"])
@@ -20,7 +20,7 @@ class HealthResponse(BaseModel):
 
 
 @router.get("/health")
-def health() -> HealthResponse:
+def health(request: Request) -> HealthResponse:
     """Report the served model count."""
-    manifest = registry.manifest()
-    return HealthResponse(models=len(manifest.models) if manifest else 0)
+    loaded = registry.loaded(request)
+    return HealthResponse(models=len(loaded.models) if loaded else 0)

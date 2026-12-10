@@ -1,8 +1,9 @@
 # Frontend
 
 The Solid 2.0 client for the API, and the one part of the repository outside the uv workspace.
-`bun run --filter comp309-frontend build` writes the bundle the FastAPI app serves at `GET /`; the
-contract it exercises is `../../docs/build/api.md`.
+`bun run --filter comp309-frontend build` writes the bundle to
+`../api/src/comp309/api/frontend/`, which the FastAPI app serves at `GET /`; the contract it
+exercises is `../../docs/build/api.md`.
 
 ## Commands
 

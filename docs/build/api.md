@@ -20,11 +20,11 @@ changes with it: the endpoints, the envelopes, and the demo path are the contrac
   counterpart, so a change lands in both.
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the FastAPI app
   with `uvicorn` on `127.0.0.1:5000`. The port is the app's choice, not the framework default
-  (`8000`), so the client's dev proxy needs no override (ADR 0005).
+  (`8000`), so the client's dev server can call it without an override (ADR 0005).
 - Routes that call the pipeline are plain `def`, not `async def`: `predict_proba` is synchronous,
   and an `async` route would block the event loop for every other request while it runs.
 - `packages/frontend/` — the client; `bun run --filter comp309-frontend build` writes the bundle
-  that the app serves at `GET /`.
+  to `packages/api/src/comp309/api/frontend/`, which the app serves at `GET /`.
 
 `comp309-api` depends on `comp309-predictor`, so the bundle's class, the label constants, and the
 `imbalanced-learn` dependency come from the package that trained the model rather than being
@@ -135,7 +135,8 @@ an `imbalanced-learn` pickle still scores a single row without resampling it.
 The shipped client is the Solid 2.0 app in `packages/frontend/`, built with Bun and using Leaflet
 for the map (#20). It is a member of the root Bun workspace rather than the uv one, so it is
 installed from the root: `bun install` once, then `bun run --filter comp309-frontend build` to
-produce the bundle the API serves at `GET /`.
+produce the bundle in `packages/api/src/comp309/api/frontend/`, which the API serves at `GET /`.
+When that bundle is absent, the app logs a warning and serves only the API routes.
 
 The client populates a candidate selector from `GET /models`, defaulting to the manifest's
 `default`. Submitting posts to `POST /decisions` with the selected id; a "compare all" control
@@ -151,7 +152,9 @@ separately (`uv run comp309-api` and `bun run --filter comp309-frontend dev`) wi
 configured to call the API's origin; that loop is not part of the class demo.
 
 Postman stays useful for replaying raw requests and is not the graded artifact. `GET /` belongs to
-the client, so the FastAPI app serves its build and nothing else.
+the client, so the FastAPI app serves its build and nothing else. During development the two
+halves run separately: the client's dev server calls `http://localhost:5000` directly, while a
+build uses relative paths because the API serves it from its own origin.
 
 Whatever the client, the demo posts **held-out test rows** — values the model never saw — and
 shows the decision beside the row's true label.

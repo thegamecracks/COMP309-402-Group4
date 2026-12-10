@@ -89,5 +89,6 @@ It reads `.gitignore`, so bundles and `node_modules` stay out of the run.
 and a `.pre-commit-config.yaml`. Prek discovers that nested config as a project of its own and
 runs its hooks from this directory, so they call the package's `check`, `lint` and `test` rather
 than the root's. It has no lockfile, `biome.json` or `.gitignore` of its own, because those live at
-the root. `bun run --filter comp309-frontend build` writes the bundle that the API serves at
-`GET /` (`api.md`).
+the root. `bun run --filter comp309-frontend build` writes the bundle into
+`packages/api/src/comp309/api/frontend/`, which the API serves at `GET /` (`api.md`); the build is
+ignored by git and rebuilt on demand.

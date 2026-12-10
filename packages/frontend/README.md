@@ -2,8 +2,9 @@
 
 The client for the API, and the one part of the repository outside the uv workspace: `uv sync`
 ignores this folder. It belongs to the root Bun workspace instead, so its dependencies and its
-Biome config live at the repository root. `bun run --filter comp309-frontend build` writes the
-bundle that the FastAPI app serves at `GET /` (see `docs/build/api.md`).
+Biome config live at the repository root. `bun run --filter comp309-frontend build` writes the bundle into
+`packages/api/src/comp309/api/frontend/`, which the FastAPI app serves at `GET /` (see
+`docs/build/api.md`).
 
 ## Setup
 
@@ -29,10 +30,10 @@ The same two scripts are also defined here for a frontend-only pass.
 ## Development
 
 Run `uv run comp309-api` from the repository root beside `bun run --filter comp309-frontend dev`.
-The dev server proxies `/api` and `/nodes` to the API at `http://127.0.0.1:5000` (override with
-`API_ORIGIN`), the port `comp309-api` binds rather than the ASGI server's default, so no CORS setup
-is needed and the built client needs no URL config in production: it posts to its own origin, which
-is the FastAPI app itself (see `docs/build/api.md`).
+The dev server calls the API directly at `http://localhost:5000`, so its generated and hand-written
+clients share one base URL and the bundle needs no URL config in production. Set `PUBLIC_API_URL`
+to override either mode; the build defaults to relative paths because the FastAPI app serves the
+bundle from its own origin (see `docs/build/api.md`).
 
 The decision and model-list calls come from the generated client in `src/api/`; `src/lib/api.ts` is
 the speculative hand-written client for the `/nodes` response and the pending `/models` envelope,

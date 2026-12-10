@@ -1,8 +1,10 @@
 """The classification endpoints that turn features into predictions."""
 
 import logging
+from collections.abc import Mapping
 
 from comp309.api import registry
+from comp309.predictor.model import ModelBundle
 from comp309.predictor.serving import Registry, ServedModel, validate_row
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, field_validator
@@ -12,8 +14,8 @@ router = APIRouter(tags=["Classification"])
 log = logging.getLogger(__name__)
 
 
-class DecisionRequest(BaseModel):
-    """One flat object of feature name to value, plus the candidate to ask.
+class FeatureRow(BaseModel):
+    """The five model inputs as one flat object of feature name to value.
 
     The field types are the request's shape, not its rules: ``docs/build/api.md``
     leaves the accepted values to the bundle, so a value the model never saw is a
@@ -28,8 +30,6 @@ class DecisionRequest(BaseModel):
     OCC_MONTH: str
     LAT_WGS84: float
     LONG_WGS84: float
-    model: str
-    """The candidate to ask. Required, because no candidate is the default (ADR 0007)."""
 
     @field_validator("OCC_HOUR", mode="before")
     @classmethod
@@ -48,6 +48,17 @@ class DecisionRequest(BaseModel):
         return value
 
 
+class DecisionRequest(FeatureRow):
+    """One row and the candidate to ask."""
+
+    model: str
+    """The candidate to ask. Required, because no candidate is the default (ADR 0007)."""
+
+
+class ComparisonRequest(FeatureRow):
+    """One row, for every served candidate to answer."""
+
+
 class DecisionResult(BaseModel):
     """One candidate's decision for one row, and the probability behind it."""
 
@@ -57,6 +68,12 @@ class DecisionResult(BaseModel):
     """The pipeline's positive-class probability, unrounded."""
     model: str
     """The candidate that answered."""
+
+
+class DecisionBatch(BaseModel):
+    """Every served candidate's decision for the same row."""
+
+    decisions: list[DecisionResult]
 
 
 @router.post("")
@@ -72,18 +89,24 @@ def make_decision_with_model(request: Request, body: DecisionRequest) -> Decisio
     served = registry.required(request)
     model = _candidate(served, body.model)
     row = body.model_dump(exclude={"model"})
-    errors = validate_row(model.bundle, row)
-    if errors:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=_message(errors),
-        )
-    probability = model.probability(row)
-    return DecisionResult(
-        decision=model.decision(probability),
-        probability=probability,
-        model=model.id,
-    )
+    _require_servable(model.bundle, row)
+    return _score(model, row)
+
+
+@router.post("/all")
+def make_decision_with_all_models(request: Request, body: ComparisonRequest) -> DecisionBatch:
+    """Score one row with every served candidate, in the manifest's order.
+
+    The row is validated once against the first candidate's bundle, because the
+    registry refuses a directory whose bundles disagree about the accepted values.
+
+    :raises HTTPException: With 400 for a value the bundles do not accept, and 503
+        when no registry was published.
+    """
+    served = registry.required(request)
+    row = body.model_dump()
+    _require_servable(served.models[0].bundle, row)
+    return DecisionBatch(decisions=[_score(model, row) for model in served.models])
 
 
 def _candidate(served: Registry, candidate_id: str) -> ServedModel:
@@ -96,6 +119,26 @@ def _candidate(served: Registry, candidate_id: str) -> ServedModel:
             detail=f"unknown model {candidate_id!r}; accepted: {accepted}",
         )
     return model
+
+
+def _require_servable(bundle: ModelBundle, row: Mapping[str, object]) -> None:
+    """Refuse a row the bundle cannot score, naming each field and what it accepts."""
+    errors = validate_row(bundle, row)
+    if errors:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=_message(errors),
+        )
+
+
+def _score(model: ServedModel, row: Mapping[str, object]) -> DecisionResult:
+    """Ask one candidate for its decision and the probability behind it."""
+    probability = model.probability(row)
+    return DecisionResult(
+        decision=model.decision(probability),
+        probability=probability,
+        model=model.id,
+    )
 
 
 def _message(errors: dict[str, str]) -> str:

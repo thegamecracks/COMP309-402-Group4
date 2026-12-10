@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from comp309.predictor.evaluation import Manifest
 from fastapi.testclient import TestClient
 from support import CYCLIST, VRU
 
@@ -110,6 +111,61 @@ def test_decision_rejects_a_field_the_model_never_saw(client: TestClient) -> Non
 def test_decision_reports_an_unbuilt_registry(empty_client: TestClient) -> None:
     """Scoring before stage 6 runs is a missing deployment artifact, not a 500."""
     response = empty_client.post("/api/decisions", json={**ROW, "model": VRU})
+
+    assert response.status_code == 503
+    assert "comp309-predictor evaluate" in response.json()["detail"]
+
+
+def _compare(client: TestClient, row: dict[str, Any]) -> dict[str, Any]:
+    response = client.post("/api/decisions/all", json=row)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_compare_all_answers_with_every_candidate_in_manifest_order(
+    client: TestClient,
+    manifest: Manifest,
+) -> None:
+    """The comparison is the matrix, not a re-sorted subset of it."""
+    decisions = _compare(client, ROW)["decisions"]
+
+    assert [decision["model"] for decision in decisions] == [model.id for model in manifest.models]
+    assert all(0.0 <= decision["probability"] <= 1.0 for decision in decisions)
+
+
+def test_compare_all_names_each_label_in_its_own_vocabulary(client: TestClient) -> None:
+    """The same probability reads as ``VRU`` for one candidate and ``BICYCLE`` for the other."""
+    decisions = _compare(client, ROW)["decisions"]
+
+    assert decisions[0]["probability"] == decisions[1]["probability"]
+    assert decisions[0]["decision"] == "VRU"
+    assert decisions[1]["decision"] == "BICYCLE"
+
+
+def test_compare_all_rejects_a_value_the_bundles_do_not_accept(client: TestClient) -> None:
+    """The row is validated once, against the values every candidate was fitted on."""
+    response = client.post("/api/decisions/all", json={**ROW, "LAT_WGS84": 50.0})
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "LAT_WGS84: must be within 43.500000 and 43.700000"
+
+
+def test_compare_all_requires_every_feature(client: TestClient) -> None:
+    """A missing field is refused before any candidate is asked."""
+    response = client.post("/api/decisions/all", json={"OCC_HOUR": 1})
+
+    assert response.status_code == 422
+    assert {error["loc"][-1] for error in response.json()["detail"]} == {
+        "OCC_DOW",
+        "OCC_MONTH",
+        "LAT_WGS84",
+        "LONG_WGS84",
+    }
+
+
+def test_compare_all_reports_an_unbuilt_registry(empty_client: TestClient) -> None:
+    """A comparison needs the matrix, which an unevaluated checkout does not have."""
+    response = empty_client.post("/api/decisions/all", json=ROW)
 
     assert response.status_code == 503
     assert "comp309-predictor evaluate" in response.json()["detail"]

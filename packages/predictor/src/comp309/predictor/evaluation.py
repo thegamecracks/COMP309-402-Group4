@@ -583,6 +583,8 @@ def render_comparison(evaluation: Evaluation, validation: dict[str, float]) -> s
     ]
     for label in labels:
         group = [candidate for candidate in candidates if candidate.label == label]
+        if not group:
+            continue
         sections.extend(
             [
                 f"### {label}",
@@ -653,6 +655,8 @@ def _recommendation(candidates: list[CandidateEvaluation], labels: list[str]) ->
     lines = ["## Recommendation", ""]
     for label in labels:
         group = [candidate for candidate in candidates if candidate.label == label]
+        if not group:
+            continue
         best = group[0]
         overlaps = [
             candidate
@@ -673,8 +677,8 @@ def _recommendation(candidates: list[CandidateEvaluation], labels: list[str]) ->
             )
         else:
             sentence += " No other candidate's interval overlaps it."
-        lines.append(sentence)
-    return "\n".join(lines)
+        lines.extend([sentence, ""])
+    return "\n".join(lines).rstrip("\n")
 
 
 def _ablation(candidates: list[CandidateEvaluation]) -> list[str]:
@@ -756,6 +760,10 @@ def _importance(candidates: list[CandidateEvaluation], labels: list[str]) -> lis
         f"signal. A share under {MINIMUM_IMPORTANCE:.0%} is flagged as a candidate for removal",
         "in a later iteration.",
         "",
+        "Shares are comparable within an encoding, not across one: the one-hot control spends",
+        "24 columns on the hour where the cyclic encoding spends two, so a coefficient sum",
+        "cannot be read as the same quantity in both rows.",
+        "",
     ]
     for label in labels:
         group = [candidate for candidate in candidates if candidate.label == label]
@@ -782,25 +790,31 @@ def _importance(candidates: list[CandidateEvaluation], labels: list[str]) -> lis
                 "",
             ],
         )
-    weak = sorted(
-        {
-            name
-            for candidate in candidates
-            for name, share in candidate.importance.items()
-            if share < MINIMUM_IMPORTANCE
-        },
-    )
-    if weak:
-        lines.extend(
-            [
-                f"Flagged below the {MINIMUM_IMPORTANCE:.0%} floor in at least one candidate: "
-                + ", ".join(f"`{name}`" for name in weak)
-                + ".",
-                "",
-            ],
+    for label in labels:
+        group = [candidate for candidate in candidates if candidate.label == label]
+        if not group:
+            continue
+        best = group[0]
+        weak = sorted(
+            (
+                (name, share)
+                for name, share in best.importance.items()
+                if share < MINIMUM_IMPORTANCE
+            ),
+            key=lambda item: item[1],
         )
-    else:
-        lines.extend([f"No input falls below the {MINIMUM_IMPORTANCE:.0%} floor.", ""])
+        if weak:
+            listed = ", ".join(f"`{name}` ({share:.1%})" for name, share in weak)
+            lines.append(
+                f"In the recommended candidate `{best.id}`, below the {MINIMUM_IMPORTANCE:.0%} "
+                f"floor: {listed}.",
+            )
+        else:
+            lines.append(
+                f"No input falls below the {MINIMUM_IMPORTANCE:.0%} floor in the recommended "
+                f"candidate `{best.id}`.",
+            )
+    lines.append("")
     return lines
 
 
@@ -818,7 +832,7 @@ def _figures(candidates: list[CandidateEvaluation]) -> list[str]:
     for label in labels:
         slug = label.lower()
         lines.append(
-            f"- `figures/evaluate/roc-{slug}.png` — every {label} candidate on one axes",
+            f"- `figures/evaluate/roc-{slug}.png` — every {label} candidate",
         )
     if any(candidate.control for candidate in candidates):
         lines.append(
@@ -844,7 +858,7 @@ def _overlaps(left: Interval, right: Interval) -> bool:
 def _table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
     """Render a markdown table with padded cells, so a rerun reproduces the same bytes."""
     widths = [
-        max(len(header), *(len(row[column]) for row in rows))
+        max([len(header), *(len(row[column]) for row in rows)])
         for column, header in enumerate(headers)
     ]
 

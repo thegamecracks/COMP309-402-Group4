@@ -480,7 +480,7 @@ def test_comparison_report_states_what_the_measurement_shows() -> None:
     assert "## Degenerate pairs" in report
     assert "identical" in report
     assert "## Feature importance" in report
-    assert "`OCC_MONTH`" in report.split("Flagged below")[1]
+    assert "`OCC_MONTH` (2.0%)" in report.split("below the 5% floor")[1]
     assert f"sha256 `{SHA256}`" in report
 
 

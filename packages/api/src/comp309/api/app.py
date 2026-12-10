@@ -6,7 +6,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from comp309.api.routers import decisions, metrics, models
+from comp309.api.routers import decisions, metrics, models, nodes
 from comp309.lib.logging import setup_logging
 from comp309.predictor.artifacts import MODELS_DIR
 from comp309.predictor.serving import load_registry
@@ -89,4 +89,5 @@ def _make_api_router() -> APIRouter:
     api.include_router(decisions.router, prefix="/decisions")
     api.include_router(metrics.router)
     api.include_router(models.router, prefix="/models")
+    api.include_router(nodes.router, prefix="/nodes")
     return api

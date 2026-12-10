@@ -51,7 +51,9 @@ def test_listing_shows_stages_in_registry_order(
     main([], stages=_stages([]))
 
     out = capsys.readouterr().out
-    assert "Stages:" in out
+    assert "Stages" in out
+    assert "Stage" in out
+    assert "Description" in out
     assert "clean" in out
     assert "explore" in out
     assert "clean stage" in out

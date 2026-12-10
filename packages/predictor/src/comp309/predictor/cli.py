@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from comp309.lib.logging import LogVerbosity, console, setup_logging
 from comp309.predictor.stages import STAGES, Stage
+from rich.table import Table
 
 log = logging.getLogger(__name__)
 
@@ -58,10 +59,12 @@ def _list_stages(stages: Sequence[Stage]) -> None:
         console.print("No stages registered.")
         return
 
-    width = max(len(stage.name) for stage in stages)
-    console.print("Stages:")
+    table = Table(title="Stages", title_justify="left")
+    table.add_column("Stage", no_wrap=True)
+    table.add_column("Description")
     for stage in stages:
-        console.print(f"  {stage.name:<{width}}  {stage.description}")
+        table.add_row(stage.name, stage.description)
+    console.print(table)
 
 
 def _run_stage(stage: Stage) -> None:

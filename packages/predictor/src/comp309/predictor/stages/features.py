@@ -12,6 +12,7 @@ to trust the CSV text.
 
 import logging
 from pathlib import Path
+from time import perf_counter
 from typing import Final
 
 import pandas as pd
@@ -33,10 +34,12 @@ MATRIX_COLUMNS: Final = (*FEATURE_COLUMNS, *SPLIT_COLUMNS)
 
 def run() -> None:
     """Write the model inputs, both labels, and the row key in cleaned row order."""
+    started = perf_counter()
     source = PROCESSED_DIR / CLEAN_FILE
     if not source.is_file():
         raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor clean` first.")
 
+    log.info("features: reading %s", source)
     # Preserve the cleaned CSV values exactly, including coordinate precision
     # (module docstring).
     cleaned = pd.read_csv(
@@ -46,12 +49,19 @@ def run() -> None:
         keep_default_na=False,
     )
     matrix = features(cleaned)
+    log.debug(
+        "features: %s model inputs, %s split columns, %s rows",
+        len(FEATURE_COLUMNS),
+        len(SPLIT_COLUMNS),
+        f"{len(matrix):,}",
+    )
     destination = write(matrix, PROCESSED_DIR)
     log.info(
-        "features: %s rows, %s model inputs; %s",
+        "features: %s rows, %s model inputs; %s in %.1fs",
         f"{len(matrix):,}",
         len(FEATURE_COLUMNS),
         destination,
+        perf_counter() - started,
     )
 
 
@@ -66,4 +76,6 @@ def write(matrix: pd.DataFrame, out_dir: Path) -> Path:
     with staging_dir(out_dir) as directory:
         write_gzip_csv(matrix, directory / FEATURES_FILE)
         (directory / FEATURES_FILE).replace(destination)
+    # The gzip write is the stage's slow part, so the artifact names itself as it lands.
+    log.info("features: wrote %s", destination)
     return destination

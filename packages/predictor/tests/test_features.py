@@ -1,6 +1,8 @@
 """Stage 3's feature selection and its written artifact."""
 
 import gzip
+import logging
+import re
 from pathlib import Path
 from typing import Any
 
@@ -105,6 +107,47 @@ def test_the_artifact_round_trips(tmp_path: Path) -> None:
         reloaded = pd.read_csv(handle, dtype=str, keep_default_na=False)
     assert tuple(reloaded.columns) == (*DOCUMENTED_FEATURES, *STAGE_4_COLUMNS)
     assert reloaded.to_dict("records") == matrix.to_dict("records")
+
+
+def test_write_reports_the_artifact(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Announce the file as it lands, since the gzip write is the stage's slow part."""
+    matrix = features(_cleaned([_row()]))
+
+    with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.features"):
+        written = write(matrix, tmp_path / "processed")
+
+    assert caplog.messages == [f"features: wrote {written}"]
+
+
+def test_run_reports_the_read_the_columns_and_the_artifact(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Trace the stage from its input to its output, naming what it carried across."""
+    with gzip.open(tmp_path / CLEAN_FILE, "wt", newline="") as handle:
+        _cleaned([_row(), _row(**{NATURAL_KEY: "GO-2"}, OCC_HOUR="17")]).to_csv(
+            handle,
+            index=False,
+        )
+    monkeypatch.setattr("comp309.predictor.stages.features.PROCESSED_DIR", tmp_path)
+
+    with caplog.at_level(logging.DEBUG, logger="comp309.predictor.stages.features"):
+        run()
+
+    assert caplog.messages[:3] == [
+        f"features: reading {tmp_path / CLEAN_FILE}",
+        "features: 5 model inputs, 3 split columns, 2 rows",
+        f"features: wrote {tmp_path / FEATURES_FILE}",
+    ]
+    assert re.fullmatch(
+        rf"features: 2 rows, 5 model inputs; {re.escape(str(tmp_path / FEATURES_FILE))} "
+        rf"in \d+\.\ds",
+        caplog.messages[3],
+    )
 
 
 def test_a_missing_cleaned_file_names_the_stage_to_run_first(

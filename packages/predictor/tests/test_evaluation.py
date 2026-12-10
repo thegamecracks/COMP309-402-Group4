@@ -1,5 +1,7 @@
 """The evaluation artifacts' schema, which both the stage and the API write through."""
 
+from pathlib import Path
+
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
@@ -18,6 +20,7 @@ from comp309.predictor.evaluation import (
     Manifest,
     ManifestModel,
     ModelMetrics,
+    RocCurve,
     bootstrap_scores,
     confusion_at,
     degeneracy,
@@ -26,6 +29,10 @@ from comp309.predictor.evaluation import (
     interval,
     positive_probabilities,
     ranking_scores,
+    render_comparison,
+    render_confusion,
+    render_roc,
+    roc_curve,
     threshold_scores,
 )
 from comp309.predictor.stages.features import FEATURE_COLUMNS
@@ -392,3 +399,132 @@ def test_positive_probabilities_use_the_positive_class_column() -> None:
     probabilities = positive_probabilities(pipeline, features)
 
     assert np.array_equal(probabilities, pipeline.predict_proba(features)[:, 1])
+
+
+def _evaluation() -> Evaluation:
+    """Build a small matrix with a control pair and one degenerate pair, for the renderer."""
+    metrics = {
+        "vru-decision_tree-smote-unweighted": (0.30, 0.28, 0.32),
+        "vru-decision_tree-smote-balanced": (0.30, 0.28, 0.32),
+        "vru-logistic_regression-smote-balanced": (0.20, 0.18, 0.22),
+        "vru-logistic_regression-control-onehot": (0.22, 0.19, 0.25),
+        "vru-logistic_regression-control-cyclic": (0.18, 0.15, 0.21),
+    }
+    candidates = []
+    for candidate_id, (average_precision, low, high) in metrics.items():
+        candidates.append(
+            CandidateEvaluation(
+                id=candidate_id,
+                label="VRU",
+                control="control" in candidate_id,
+                metrics=ModelMetrics(
+                    precision=0.1,
+                    recall=0.5,
+                    f1=0.16,
+                    average_precision=average_precision,
+                    average_precision_ci=Interval(low=low, high=high),
+                    roc_auc=0.62,
+                ),
+                confusion=Confusion(
+                    true_positive=10,
+                    false_positive=10,
+                    true_negative=80,
+                    false_negative=0,
+                ),
+                cv_average_precision=average_precision - 0.01,
+                duplicate_of=(
+                    "vru-decision_tree-smote-unweighted"
+                    if candidate_id == "vru-decision_tree-smote-balanced"
+                    else None
+                ),
+                near_duplicate_of=(),
+                max_probability_delta=0.0,
+                importance={
+                    "OCC_HOUR": 0.30,
+                    "OCC_DOW": 0.25,
+                    "OCC_MONTH": 0.02,
+                    "LAT_WGS84": 0.25,
+                    "LONG_WGS84": 0.18,
+                },
+                importance_by_column={"OCC_HOUR_sin": 0.15, "OCC_HOUR_cos": 0.15},
+            ),
+        )
+    return Evaluation(
+        test=LockedTest(
+            rows=ROWS,
+            sha256=SHA256,
+            labels={"VRU": LabelSummary(positives=10, rate=0.1)},
+        ),
+        random_state=42,
+        bootstrap=Bootstrap(draws=1000, seed=42, stratified=True),
+        versions={"scikit_learn": "1.9.1", "imbalanced_learn": "0.14.2"},
+        candidates=tuple(candidates),
+    )
+
+
+def test_comparison_report_states_what_the_measurement_shows() -> None:
+    """The report is the graded evidence, so every claim in it must trace to the evaluation."""
+    evaluation = _evaluation()
+    validation = {
+        candidate.id: candidate.cv_average_precision for candidate in evaluation.candidates
+    }
+
+    report = render_comparison(evaluation, validation)
+
+    for candidate in evaluation.candidates:
+        assert f"`{candidate.id}`" in report
+    assert "## Recommendation" in report
+    assert "`vru-decision_tree-smote-unweighted`" in report.split("## Recommendation")[1]
+    assert "cannot separate them" in report
+    assert "## Encoding ablation" in report
+    assert "## Degenerate pairs" in report
+    assert "identical" in report
+    assert "## Feature importance" in report
+    assert "`OCC_MONTH`" in report.split("Flagged below")[1]
+    assert f"sha256 `{SHA256}`" in report
+
+
+def test_comparison_report_is_reproducible() -> None:
+    """A rerun that changes no score must not churn the committed report."""
+    evaluation = _evaluation()
+    validation = {
+        candidate.id: candidate.cv_average_precision for candidate in evaluation.candidates
+    }
+
+    assert render_comparison(evaluation, validation) == render_comparison(evaluation, validation)
+
+
+def test_confusion_figure_is_written(tmp_path: Path) -> None:
+    """The confusion matrix has to be a file, not a screenshot in a document."""
+    path = tmp_path / "confusion.png"
+
+    render_confusion(
+        path,
+        Confusion(true_positive=10, false_positive=10, true_negative=80, false_negative=0),
+        title="VRU",
+        positive="VRU",
+        negative="not VRU",
+    )
+
+    assert path.stat().st_size > 0
+
+
+def test_roc_figure_overlays_several_curves(tmp_path: Path) -> None:
+    """An overlay is only useful if every curve it draws is labelled."""
+    target = _target(500, 0.2)
+    probabilities = _probabilities(target)
+    false_positive, true_positive = roc_curve(target, probabilities)
+    path = tmp_path / "roc.png"
+
+    render_roc(
+        path,
+        [
+            RocCurve("first", false_positive, true_positive, 0.6),
+            RocCurve("second", false_positive, true_positive, 0.6),
+        ],
+        title="VRU",
+    )
+
+    assert path.stat().st_size > 0
+    assert false_positive[0] == 0.0
+    assert true_positive[-1] == 1.0

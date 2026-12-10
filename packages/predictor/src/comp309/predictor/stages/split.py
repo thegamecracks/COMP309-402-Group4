@@ -2,11 +2,10 @@
 
 from hashlib import file_digest
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Annotated, Final, Self
 
 import pandas as pd
-from comp309.predictor.artifacts import PROCESSED_DIR, write_gzip_csv
+from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir, write_gzip_csv
 from comp309.predictor.label import LABEL
 from comp309.predictor.stages.clean import NATURAL_KEY
 from comp309.predictor.stages.features import FEATURE_COLUMNS, FEATURES_FILE, SPLIT_COLUMNS
@@ -149,8 +148,7 @@ def run() -> None:
     train_indices, test_indices = next(splitter.split(frame, frame.loc[:, list(STRATIFY_COLUMNS)]))
     train, test = frame.iloc[train_indices], frame.iloc[test_indices]
 
-    with TemporaryDirectory(dir=PROCESSED_DIR) as directory:
-        temporary = Path(directory)
+    with staging_dir(PROCESSED_DIR) as temporary:
         write_gzip_csv(train, temporary / TRAIN_FILE)
         write_gzip_csv(test, temporary / TEST_FILE)
         checksums = {filename: _digest(temporary / filename) for filename in PARTITION_FILES}

@@ -11,11 +11,10 @@ to trust the CSV text.
 """
 
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Final
 
 import pandas as pd
-from comp309.predictor.artifacts import PROCESSED_DIR, write_gzip_csv
+from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir, write_gzip_csv
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY
 
@@ -55,10 +54,8 @@ def features(cleaned: pd.DataFrame) -> pd.DataFrame:
 
 def write(matrix: pd.DataFrame, out_dir: Path) -> Path:
     """Write the matrix under ``out_dir``, byte-identically on a rerun."""
-    out_dir.mkdir(parents=True, exist_ok=True)
     destination = out_dir / FEATURES_FILE
-    with TemporaryDirectory(dir=out_dir) as directory:
-        temporary_file = Path(directory) / FEATURES_FILE
-        write_gzip_csv(matrix, temporary_file)
-        temporary_file.replace(destination)
+    with staging_dir(out_dir) as directory:
+        write_gzip_csv(matrix, directory / FEATURES_FILE)
+        (directory / FEATURES_FILE).replace(destination)
     return destination

@@ -1,0 +1,236 @@
+"""The serving seam: what makes a directory under ``models/`` servable."""
+
+import pickle
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from comp309.predictor.artifacts import MODELS_DIR
+from comp309.predictor.evaluation import (
+    MANIFEST_FILE,
+    Interval,
+    LabelSummary,
+    LockedTest,
+    Manifest,
+    ManifestModel,
+    ModelMetrics,
+)
+from comp309.predictor.model import Bounds, CategoryValue, ModelBundle
+from comp309.predictor.serving import Registry, RegistryError, ServedModel, load_registry
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OrdinalEncoder, StandardScaler
+
+FEATURES = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", "LAT_WGS84", "LONG_WGS84")
+CATEGORIES: dict[str, tuple[CategoryValue, ...]] = {
+    "OCC_HOUR": (0, 1),
+    "OCC_DOW": ("Monday", "Tuesday"),
+    "OCC_MONTH": ("January",),
+}
+BOUNDS = {"LAT_WGS84": (43.5, 43.7), "LONG_WGS84": (-79.6, -79.4)}
+NODES = ((43.6, -79.5), (43.65, -79.45))
+CANDIDATE = "vru-logistic_regression-smote-unweighted"
+
+
+def _training_rows() -> pd.DataFrame:
+    """Rows whose label is the hour, so a fitted model separates them predictably."""
+    hours = [0] * 10 + [1] * 10
+    return pd.DataFrame(
+        {
+            "OCC_HOUR": hours,
+            "OCC_DOW": ["Monday"] * 20,
+            "OCC_MONTH": ["January"] * 20,
+            "LAT_WGS84": [43.6] * 20,
+            "LONG_WGS84": [-79.5] * 20,
+        },
+    )
+
+
+def _bundle(*, bounds: dict[str, Bounds] | None = None) -> ModelBundle:
+    """Fit a tiny bundle that accepts the five inputs and scores hour 1 above hour 0."""
+    rows = _training_rows()
+    pipeline = Pipeline(
+        [
+            (
+                "encode",
+                ColumnTransformer(
+                    [
+                        ("time", OrdinalEncoder(), ["OCC_DOW", "OCC_MONTH"]),
+                        ("hour", StandardScaler(), ["OCC_HOUR"]),
+                        ("coordinates", StandardScaler(), ["LAT_WGS84", "LONG_WGS84"]),
+                    ],
+                ),
+            ),
+            ("model", LogisticRegression()),
+        ],
+    ).fit(rows, rows["OCC_HOUR"])
+    return ModelBundle(
+        pipeline=pipeline,
+        features=FEATURES,
+        categories=CATEGORIES,
+        bounds=bounds or BOUNDS,
+        nodes=NODES,
+    )
+
+
+def _manifest(ids: Sequence[str] = (CANDIDATE,), *, label: str = "VRU") -> Manifest:
+    """Build a valid manifest naming ``ids``, all scored the same so the ranking holds."""
+    return Manifest(
+        test=LockedTest(
+            rows=20,
+            sha256="a" * 64,
+            labels={label: LabelSummary(positives=10, rate=0.5)},
+        ),
+        models=tuple(
+            ManifestModel(
+                id=candidate_id,
+                label=label,
+                algorithm="logistic_regression",
+                balance="smote",
+                class_weight=None,
+                encoding="cyclic",
+                control=False,
+                metrics=ModelMetrics(
+                    precision=0.5,
+                    recall=0.5,
+                    f1=0.5,
+                    average_precision=0.5,
+                    average_precision_ci=Interval(low=0.4, high=0.6),
+                    roc_auc=0.7,
+                ),
+            )
+            for candidate_id in ids
+        ),
+    )
+
+
+def _publish(
+    directory: Path,
+    *,
+    ids: Sequence[str] = (CANDIDATE,),
+    manifest: Manifest | None = None,
+    bundles: Mapping[str, ModelBundle] | None = None,
+) -> None:
+    """Write a manifest and one pickle per id, so ``load_registry`` has something to read."""
+    published = bundles or {candidate_id: _bundle() for candidate_id in ids}
+    for candidate_id, bundle in published.items():
+        with (directory / f"{candidate_id}.pkl").open("wb") as handle:
+            pickle.dump(bundle, handle)
+    (directory / MANIFEST_FILE).write_text((manifest or _manifest(ids)).model_dump_json())
+
+
+def test_registry_pairs_each_candidate_with_its_bundle(tmp_path: Path) -> None:
+    """A caller gets the manifest row and the fitted pipeline from one lookup."""
+    _publish(tmp_path)
+
+    registry = load_registry(tmp_path)
+
+    assert isinstance(registry, Registry)
+    assert [model.id for model in registry.models] == [CANDIDATE]
+    served = registry.get(CANDIDATE)
+    assert isinstance(served, ServedModel)
+    assert served.label == "VRU"
+    assert registry.features == FEATURES
+    assert registry.nodes == NODES
+    assert registry.get("no-such-candidate") is None
+
+
+def test_registry_scores_a_row_through_the_fitted_pipeline(tmp_path: Path) -> None:
+    """The positive class's probability comes from the bundle, in the bundle's feature order."""
+    _publish(tmp_path)
+    registry = load_registry(tmp_path)
+    assert registry is not None
+    model = registry.models[0]
+    row = {
+        "LONG_WGS84": -79.5,
+        "LAT_WGS84": 43.6,
+        "OCC_MONTH": "January",
+        "OCC_DOW": "Monday",
+        "OCC_HOUR": 1,
+    }
+
+    positive = model.probability(row)
+    negative = model.probability({**row, "OCC_HOUR": 0})
+
+    assert 0.0 <= negative < 0.5 < positive <= 1.0
+
+
+def test_registry_is_absent_before_the_manifest_exists(tmp_path: Path) -> None:
+    """An unevaluated checkout is a state the API can report, not a crash."""
+    assert load_registry(tmp_path) is None
+
+
+def test_registry_refuses_a_candidate_without_a_pickle(tmp_path: Path) -> None:
+    """A manifest that names a missing bundle cannot be served as if it were whole."""
+    missing = "vru-decision_tree-smote-balanced"
+    _publish(tmp_path, ids=(CANDIDATE, missing), bundles={CANDIDATE: _bundle()})
+
+    with pytest.raises(RegistryError, match=missing):
+        load_registry(tmp_path)
+
+
+def test_registry_refuses_a_pickle_no_candidate_names(tmp_path: Path) -> None:
+    """A stray pickle means the directory and the manifest came from different runs."""
+    stray = "vru-decision_tree-smote-balanced"
+    _publish(tmp_path, bundles={CANDIDATE: _bundle(), stray: _bundle()})
+
+    with pytest.raises(RegistryError, match=stray):
+        load_registry(tmp_path)
+
+
+def test_registry_refuses_bundles_from_different_fits(tmp_path: Path) -> None:
+    """Two candidates fitted on different matrices cannot answer for one another."""
+    other = "vru-decision_tree-smote-balanced"
+    _publish(
+        tmp_path,
+        ids=(CANDIDATE, other),
+        bundles={
+            CANDIDATE: _bundle(),
+            other: _bundle(
+                bounds={"LAT_WGS84": (43.0, 44.0), "LONG_WGS84": (-80.0, -79.0)},
+            ),
+        },
+    )
+
+    with pytest.raises(RegistryError, match="bounds"):
+        load_registry(tmp_path)
+
+
+def test_registry_refuses_a_manifest_without_candidates(tmp_path: Path) -> None:
+    """A registry with nothing to serve is a broken artifact, not an empty one."""
+    empty = Manifest(
+        test=LockedTest(
+            rows=20,
+            sha256="a" * 64,
+            labels={"VRU": LabelSummary(positives=10, rate=0.5)},
+        ),
+        models=(),
+    )
+    _publish(tmp_path, ids=(), manifest=empty, bundles={})
+
+    with pytest.raises(RegistryError, match="no candidates"):
+        load_registry(tmp_path)
+
+
+@pytest.mark.skipif(
+    not (MODELS_DIR / MANIFEST_FILE).is_file(),
+    reason="the committed artifacts are not in this checkout",
+)
+def test_committed_artifacts_load_and_score() -> None:
+    """The shipped pickles unpickle in this environment and answer with a probability."""
+    registry = load_registry(MODELS_DIR)
+
+    assert registry is not None
+    assert len(registry.models) == 18
+    model = registry.models[0]
+    latitude, longitude = registry.nodes[0]
+    row = {
+        "OCC_HOUR": 8,
+        "OCC_DOW": "Monday",
+        "OCC_MONTH": "January",
+        "LAT_WGS84": latitude,
+        "LONG_WGS84": longitude,
+    }
+    assert 0.0 <= model.probability(row) <= 1.0

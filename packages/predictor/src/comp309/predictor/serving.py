@@ -1,0 +1,165 @@
+"""Load the registry the API serves: the manifest stage 6 writes and its bundles.
+
+Stage 7 is the API, so this module is the seam between the artifacts and every
+caller that scores a row. It owns what "the directory is servable" means: the
+manifest names a pickle per candidate, no pickle is unnamed, and every bundle was
+fitted on the same matrix. ``docs/build/api.md`` fixes the wire contract; this
+module only loads it.
+"""
+
+import logging
+import pickle
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Final
+
+import pandas as pd
+from comp309.predictor.artifacts import MODELS_DIR
+from comp309.predictor.evaluation import (
+    MANIFEST_FILE,
+    Manifest,
+    ManifestModel,
+    positive_probabilities,
+)
+from comp309.predictor.model import ModelBundle, Node
+
+log = logging.getLogger(__name__)
+
+SCHEMA_FIELDS: Final = ("features", "categories", "bounds", "nodes")
+"""The bundle fields every candidate must agree on, because they describe the matrix."""
+
+
+class RegistryError(RuntimeError):
+    """The artifacts under ``models/`` do not describe one servable registry."""
+
+
+@dataclass(frozen=True)
+class ServedModel:
+    """One manifest row paired with the fitted bundle it describes."""
+
+    manifest: ManifestModel
+    """The candidate as `GET /api/models` reports it."""
+    bundle: ModelBundle
+    """The fitted pipeline and the validation data that travel with it."""
+
+    @property
+    def id(self) -> str:
+        """The candidate id, as the manifest names it."""
+        return self.manifest.id
+
+    @property
+    def label(self) -> str:
+        """The label the candidate predicts."""
+        return self.manifest.label
+
+    def probability(self, row: Mapping[str, object]) -> float:
+        """Score one row through the bundle's pipeline and return the positive class's share.
+
+        The frame is built in the bundle's ``features`` order rather than the caller's,
+        because that is the order the fitted pipeline saw during training.
+        """
+        frame = pd.DataFrame([{name: row[name] for name in self.bundle.features}])
+        return float(positive_probabilities(self.bundle.pipeline, frame)[0])
+
+
+@dataclass(frozen=True)
+class Registry:
+    """Everything the API serves, loaded once per process."""
+
+    manifest: Manifest
+    models: tuple[ServedModel, ...]
+    """Every served candidate, in the manifest's order."""
+
+    def get(self, candidate_id: str) -> ServedModel | None:
+        """Return the candidate with this id, or ``None`` when the manifest does not name it."""
+        return next((model for model in self.models if model.id == candidate_id), None)
+
+    @property
+    def nodes(self) -> tuple[Node, ...]:
+        """The training coordinate pairs a client may snap a click to."""
+        return self.models[0].bundle.nodes
+
+    @property
+    def features(self) -> tuple[str, ...]:
+        """The input fields, in training order, that every candidate accepts."""
+        return self.models[0].bundle.features
+
+
+def load_manifest(models_dir: Path = MODELS_DIR) -> Manifest:
+    """Read the registry stage 6 writes.
+
+    :raises FileNotFoundError: When stage 6 has not published a manifest.
+    """
+    return Manifest.model_validate_json((models_dir / MANIFEST_FILE).read_bytes())
+
+
+def load_bundles(ids: Iterable[str], models_dir: Path = MODELS_DIR) -> dict[str, ModelBundle]:
+    """Load one bundle per candidate id, refusing a directory that disagrees with them.
+
+    :raises RegistryError: When a named pickle is missing, or the directory holds one
+        that nothing names.
+    """
+    names = list(ids)
+    present = {path.stem for path in models_dir.glob("*.pkl")}
+    missing = sorted(set(names) - present)
+    if missing:
+        raise RegistryError(
+            f"{models_dir}/ is missing {', '.join(missing)}. "
+            "Run `uv run comp309-predictor train` to fit the matrix.",
+        )
+    unexpected = sorted(present - set(names))
+    if unexpected:
+        raise RegistryError(
+            f"{models_dir}/ holds {', '.join(unexpected)}, which nothing names. "
+            "Run `uv run comp309-predictor train` to replace the directory's contents.",
+        )
+
+    bundles: dict[str, ModelBundle] = {}
+    for candidate_id in names:
+        with (models_dir / f"{candidate_id}.pkl").open("rb") as handle:
+            bundle = pickle.load(handle)  # noqa: S301 - our own artifact
+        if not isinstance(bundle, ModelBundle):
+            raise RegistryError(
+                f"{candidate_id}.pkl holds {type(bundle).__name__}, not ModelBundle",
+            )
+        bundles[candidate_id] = bundle
+    return bundles
+
+
+def load_registry(models_dir: Path = MODELS_DIR) -> Registry | None:
+    """Load the manifest and every bundle it names, treating an unbuilt one as absent.
+
+    A missing manifest is the state an unevaluated checkout is in, so it is reported
+    as ``None`` rather than raised: the API answers ``503`` and a zero-model health
+    check instead of crashing. Everything else — a named pickle that is missing or
+    will not unpickle, or bundles from more than one fit — is a broken artifact and
+    raises, because serving part of the matrix would silently change what it means.
+    """
+    if not (models_dir / MANIFEST_FILE).is_file():
+        log.warning(
+            "Model manifest not found at %s; run `uv run comp309-predictor evaluate`.",
+            models_dir / MANIFEST_FILE,
+        )
+        return None
+
+    manifest = load_manifest(models_dir)
+    bundles = load_bundles((model.id for model in manifest.models), models_dir)
+    models = tuple(ServedModel(model, bundles[model.id]) for model in manifest.models)
+    _require_one_matrix(models)
+    log.debug("loaded %s bundles from %s/", len(models), models_dir)
+    return Registry(manifest=manifest, models=models)
+
+
+def _require_one_matrix(models: Sequence[ServedModel]) -> None:
+    """Refuse a directory whose bundles do not all describe the same training matrix."""
+    if not models:
+        raise RegistryError("the manifest serves no candidates")
+    first = models[0]
+    for model in models[1:]:
+        for field in SCHEMA_FIELDS:
+            if getattr(model.bundle, field) != getattr(first.bundle, field):
+                raise RegistryError(
+                    f"{model.id}.pkl disagrees with {first.id}.pkl on {field}; "
+                    "the directory holds bundles from more than one fit.",
+                )

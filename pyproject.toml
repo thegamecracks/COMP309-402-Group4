@@ -7,12 +7,20 @@ dependencies = ["comp309-api", "comp309-predictor"]
 
 [dependency-groups]
 dev = [
+    "coverage>=7.18.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
     "ty>=0.0.110",
 ]
 
+[tool.coverage.run]
+branch = true
+source_pkgs = ["comp309"]
+
 [tool.pytest]
+addopts = ["--cov", "--cov-report="]
+anyio_mode = "auto"
 testpaths = ["packages/*/tests"]
 
 [tool.ruff]

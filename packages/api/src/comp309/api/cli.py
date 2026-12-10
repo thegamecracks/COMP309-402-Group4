@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 
 import click
+from click import Context
 
 _api_dir = Path(__file__).parent.parent.parent.parent  # packages/api/
 _packages_dir = _api_dir.parent
@@ -12,8 +13,12 @@ _predictor_dir = _packages_dir / "predictor"
 
 
 @click.group(invoke_without_command=True)
-def main() -> None:
+@click.pass_context
+def main(ctx: Context) -> None:
     """Start and manage the prediction API."""
+    if ctx.invoked_subcommand is not None:
+        return
+
     import uvicorn  # noqa: PLC0415
 
     uvicorn.run(

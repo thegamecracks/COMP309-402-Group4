@@ -2,16 +2,20 @@
 
 import importlib.metadata
 import logging
+from pathlib import Path
 
 from comp309.api.logging import LogVerbosity, setup_logging
 from comp309.api.routers import decisions, models
 from fastapi import APIRouter, FastAPI
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 log = logging.getLogger(__name__)
+
+_frontend_dir = Path(__file__).parent / "frontend"
 
 
 def app() -> FastAPI:
@@ -44,9 +48,12 @@ def create_app() -> FastAPI:
     )
     app.include_router(_make_api_router(), prefix="/api")
 
-    # package_dir = Path(__file__).parent
-    # frontend = StaticFiles(directory=package_dir / "frontend")
-    # app.mount("/", frontend, name="frontend")
+    if (_frontend_dir / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=_frontend_dir, html=True), name="frontend")
+    else:
+        log.warning(
+            "Frontend not built! Run `bun run --filter comp309-frontend build` from repo root.",
+        )
 
     # Middleware in LIFO order; bottom/outermost middleware runs first
     app.add_middleware(

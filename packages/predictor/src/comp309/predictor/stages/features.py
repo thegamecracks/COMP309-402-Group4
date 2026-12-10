@@ -27,31 +27,58 @@ MIN_NODE_COLLISIONS: Final = 3  # docs/build/modeling.md#map-snap-threshold
 
 
 def run() -> None:
-    """Write the five raw features in cleaned row order and the eligible training nodes."""
+    """Read ``clean.csv.gz`` and write the matrix and the eligible training nodes."""
     source = PROCESSED_DIR / CLEAN_FILE
     if not source.is_file():
         raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor clean` first.")
-    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
     columns = list(FEATURE_COLUMNS)
     # Preserve the cleaned CSV values exactly, including coordinate precision
     # (module docstring).
     cleaned = pd.read_csv(source, usecols=[*columns, "OCC_YEAR"], dtype=str, keep_default_na=False)
-    features = cleaned.loc[:, columns]
-    coordinate_columns = list(COORDINATE_COLUMNS)
-    training_rows = cleaned["OCC_YEAR"].astype(int) <= TRAIN_END_YEAR
-    training_coordinates = cleaned.loc[training_rows, coordinate_columns].astype(float)
-    counts = training_coordinates.groupby(coordinate_columns, sort=True).size()
-    nodes = counts[counts >= MIN_NODE_COLLISIONS].index.tolist()
+    matrix = features(cleaned)
+    snap_nodes = nodes(cleaned)
+    written = write(matrix, snap_nodes, PROCESSED_DIR)
+    print(f"features: {len(matrix):,} rows, {len(columns)} columns; {written[0]}")
+    print(f"snap nodes: {len(snap_nodes):,} training nodes; {written[1]}")
 
-    destination = PROCESSED_DIR / FEATURES_FILE
-    node_destination = PROCESSED_DIR / SNAP_NODES_FILE
-    with TemporaryDirectory(dir=PROCESSED_DIR) as directory:
-        temporary_file = Path(directory) / FEATURES_FILE
+
+def features(cleaned: pd.DataFrame) -> pd.DataFrame:
+    """Return the five model inputs in cleaned row order, keeping the cleaned text."""
+    return cleaned.loc[:, list(FEATURE_COLUMNS)]
+
+
+def nodes(cleaned: pd.DataFrame) -> list[tuple[float, float]]:
+    """Return the training coordinate pairs with at least the minimum collision count."""
+    coordinates = list(COORDINATE_COLUMNS)
+    training_rows = cleaned["OCC_YEAR"].astype(int) <= TRAIN_END_YEAR
+    training = cleaned.loc[training_rows, coordinates].astype(float)
+    counts = training.groupby(coordinates, sort=True).size()
+    return counts[counts >= MIN_NODE_COLLISIONS].index.tolist()
+
+
+def write(
+    matrix: pd.DataFrame,
+    snap_nodes: list[tuple[float, float]],
+    out_dir: Path,
+) -> list[Path]:
+    """Write both artifacts under ``out_dir``, byte-identically on a rerun.
+
+    The temporary directory is the reason the two land together: a matrix
+    written without the node list it was grouped from would describe a
+    different network than the one the client snaps to.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    matrix_path = out_dir / FEATURES_FILE
+    nodes_path = out_dir / SNAP_NODES_FILE
+    with TemporaryDirectory(dir=out_dir) as directory:
+        temporary_matrix = Path(directory) / FEATURES_FILE
         temporary_nodes = Path(directory) / SNAP_NODES_FILE
-        write_gzip_csv(features, temporary_file)
-        temporary_nodes.write_text(json.dumps(nodes, allow_nan=False) + "\n", encoding="utf-8")
-        temporary_file.replace(destination)
-        temporary_nodes.replace(node_destination)
-    print(f"features: {len(features):,} rows, {len(columns)} columns; {destination}")
-    print(f"snap nodes: {len(nodes):,} training nodes; {node_destination}")
+        write_gzip_csv(matrix, temporary_matrix)
+        temporary_nodes.write_text(
+            json.dumps(snap_nodes, allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+        temporary_matrix.replace(matrix_path)
+        temporary_nodes.replace(nodes_path)
+    return [matrix_path, nodes_path]

@@ -26,12 +26,8 @@ def app() -> FastAPI:
 
 
 def create_app() -> FastAPI:
-    """Create the ASGI application from explicit settings.
+    """Create the ASGI application.
 
-    Tests call this directly with their own settings so logging and environment
-    loading stay out of the test path; :func:`app` is the production entry point.
-
-    :param settings: The settings used for app configuration and middleware.
     :returns: The configured FastAPI application.
     """
     assert __package__ is not None

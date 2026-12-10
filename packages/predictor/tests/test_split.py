@@ -11,6 +11,17 @@ from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY
 from comp309.predictor.stages.features import FEATURE_COLUMNS, FEATURES_FILE
 from pydantic import ValidationError
 
+DOCUMENTED_RANDOM_STATE = 42
+"""ADR 0004 §Decision, written out rather than imported.
+
+Naming the seed here rather than asserting against `RANDOM_STATE` is the point:
+an edited constant would edit the expectation with it, and the partition
+assertions cannot catch a reseed that lands on the same class counts.
+"""
+
+DOCUMENTED_METHOD = "StratifiedShuffleSplit"
+"""`dataset.md` §3.8 and ADR 0004 fix the splitter, not only its seed."""
+
 
 def _split_small_frame(
     tmp_path: Path,
@@ -56,7 +67,8 @@ def test_split_preserves_strata_and_locks_membership(
     stats = split.SplitStats.model_validate_json(
         (tmp_path / split.SPLIT_STATS_FILE).read_text(encoding="utf-8"),
     )
-    assert stats.random_state == split.RANDOM_STATE
+    assert stats.method == DOCUMENTED_METHOD
+    assert stats.random_state == DOCUMENTED_RANDOM_STATE
     assert (stats.train_fraction, stats.test_fraction) == (0.9, 0.1)
     assert (stats.train_labels.vru_positive, stats.test_labels.vru_positive) == (9, 1)
     assert (stats.train_labels.vru_rate, stats.test_labels.vru_rate) == (0.2, 0.2)

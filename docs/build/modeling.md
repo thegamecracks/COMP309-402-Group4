@@ -103,8 +103,16 @@ Choose the largest N whose 95th-percentile movement stays within the 95th-percen
 a training node and its nearest distinct neighbour in the full training network. The script prints
 that spacing, so the reference is measured rather than typed.
 
-**Pending:** the split changed with ADR 0004, so the previous temporal-partition run (N = 3,
-14,358 nodes, 146.8 m) no longer describes `train.*`. Run
-`uv run python scripts/measure_snap_threshold.py` after stage 4 writes the new split and record the
-selected N and its table here. The [script](../../scripts/measure_snap_threshold.py) reads
-`train.*`; it does not re-derive the split.
+Use **N = 3** for the ADR 0004 split. Across 629,838 training collisions, the 95th-percentile
+spacing between nearest distinct nodes is **168.6 m**. The threshold retains 14,641 nodes with
+95th-percentile movement of 139.1 m. At N = 4, movement exceeds the spacing reference.
+
+| N   | Eligible nodes | 95th-percentile movement (m) |
+| --- | -------------- | ---------------------------- |
+| 1   | 18,435         | 0.0                          |
+| 2   | 16,461         | 95.1                         |
+| 3   | 14,641         | 139.1                        |
+| 4   | 13,034         | 188.3                        |
+
+After stage 4 writes the split, run `uv run python scripts/measure_snap_threshold.py` to
+reproduce the table. The [script](../../scripts/measure_snap_threshold.py) reads `train.*`.

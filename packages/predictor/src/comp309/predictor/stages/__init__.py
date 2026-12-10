@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from comp309.predictor.stages.clean import run as run_clean
 from comp309.predictor.stages.explore import run as run_explore
 from comp309.predictor.stages.features import run as run_features
+from comp309.predictor.stages.split import run as run_split
 
 
 @dataclass(frozen=True)
@@ -37,8 +38,13 @@ STAGES: tuple[Stage, ...] = (
     ),
     Stage(
         name="features",
-        description="The five model inputs and the training snap nodes into data/processed/.",
+        description="The model inputs, both labels, and the row key into data/processed/.",
         run=run_features,
+    ),
+    Stage(
+        name="split",
+        description="The stratified training and locked test partitions into data/processed/.",
+        run=run_split,
     ),
 )
 """Stages 1-6 in pipeline order. Stage 7 (serve) is the API, not a stage."""

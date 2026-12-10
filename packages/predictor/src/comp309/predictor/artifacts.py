@@ -6,13 +6,29 @@ than in whichever stage module happened to need them first.
 """
 
 import gzip
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Final
 
 import pandas as pd
 
 PROCESSED_DIR: Final = Path("data", "processed")
 """Stage output, ignored by git and rebuilt by ``--all`` (`docs/build/pipeline.md`)."""
+
+
+@contextmanager
+def staging_dir(out_dir: Path) -> Generator[Path]:
+    """Yield a directory inside ``out_dir`` to write an artifact in before publishing it.
+
+    Staging beside the destination keeps the final rename on one filesystem, so
+    a published artifact is never half-written and an interrupted stage leaves
+    only its temporary directory behind.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out_dir) as directory:
+        yield Path(directory)
 
 
 def write_gzip_csv(frame: pd.DataFrame, path: Path) -> None:

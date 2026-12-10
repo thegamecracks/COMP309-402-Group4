@@ -3,12 +3,13 @@
  * server has not implemented yet.
  *
  * The generated client in `src/api/` is the current contract and owns the
- * `/api/decisions` and `/api/models` routes. This module only guesses at what
- * the pending `/nodes` and `/models` payloads will look like, so it can be
- * deleted route by route as Orval starts emitting them.
+ * `/api/decisions`, `/api/decisions/all`, and `/api/models` routes. This module
+ * only guesses at what the pending `/nodes` payload and the scaffold's
+ * `/decisions/all` map will look like, so it can be deleted route by route as
+ * Orval starts emitting them.
  */
 
-import type { CandidateDecision, ModelInfo, ModelsResponse, NodesResponse } from './contract';
+import type { CandidateDecision, NodesResponse } from './contract';
 import type { LatLng } from './features';
 
 /** A JSON object, so unknown bodies can be narrowed before their fields are read. */
@@ -76,19 +77,6 @@ export const normalizeNodes = (body: unknown): LatLng[] => {
     if (typeof lat === 'number' && typeof lng === 'number') points.push({ lat, lng });
   }
   return points;
-};
-
-/**
- * Parse the pending `GET /models` envelope. The scaffold answers `null`, so an
- * unrecognised body yields `null` and the caller keeps its own default rather
- * than inventing a candidate id.
- */
-export const parseModels = (body: unknown): ModelsResponse | null => {
-  if (!isRecord(body)) return null;
-  const { default: fallback, models } = body;
-  if (typeof fallback !== 'string' || !Array.isArray(models)) return null;
-  const entries = models.filter((entry): entry is ModelInfo => isRecord(entry) && typeof entry.id === 'string');
-  return { default: fallback, models: entries };
 };
 
 /**

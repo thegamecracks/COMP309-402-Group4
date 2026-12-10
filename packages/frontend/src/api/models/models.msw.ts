@@ -8,18 +8,27 @@
 import type { HttpResponseResolver, RequestHandlerOptions } from 'msw';
 import { HttpResponse, http } from 'msw';
 
+import type { Manifest } from '../model';
+
+import { getListModelsResponseMock } from './models.faker.ts';
+
+export { getListModelsResponseMock } from './models.faker.ts';
+
 export const getListModelsMockHandler = (
-  overrideResponse?: unknown | ((info: Parameters<HttpResponseResolver>[0]) => Promise<unknown> | unknown),
+  overrideResponse?: Manifest | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Manifest> | Manifest),
   options?: RequestHandlerOptions,
 ) => {
   return http.get(
     '*/api/models',
     async (info: Parameters<HttpResponseResolver>[0]) => {
-      if (typeof overrideResponse === 'function') {
-        await overrideResponse(info);
-      }
-
-      return new HttpResponse(null, { status: 200 });
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListModelsResponseMock(),
+        { status: 200 },
+      );
     },
     options,
   );

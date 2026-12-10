@@ -4,3 +4,40 @@
  * COMP309
  * OpenAPI spec version: 1.0.0
  */
+import { faker } from '@faker-js/faker';
+import type { Count, Manifest, Probability, Rate, Sha256 } from '../model';
+import { Algorithm, Balance, Encoding } from '../model';
+
+export const getListModelsResponseMock = (overrideResponse: Partial<Extract<Manifest, object>> = {}): Manifest => ({
+  test: {
+    rows: faker.number.int({ min: 0 }) as Count,
+    sha256: faker.helpers.fromRegExp('^[0-9a-f]{64}$') as Sha256,
+    labels: {
+      [faker.string.alphanumeric(5)]: {
+        positives: faker.number.int({ min: 0 }) as Count,
+        rate: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,
+      },
+    },
+  },
+  models: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    algorithm: faker.helpers.arrayElement(Object.values(Algorithm)),
+    balance: faker.helpers.arrayElement(Object.values(Balance)),
+    class_weight: faker.helpers.arrayElement(['balanced', null]),
+    encoding: faker.helpers.arrayElement(Object.values(Encoding)),
+    control: faker.datatype.boolean(),
+    metrics: {
+      precision: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,
+      recall: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,
+      f1: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,
+      average_precision: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,
+      average_precision_ci: {
+        low: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Probability,
+        high: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Probability,
+      },
+      roc_auc: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,
+    },
+  })),
+  ...overrideResponse,
+});

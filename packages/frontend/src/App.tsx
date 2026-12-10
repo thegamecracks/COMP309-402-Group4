@@ -10,7 +10,7 @@ import ResultCard from './components/ResultCard';
 import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
-import { getNodes, parseAllDecisions, parseErrorBody, parseModels } from './lib/api';
+import { getNodes, parseAllDecisions, parseErrorBody } from './lib/api';
 import {
   buildRequest,
   DAYS,
@@ -41,12 +41,6 @@ const errorMessage = (error: unknown): string => {
   return error instanceof Error ? error.message : 'Something went wrong';
 };
 
-/**
- * The scaffold ignores the candidate; `best` is the winner's documented file
- * name until the manifest's `default` arrives through `/api/models`.
- */
-const FALLBACK_MODEL = 'best';
-
 const App = () => {
   const [hour, setHour] = createSignal(12);
   const [dow, setDow] = createSignal<Day>(DAYS[0]);
@@ -55,14 +49,11 @@ const App = () => {
   const [selectedModel, setSelectedModel] = createSignal<string | null>(null);
   const [node, setNode] = createSignal<LatLng | null>(null);
 
-  // `/api/models` is the generated route; its payload is still the scaffold's
-  // `null`, so `parseModels` is the speculative bridge to the pending registry.
-  const models = useListModels(undefined, { query: { retry: false } });
-  const registry = createMemo(() => parseModels(models.data?.data));
-  const candidates = createMemo(() => registry()?.models ?? []);
-  const model = createMemo(() => selectedModel() ?? registry()?.default ?? null);
-
-  const modelForRequest = () => model() ?? FALLBACK_MODEL;
+  // The manifest is ordered by test average precision within each label, so the
+  // first entry is the best-scoring candidate and needs no default to name it.
+  const models = useListModels({ query: { retry: false } });
+  const candidates = createMemo(() => models.data?.data.models ?? []);
+  const model = createMemo(() => selectedModel() ?? candidates()[0]?.id ?? null);
 
   const decision = useMakeDecisionWithModel();
   const compare = useMakeDecisionWithAllModels();
@@ -107,14 +98,15 @@ const App = () => {
 
   const submit = () => {
     const point = node();
-    if (!point || !inScope() || busy()) return;
+    const candidate = model();
+    if (!point || !candidate || !inScope() || busy()) return;
     // One result at a time: a stale compare table would sit beside the new row.
     compare.reset();
     // The scaffold takes `list[object]`; when the pending contract's flat
     // object lands, Orval's body type changes and this drops the list wrap.
     decision.mutate({
       data: Object.values(buildRequest(hour(), dow(), month(), point)),
-      params: { model: modelForRequest() },
+      params: { model: candidate },
     });
   };
 
@@ -150,7 +142,7 @@ const App = () => {
           <Show when={candidates().length > 0}>
             <Field label="Candidate">
               <select class="input" value={model() ?? ''} onChange={(e) => setSelectedModel(e.currentTarget.value)}>
-                <For each={candidates()}>{(candidate) => <option value={candidate.id}>{candidate.label}</option>}</For>
+                <For each={candidates()}>{(candidate) => <option value={candidate.id}>{candidate.id}</option>}</For>
               </select>
             </Field>
           </Show>
@@ -182,7 +174,7 @@ const App = () => {
           <button
             type="button"
             class="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={!inScope() || busy()}
+            disabled={!inScope() || busy() || !model()}
             onClick={submit}
           >
             {isBusy(predictState()) ? 'Predicting…' : 'Predict'}

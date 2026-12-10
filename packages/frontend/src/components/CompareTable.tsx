@@ -1,5 +1,6 @@
 import { For, Show } from 'solid-js';
-import type { CandidateDecision, ModelInfo } from '../lib/contract';
+import type { ManifestModel } from '../api/model';
+import type { CandidateDecision } from '../lib/contract';
 import { asCompared, type CompareState } from '../lib/predict-state';
 
 const cell = 'border-b border-neutral-200 px-1 py-0.5 text-left align-top dark:border-neutral-800';
@@ -15,7 +16,7 @@ const agreement = (decisions: CandidateDecision[]): string | null => {
 };
 
 /** One row per candidate, so the demo can read where the matrix agrees. */
-const CompareTable = (props: { state: CompareState; candidates: ModelInfo[] }) => {
+const CompareTable = (props: { state: CompareState; candidates: ManifestModel[] }) => {
   const labelOf = (id: string) => props.candidates.find((candidate) => candidate.id === id)?.label ?? id;
 
   return (

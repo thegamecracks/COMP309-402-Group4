@@ -22,27 +22,29 @@ import axios from 'axios';
 
 import { merge as mergeProps } from 'solid-js';
 
-import type { HTTPValidationError, ListModelsParams } from '../model';
+import type { Manifest } from '../model';
 
 type MaybeAccessor<T> = T | (() => T);
 
 const resolveAccessor = <T>(value: MaybeAccessor<T>): T => (typeof value === 'function' ? (value as () => T)() : value);
 
 /**
- * List the available classification models.
+ * List the served candidates and the locked rows they were scored on.
+ *
+ * The response is the manifest itself, ordered the way stage 6 wrote it: the
+ * vulnerable-road-user group, then the cyclist group, each ranked by test average
+ * precision. Average precision is only comparable within a label, so the two
+ * groups never interleave and a client that wants the best candidate reads the
+ * first entry of the group it is showing.
+ *
+ * :raises HTTPException: With 503 when stage 6 has not written the manifest.
  * @summary List Models
  */
-export const listModels = (
-  params?: ListModelsParams,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<unknown>> => {
-  return axios.get(`${import.meta.env.PUBLIC_API_URL || ''}/api/models`, {
-    ...options,
-    params: { ...params, ...options?.params },
-  });
+export const listModels = (options?: AxiosRequestConfig): Promise<AxiosResponse<Manifest>> => {
+  return axios.get(`${import.meta.env.PUBLIC_API_URL || ''}/api/models`, options);
 };
 
-export const getListModelsUrl = (params?: ListModelsParams) => {
+export const getListModelsUrl = () => {
   return axios
     .create({
       baseURL: '',
@@ -51,44 +53,47 @@ export const getListModelsUrl = (params?: ListModelsParams) => {
     .getUri({
       url: `${import.meta.env.PUBLIC_API_URL || ''}/api/models`,
       baseURL: '',
-      params,
     });
 };
 
-export const getListModelsQueryKey = (params?: ListModelsParams) => {
-  const queryKey = [`${import.meta.env.PUBLIC_API_URL || ''}/api/models`, ...(params ? [params] : [])] as const;
-  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listModels>>, AxiosError<HTTPValidationError>>;
+export const getListModelsQueryKey = () => {
+  const queryKey = [`${import.meta.env.PUBLIC_API_URL || ''}/api/models`] as const;
+  return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listModels>>, AxiosError<unknown>>;
 };
 
 export const getListModelsQueryOptions = <
   TData = Awaited<ReturnType<typeof listModels>>,
-  TError = AxiosError<HTTPValidationError>,
->(
-  params?: ListModelsParams,
-  options?: {
-    query?: Omit<Partial<QueryOptions<Awaited<ReturnType<typeof listModels>>, TError, TData>>, 'initialData'>;
-    axios?: AxiosRequestConfig;
-  },
-) => {
+  TError = AxiosError<unknown>,
+>(options?: {
+  query?: Omit<Partial<QueryOptions<Awaited<ReturnType<typeof listModels>>, TError, TData>>, 'initialData'>;
+  axios?: AxiosRequestConfig;
+}) => {
   const { query: queryOptions, axios: axiosOptions } = options ?? {};
 
-  const queryKey = getListModelsQueryKey(params);
+  const queryKey = getListModelsQueryKey();
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof listModels>>> = ({ signal }) =>
-    listModels(params, { signal, ...axiosOptions });
+    listModels({ signal, ...axiosOptions });
 
   return { queryKey, queryFn, ...queryOptions };
 };
 
 export type ListModelsQueryResult = NonNullable<Awaited<ReturnType<typeof listModels>>>;
-export type ListModelsQueryError = AxiosError<HTTPValidationError>;
+export type ListModelsQueryError = AxiosError<unknown>;
 
 /**
- * List the available classification models.
+ * List the served candidates and the locked rows they were scored on.
+ *
+ * The response is the manifest itself, ordered the way stage 6 wrote it: the
+ * vulnerable-road-user group, then the cyclist group, each ranked by test average
+ * precision. Average precision is only comparable within a label, so the two
+ * groups never interleave and a client that wants the best candidate reads the
+ * first entry of the group it is showing.
+ *
+ * :raises HTTPException: With 503 when stage 6 has not written the manifest.
  * @summary List Models
  */
-export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = AxiosError<HTTPValidationError>>(
-  params: MaybeAccessor<ListModelsParams> | undefined,
+export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = AxiosError<unknown>>(
   options: MaybeAccessor<{
     query: Omit<Partial<QueryOptions<Awaited<ReturnType<typeof listModels>>, TError, TData>>, 'initialData'> &
       Pick<ReturnType<DefinedInitialDataOptions<Awaited<ReturnType<typeof listModels>>, TError, TData>>, 'initialData'>;
@@ -99,11 +104,18 @@ export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TE
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listModels>>, TError>;
 };
 /**
- * List the available classification models.
+ * List the served candidates and the locked rows they were scored on.
+ *
+ * The response is the manifest itself, ordered the way stage 6 wrote it: the
+ * vulnerable-road-user group, then the cyclist group, each ranked by test average
+ * precision. Average precision is only comparable within a label, so the two
+ * groups never interleave and a client that wants the best candidate reads the
+ * first entry of the group it is showing.
+ *
+ * :raises HTTPException: With 503 when stage 6 has not written the manifest.
  * @summary List Models
  */
-export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = AxiosError<HTTPValidationError>>(
-  params?: MaybeAccessor<ListModelsParams>,
+export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = AxiosError<unknown>>(
   options?: MaybeAccessor<{
     query?: Omit<Partial<QueryOptions<Awaited<ReturnType<typeof listModels>>, TError, TData>>, 'initialData'> &
       Pick<
@@ -115,11 +127,18 @@ export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TE
   queryClient?: () => QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listModels>>, TError> };
 /**
- * List the available classification models.
+ * List the served candidates and the locked rows they were scored on.
+ *
+ * The response is the manifest itself, ordered the way stage 6 wrote it: the
+ * vulnerable-road-user group, then the cyclist group, each ranked by test average
+ * precision. Average precision is only comparable within a label, so the two
+ * groups never interleave and a client that wants the best candidate reads the
+ * first entry of the group it is showing.
+ *
+ * :raises HTTPException: With 503 when stage 6 has not written the manifest.
  * @summary List Models
  */
-export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = AxiosError<HTTPValidationError>>(
-  params?: MaybeAccessor<ListModelsParams>,
+export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = AxiosError<unknown>>(
   options?: MaybeAccessor<{
     query?: Omit<Partial<QueryOptions<Awaited<ReturnType<typeof listModels>>, TError, TData>>, 'initialData'>;
     axios?: AxiosRequestConfig;
@@ -127,18 +146,25 @@ export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TE
   queryClient?: () => QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listModels>>, TError> };
 /**
- * List the available classification models.
+ * List the served candidates and the locked rows they were scored on.
+ *
+ * The response is the manifest itself, ordered the way stage 6 wrote it: the
+ * vulnerable-road-user group, then the cyclist group, each ranked by test average
+ * precision. Average precision is only comparable within a label, so the two
+ * groups never interleave and a client that wants the best candidate reads the
+ * first entry of the group it is showing.
+ *
+ * :raises HTTPException: With 503 when stage 6 has not written the manifest.
  * @summary List Models
  */
-export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = AxiosError<HTTPValidationError>>(
-  params?: MaybeAccessor<ListModelsParams>,
+export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = AxiosError<unknown>>(
   options?: MaybeAccessor<{
     query?: Omit<Partial<QueryOptions<Awaited<ReturnType<typeof listModels>>, TError, TData>>, 'initialData'>;
     axios?: AxiosRequestConfig;
   }>,
   queryClient?: () => QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listModels>>, TError> } {
-  const queryOptions = () => getListModelsQueryOptions(resolveAccessor(params), resolveAccessor(options));
+  const queryOptions = () => getListModelsQueryOptions(resolveAccessor(options));
 
   const query = useQuery(queryOptions, queryClient);
 

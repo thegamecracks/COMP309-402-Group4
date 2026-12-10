@@ -3,36 +3,14 @@
  * server has not implemented yet.
  *
  * The generated client in `src/api/` is the current contract: Orval builds it
- * from `GET /api/openapi.json`, so `/api/decisions` and `/api/models` already
- * have authoritative request and response types there. This file holds only the
- * pending shapes the hand-written helpers in `./api` guess at (`/nodes`, the
- * `/models` envelope, and the scaffold's `/decisions/all` map), and it shrinks
- * as Orval starts emitting those routes.
+ * from `GET /api/openapi.json`, so `/api/decisions`, `/api/decisions/all`, and
+ * `/api/models` already have authoritative request and response types there.
+ * This file holds only the pending shapes the hand-written helpers in `./api`
+ * guess at (`/nodes` and the scaffold's `/decisions/all` map), and it shrinks as
+ * Orval starts emitting those routes.
  */
 
 import type { Day, LatLng, Month } from './features';
-
-/** One entry in the pending `GET /models` registry. */
-export interface ModelInfo {
-  id: string;
-  label: string;
-  algorithm: string;
-  balance: string;
-  class_weight: string;
-  metrics: {
-    precision: number;
-    recall: number;
-    f1: number;
-    average_precision: number;
-    roc_auc: number;
-  };
-}
-
-/** `GET /models`: the default candidate plus every served candidate. */
-export interface ModelsResponse {
-  default: string;
-  models: ModelInfo[];
-}
 
 /** `GET /nodes`: snap nodes as `{lat, lng}` objects, bare or under a `nodes` key. */
 export type NodesResponse = LatLng[] | { nodes?: unknown };

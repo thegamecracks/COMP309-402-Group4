@@ -8,7 +8,8 @@ The target is vulnerable road user (VRU) involvement in a reported collision. On
 [cleaning](../data/cleaning.md), a collision is positive when `BICYCLE` or `PEDESTRIAN` is `YES`.
 The [dataset documentation](../data/dataset.md#32-label--vulnerable-road-user) defines the
 primary label and the secondary `BICYCLE_LABEL`, and [ADR 0003](../adr/0003-coordinate-features.md)
-fixes the five input fields. The matrix is fitted for both labels; the API's default is VRU.
+fixes the five input fields. The matrix is fitted for both labels, and every candidate is served;
+none of them is the default ([ADR 0007](../adr/0007-serve-every-candidate.md)).
 Coordinates refer to the offset road-intersection nodes described by C1 in the
 [project scope](../brief/scope.md).
 
@@ -85,11 +86,16 @@ signal.
 ## Evaluation protocol
 
 Score every candidate on the same locked `test.*` at the observed class balance. Report
-positive-class precision, recall, and F1 from the confusion matrices, plus average precision and
-ROC AUC; stage 6 writes the figures, `models/comparison.md`, and `models/manifest.json`. Copy the
-winner to `models/best.pkl`, and serve every candidate (ADR 0004). The encoding ablation (one-hot
-versus cyclic on the control) is reported beside the matrix, so the feature-selection evidence is a
-measured table rather than a claim.
+positive-class precision, recall, and F1 from the confusion matrices at the 0.5 threshold the API
+serves, plus average precision and ROC AUC; stage 6 writes the figures, `models/comparison.md`,
+`models/evaluation.json`, and `models/manifest.json`. Average precision arrives with a paired
+bootstrap interval, so two candidates whose intervals overlap are reported as indistinguishable
+rather than ranked. The encoding ablation (one-hot versus cyclic on the control) is reported beside
+the matrix, so the feature-selection evidence is a measured table rather than a claim.
+
+Stage 6 names a recommendation per label from that table rather than copying a winner to a
+pickle. Average precision is comparable only within a label, because the two labels have different
+positive rates, so the recommendation is per label and never a single winner across both.
 
 ## Feature importance
 

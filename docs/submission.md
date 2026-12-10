@@ -14,7 +14,7 @@ demo on 2026-12-17 is ungraded.
   stage is still the record every number traces to; the notebook renders the same definitions.
 - **Size cap:** Luminate rejects uploads over 100 MB. `data/raw/` stays in the archive while the
   result fits, and `models/` is committed only while it fits too (`build/layout.md`). The matrix is
-  sixteen bundles, so check the size after stage 6; the non-best bundles are the first to leave,
+  eighteen bundles, so check the size after stage 6; the largest bundles are the first to leave,
   and `uv run comp309-predictor --all` rebuilds them.
 - **Filename:** `Traffic_Collisions_Group4_Section402_COMP309Project.zip`, per the answer recorded
   in `brief/assignment.md`.
@@ -33,7 +33,7 @@ unzip -l Traffic_Collisions_Group4_Section402_COMP309Project.zip
 The archive must unzip into a checkout that runs: `uv sync`, `bun install` and
 `bun run --filter comp309-frontend build` for the client, `uv run comp309-predictor --all` if
 `models/` is not in the archive, then `uv run comp309-api`. If the size check fails, drop the
-non-best bundles from git first — `uv run comp309-predictor --all` rebuilds them — then `models/`
+largest bundles from git first — `uv run comp309-predictor --all` rebuilds them — then `models/`
 entirely, and `data/raw/` last, because the verifiers re-derive the ADR figures from it.
 
 ## Class demo (2026-12-17)
@@ -47,7 +47,8 @@ the pipeline and the API rather than pitching a result. No slides.
 3. The API: `GET /api/health`, `GET /api/models`, one row through the client, the same row through a second
    candidate and through "compare all", a raw replay with `curl`, then a handful of held-out rows
    read against their true labels (`build/api.md`).
-4. The scores in `models/comparison.md`, which candidate was kept, and why (ADR 0004).
+4. The scores in `models/comparison.md`, which candidate is recommended for each label, and why
+   (ADR 0007).
 5. The assumptions and constraints that shaped it (`brief/scope.md`, `A1`–`A5`, `C1`–`C5`).
 
 Run it from a clean checkout during the rehearsal, with dependencies installed ahead of time, so

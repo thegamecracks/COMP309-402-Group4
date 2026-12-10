@@ -14,10 +14,12 @@ changes with it: the endpoints, the envelopes, and the demo path are the contrac
   `models/<candidate>.pkl` **once** at startup, not per request. Each file unpickles into a
   `ModelBundle` (`pipeline.md`) whose `pipeline` is the fitted `imblearn.pipeline.Pipeline` (or
   scikit-learn's, for a candidate without a sampler).
-- `packages/api/src/comp309/api/schemas.py` — the pydantic models for every request and response
-  below. This is the one place a wire shape is written on the server, and the OpenAPI document and
-  `/api/docs` are generated from it; `packages/frontend/src/lib/contract.ts` is its TypeScript
-  counterpart, so a change lands in both.
+- `packages/api/src/comp309/api/routers/` — one module per domain, each owning the pydantic models
+  for the requests and responses it serves. The OpenAPI document and `/api/docs` are generated from
+  those models, and `packages/frontend/src/lib/contract.ts` is the hand-written counterpart for the
+  routes the generated client does not cover yet, so a change lands in both. The registry's models
+  come from `comp309.predictor.evaluation` rather than being restated here, because the manifest
+  they describe is written by the predictor and the wire shape must not drift from it.
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the FastAPI app
   with `uvicorn` on `127.0.0.1:8000`, uvicorn's default, so the client's dev server calls it
   without an override (ADR 0005).
@@ -35,8 +37,8 @@ restated on the serving side.
 | Method | Path                 | Purpose                                                                                   |
 | ------ | -------------------- | ----------------------------------------------------------------------------------------- |
 | `GET`  | `/`                  | The built client, which calls `/api/models`, `/api/nodes`, and `/api/decisions`           |
-| `GET`  | `/api/health`        | `{"status": "ok", "models": 16, "default": "<candidate id>"}` — first thing the demo hits |
-| `GET`  | `/api/models`        | The candidate registry: ids, labels, algorithms, balances, weights, and headline scores   |
+| `GET`  | `/api/health`        | `{"status": "ok", "models": 18}` — first thing the demo hits                              |
+| `GET`  | `/api/models`        | The candidate registry: ids, labels, algorithms, balances, weights, and scores            |
 | `GET`  | `/api/nodes`         | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
 | `POST` | `/api/decisions`     | One candidate's decision for one row                                                      |
 | `POST` | `/api/decisions/all` | Every served candidate's decision for the same row                                        |
@@ -49,7 +51,14 @@ file remains the written contract and the one a change is reviewed against (ADR 
 
 ```json
 {
-  "default": "<candidate id>",
+  "test": {
+    "rows": 69983,
+    "sha256": "<the digest stage 4 locked>",
+    "labels": {
+      "VRU": { "positives": 3196, "rate": 0.045668 },
+      "BICYCLE_LABEL": { "positives": 1315, "rate": 0.018793 }
+    }
+  },
   "models": [
     {
       "id": "<candidate id>",
@@ -57,17 +66,41 @@ file remains the written contract and the one a change is reviewed against (ADR 
       "algorithm": "logistic_regression",
       "balance": "smote",
       "class_weight": "balanced",
-      "metrics": { "precision": 0.0, "recall": 0.0, "f1": 0.0, "average_precision": 0.0, "roc_auc": 0.0 }
+      "encoding": "cyclic",
+      "control": false,
+      "metrics": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "average_precision": 0.0,
+        "average_precision_ci": { "low": 0.0, "high": 0.0 },
+        "roc_auc": 0.0
+      }
     }
   ]
 }
 ```
 
 The id names the label, algorithm, balance, and weight setting, so a caller can pick a candidate
-without a second lookup. `GET /api/models?schemas=1` optionally adds `input_schema` and
-`output_schema` per candidate: JSON Schema objects built from that bundle's `features`,
-`categories`, and `bounds`, plus the decision envelope below. The schemas are descriptive; the
-validation rules below are the contract.
+without a second lookup. `encoding` is `onehot` or `cyclic`, and `control` marks the two
+encoding-ablation candidates, which are served beside the matrix. `average_precision_ci` is the
+paired bootstrap interval on the locked test set: two candidates whose intervals overlap cannot be
+ranked by this test, and a client that sorts by `average_precision` should say so rather than
+present the ordering as decisive.
+
+`models` is every candidate in the manifest's order — the `VRU` group, then the `BICYCLE_LABEL`
+group, each sorted by test average precision descending. Average precision is only comparable
+within a label, because the two labels have different positive rates, so the ordering never
+interleaves them. A caller may re-sort; the order exists so `models/comparison.md`, a `curl`, and
+the client agree without a query parameter to keep in sync.
+
+`test` describes the rows those scores were measured on, so a client can caption them without a
+second request.
+
+`GET /api/models?schemas=1` is specified but not implemented: it will add `input_schema` and
+`output_schema` per candidate, built from that bundle's `features`, `categories`, and `bounds`,
+plus the decision envelope below. The schemas are descriptive; the validation rules below are the
+contract.
 
 `POST /api/decisions` request — one flat object of feature name → value, plus an optional candidate:
 
@@ -82,8 +115,9 @@ validation rules below are the contract.
 }
 ```
 
-`model` is optional; the manifest's `default` candidate (the winner copied to `models/best.pkl`)
-is used when it is absent. Response:
+`model` is required: there is no default candidate, because choosing one would rank two labels
+against each other (`../adr/0007-serve-every-candidate.md`). A client that wants to start from the
+best-scoring candidate reads the first entry of its label's group in `GET /api/models`. Response:
 
 ```json
 { "decision": "VRU", "probability": 0.0, "model": "<candidate id>" }
@@ -122,8 +156,9 @@ The client uses this to show where the matrix agrees and where it does not.
 
 ## Serialization
 
-Stage 5 pickles each candidate. Stage 6 scores the bundles, lists the served candidates in the
-manifest, and copies the winner to `models/best.pkl`. `pickle` is version-sensitive across
+Stage 5 pickles each candidate. Stage 6 scores every bundle on the locked test set and writes two
+files: `models/evaluation.json`, its own record of all eighteen candidates, and
+`models/manifest.json`, the served subset in the shape above. `pickle` is version-sensitive across
 scikit-learn and `imbalanced-learn` releases, so `uv.lock` pins the versions and the demo runs inside that
 environment. A `Pipeline` is pickled with its step classes by reference, so every custom
 transformer lives in an importable module of `comp309.predictor` (`pipeline.md`); a class defined
@@ -138,8 +173,9 @@ installed from the root: `bun install` once, then `bun run --filter comp309-fron
 produce the bundle in `packages/api/src/comp309/api/frontend/`, which the API serves at `GET /`.
 When that bundle is absent, the app logs a warning and serves only the API routes.
 
-The client populates a candidate selector from `GET /api/models`, defaulting to the manifest's
-`default`. Submitting posts to `POST /api/decisions` with the selected id; a "compare all" control
+The client populates a candidate selector from `GET /api/models`, opening on the first entry of the
+VRU group and showing each candidate's average precision and its interval. Submitting posts to
+`POST /api/decisions` with the selected id; a "compare all" control
 posts the same row to `POST /api/decisions/all` and shows each candidate's decision and probability
 side by side. A click on the map is snapped to the nearest of the nodes `GET /api/nodes` returns. The
 bundle contains training nodes that meet the
@@ -163,8 +199,8 @@ shows the decision beside the row's true label.
 
 1. `bun run --filter comp309-frontend build`, then `uv run comp309-api`, both from the root;
    `GET /api/health`.
-2. Load `GET /` and submit one test row through the client with the default candidate; show the
-   response.
+2. Load `GET /` and submit one test row through the client with the top-ranked VRU candidate; show
+   the response.
 3. Switch the selector to a second candidate and submit the same row; show that the decision or
    probability moves.
 4. Use "compare all" on the same row and read the matrix's agreements and disagreements.

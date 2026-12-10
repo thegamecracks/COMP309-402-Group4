@@ -48,8 +48,9 @@ for it, not merely exist.
   trained as single `Pipeline`s that share the cleaning and encoding steps, tuned on `train.*`,
   and scored on one stratified `test.*`; confusion matrices and ROC curves saved as files, not
   screenshots.
-- Every candidate pickled to `models/` with a manifest; the winner copied to `models/best.pkl`,
-  with the choice and rejected alternatives in `docs/build/modeling.md` plus ADR 0004.
+- Every candidate pickled to `models/` with a manifest; every one of them served, with the
+  recommendation and the rejected alternatives in `docs/build/modeling.md`, `models/comparison.md`,
+  and ADR 0007.
 - `docs/build/modeling.md` and `models/comparison.md` answer the modelling and model-building
   topics at iteration 2.
 

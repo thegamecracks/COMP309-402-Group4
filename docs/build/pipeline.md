@@ -16,8 +16,9 @@ data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see datas
   → 3 features    data/processed/features.*    deterministic; inspection only
   → 4 split       data/processed/train.* , test.* , split_stats.json   locked before any fit
   → 5 train       RandomizedSearchCV per candidate → models/<candidate>.pkl + models/metrics.json
-  → 6 evaluate    test.* through every bundle → figures/confusion-*.png ,
-                  figures/roc-*.png , models/comparison.md , models/manifest.json , best.pkl
+  → 6 evaluate    test.* through every bundle → figures/evaluate/<candidate>/{confusion,roc}.png ,
+                  figures/evaluate/roc-<label>.png , models/comparison.md ,
+                  models/manifest.json , models/evaluation.json
   → 7 serve       comp309.api loads every bundle and the manifest (api.md)
 ```
 
@@ -88,7 +89,7 @@ notebook, figure script, or API handler applies a transform outside it.
   (`../submission.md`); if it has to be ignored, `uv run comp309-predictor --all` rebuilds it
   before the demo (C4). `data/processed/` holds `clean.*`, `features.*`, `train.*`, `test.*`, and
   `split_stats.json`; `models/` holds one bundle per candidate plus `metrics.json`,
-  `comparison.md`, `manifest.json`, and `best.pkl`. `data/processed/` and
+  `comparison.md`, `manifest.json`, and `evaluation.json`. `data/processed/` and
   `figures/` are ignored, and the figures an iteration shows come from a fresh run (C5).
 
 ## Conventions
@@ -107,8 +108,14 @@ notebook, figure script, or API handler applies a transform outside it.
 - The artifact is a `ModelBundle` (`comp309.predictor.model`): the fitted `Pipeline`, the required
   features in training order, the accepted values per categorical feature, the trained bounds per
   numeric feature, and the training nodes the client snaps a click to. Stage 5 assembles it from the fitted pipeline and the training matrix, so
-  the validation data is derived from the model rather than kept in a file beside it. The winner
-  is copied to `models/best.pkl`, and every candidate plus the manifest is served.
+  the validation data is derived from the model rather than kept in a file beside it. Every
+  candidate plus the manifest is served, and none of them is the default
+  ([ADR 0007](../adr/0007-serve-every-candidate.md)).
+- Stage 6 writes two artifacts and no third copy of a winner. `models/evaluation.json` is its own
+  record of every candidate — the controls included, with confusion counts, bootstrap intervals,
+  degenerate pairs, and feature importances — and `models/manifest.json` is the served subset
+  derived from it in the shape `api.md` fixes. A winner is named in `comparison.md` from the
+  measured table rather than copied to a pickle.
 - Preprocessing that must travel with the model (encoders, scaler, imputer, sampler) lives inside
   the bundle's `Pipeline` and is pickled with it, so the API never reimplements the transforms. The
   section above is the rule, not a suggestion: a stage that cleans with pandas and hands a matrix

@@ -11,6 +11,7 @@ cleaned file is stage 2's job, not this one.
 import logging
 from collections.abc import Iterable, Sequence
 from pathlib import Path
+from time import perf_counter
 from typing import Annotated, Final, Self
 
 import matplotlib as mpl
@@ -287,15 +288,20 @@ def run() -> None:
     # Only the CLI forces headless; doing it at import time would override the
     # backend of anything that imports these helpers, such as a notebook.
     mpl.use("Agg")
+    started = perf_counter()
+    # The read is the stage's longest single step, so it announces itself before it
+    # starts rather than after: a silent terminal would look like a hung one.
+    log.info("explore: reading the raw snapshot")
     payload = explore(load_raw(), FIGURES_DIR)
     kept = payload.kept
     log.info(
-        "explore: %s raw rows, %s kept (%.2f%% VRU), %s files under %s/",
+        "explore: %s raw rows, %s kept (%.2f%% VRU), %s files under %s/ in %.1fs",
         f"{payload.raw.rows:,}",
         f"{kept.rows:,}",
         kept.vru_rate * 100,
         len(payload.figures),
         FIGURES_DIR,
+        perf_counter() - started,
     )
 
 
@@ -306,18 +312,38 @@ def explore(
     hood_min_rows: int = HOOD_MIN_ROWS,
 ) -> ExplorationStats:
     """Compute every exploration statistic and write the figures under ``out_dir``."""
+    log.debug("explore: %s rows x %s columns", f"{len(raw):,}", raw.shape[1])
     out_dir.mkdir(parents=True, exist_ok=True)
     _apply_style()
 
     kept = kept_frame(raw)
+    log.info(
+        "explore: kept %s of %s rows (%.2f%% VRU)",
+        f"{len(kept):,}",
+        f"{len(raw):,}",
+        kept["VRU"].mean() * 100,
+    )
     hour_t = rate_table(kept, "OCC_HOUR", order=range(24))
     month_t = rate_table(kept, "OCC_MONTH", order=MONTHS)
     dow_t = rate_table(kept, "OCC_DOW", order=WEEKDAYS)
     year_t = rate_table(kept, "OCC_YEAR")
     hood_t = hood_table(kept, hood_min_rows)
+    log.debug(
+        "explore: hood table keeps %s of %s neighbourhoods (%s+ collisions)",
+        len(hood_t),
+        kept["NEIGHBOURHOOD_158"].nunique(),
+        f"{hood_min_rows:,}",
+    )
     vmat = v_matrix(kept)
+    log.debug("explore: strongest Cramér's V is %s", _strongest_pair(vmat))
     corr = numeric_corr(kept)
     miss = missingness(raw)
+    log.debug(
+        "explore: %s null cells, %s N/R rows, %s NSA rows",
+        f"{miss.null_cells:,}",
+        f"{miss.nr_rows:,}",
+        f"{miss.nsa_rows:,}",
+    )
     base = float(kept["VRU"].mean())
 
     written = [
@@ -345,8 +371,22 @@ def explore(
         miss,
         figures=[str(path) for path in written],
     )
-    (out_dir / "exploration_stats.json").write_text(payload.model_dump_json(indent=2) + "\n")
+    stats_path = out_dir / "exploration_stats.json"
+    stats_path.write_text(payload.model_dump_json(indent=2) + "\n")
+    log.info("explore: wrote %s", stats_path)
     return payload
+
+
+def _strongest_pair(vmat: pd.DataFrame) -> str:
+    """Name the two categoricals Cramér's V ties most tightly, for the log line.
+
+    The diagonal is 1.0 by construction and says nothing, so it is masked before the
+    maximum is taken.
+    """
+    values = vmat.to_numpy().copy()
+    np.fill_diagonal(values, np.nan)
+    row, column = np.unravel_index(np.nanargmax(values), values.shape)
+    return f"{vmat.index[row]} x {vmat.columns[column]} at {values[row, column]:.3f}"
 
 
 def rate_table(
@@ -485,6 +525,8 @@ def _comma_axis(axis: plt.Axes) -> None:
 def _save(fig: Figure, path: Path) -> Path:
     fig.savefig(path, bbox_inches="tight")
     plt.close(fig)
+    # Rendering is most of this stage's wall clock, so each artifact is a heartbeat.
+    log.info("explore: wrote %s", path)
     return path
 
 
@@ -543,6 +585,7 @@ def render_field_table_md(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Pa
     lines.append("")
     path = out_dir / "field_table.md"
     path.write_text("\n".join(lines))
+    log.info("explore: wrote %s", path)
     return path
 
 

@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -241,6 +242,68 @@ def test_explore_writes_every_figure_and_a_serializable_stats_file(
     assert stats["vru_rate_by_hour"]["8"] == pytest.approx(0.5)
     assert stats["vru_rate_by_hour"]["21"] == pytest.approx(2 / 3)
     assert stats["figures"] == payload.figures
+
+
+def test_explore_reports_each_phase_and_artifact(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Name every artifact as it lands, so the stage's slowest work visibly progresses."""
+    with caplog.at_level(logging.DEBUG, logger="comp309.predictor.stages.explore"):
+        explore(_raw(), tmp_path, hood_min_rows=1)
+
+    assert caplog.messages == [
+        "explore: 11 rows x 23 columns",
+        "explore: kept 7 of 11 rows (42.86% VRU)",
+        "explore: hood table keeps 2 of 2 neighbourhoods (1+ collisions)",
+        "explore: strongest Cramér's V is hour x day of week at 1.000",
+        "explore: 1 null cells, 1 N/R rows, 2 NSA rows",
+        *(f"explore: wrote {tmp_path / name}" for name in FIGURE_FILES),
+    ]
+
+
+def test_explore_holds_its_detail_back_at_info(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Keep the intermediate counts out of the info stream a person watches."""
+    with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.explore"):
+        explore(_raw(), tmp_path, hood_min_rows=1)
+
+    assert caplog.messages == [
+        "explore: kept 7 of 11 rows (42.86% VRU)",
+        *(f"explore: wrote {tmp_path / name}" for name in FIGURE_FILES),
+    ]
+
+
+def test_run_announces_the_read_and_closes_with_the_summary(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Leave no silent gap around the stage's longest step, and report what it cost."""
+    reads: list[int] = []
+
+    def fake_load_raw() -> pd.DataFrame:
+        reads.append(1)
+        return _raw()
+
+    backend = mpl.get_backend()
+    monkeypatch.setattr(explore_module, "load_raw", fake_load_raw)
+    monkeypatch.setattr(explore_module, "FIGURES_DIR", tmp_path)
+    try:
+        with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.explore"):
+            explore_module.run()
+    finally:
+        mpl.use(backend)
+
+    assert reads == [1]
+    assert caplog.messages[0] == "explore: reading the raw snapshot"
+    assert re.fullmatch(
+        rf"explore: 11 raw rows, 7 kept \(42\.86% VRU\), 9 files under "
+        rf"{re.escape(str(tmp_path))}/ in \d+\.\ds",
+        caplog.messages[-1],
+    )
 
 
 def test_stats_models_reject_impossible_numbers() -> None:

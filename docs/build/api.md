@@ -20,6 +20,10 @@ changes with it: the endpoints, the envelopes, and the demo path are the contrac
   routes the generated client does not cover yet, so a change lands in both. The registry's models
   come from `comp309.predictor.evaluation` rather than being restated here, because the manifest
   they describe is written by the predictor and the wire shape must not drift from it.
+- `packages/api/src/comp309/api/registry.py` — loads `models/manifest.json` once per process and
+  hands the same `Manifest` to `GET /api/models` and `GET /api/health`. The models come from
+  `comp309.predictor.evaluation`, so the route's response model and the artifact it reads are one
+  definition.
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the FastAPI app
   with `uvicorn` on `127.0.0.1:8000`, uvicorn's default, so the client's dev server calls it
   without an override (ADR 0005).
@@ -152,6 +156,8 @@ The client uses this to show where the matrix agrees and where it does not.
   accepted values are the model's own — no sidecar file to fall out of step with a retrain.
 - FastAPI's own request checks (a body that is not JSON, a value of the wrong type) return `400`
   in the same `{"errors": ...}` shape rather than FastAPI's default `422`.
+- A missing `models/manifest.json` returns `503` from `GET /api/models` and `{"models": 0}` from
+  `GET /api/health`, so an unevaluated checkout is a visible deployment state rather than a crash.
 - Any unexpected exception returns `500` with a message and no stack trace.
 
 ## Serialization

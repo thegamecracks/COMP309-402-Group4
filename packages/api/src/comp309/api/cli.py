@@ -7,10 +7,8 @@ from pathlib import Path
 import click
 from click import Context
 
-_api_dir = Path(__file__).parent.parent.parent.parent  # packages/api/
-_packages_dir = _api_dir.parent
-_lib_dir = _packages_dir / "lib"
-_predictor_dir = _packages_dir / "predictor"
+_packages_dir = Path(__file__).parents[4]  # packages/
+_packages = [p for p in _packages_dir.iterdir() if (p / "pyproject.toml").exists()]
 
 
 @click.group(invoke_without_command=True)
@@ -26,7 +24,7 @@ def main(ctx: Context) -> None:
         "comp309.api.app:app",
         factory=True,
         reload=True,
-        reload_dirs=[str(_api_dir), str(_lib_dir), str(_predictor_dir)],
+        reload_dirs=[str(p) for p in _packages],
     )
 
 

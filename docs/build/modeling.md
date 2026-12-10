@@ -28,8 +28,9 @@ training partition and store them in the fitted pipeline.
 One-hot encoding lets each hour, weekday, and month have its own effect. A cyclic alternative
 encodes each of the three as a sine and cosine pair, keeping the hours on either side of midnight
 adjacent and the year-end months adjacent. ADR 0004 uses the cyclic encoding for the SMOTE and
-ADASYN candidates, because ADASYN is numeric-only; the control keeps one-hot, and the encoding
-ablation compares the two on the control while holding the split and other inputs fixed. The API
+ADASYN candidates, because ADASYN is numeric-only. The encoding comparison uses two unweighted
+logistic regressions on VRU without resampling, with the same fixed regularization, split, and
+numeric preprocessing. One uses one-hot encoding and the other uses cyclic encoding. The API
 accepts coordinates in their original units and uses the raw training bounds stored in the bundle.
 
 The table's preprocessing is the `encode` step of the single `Pipeline` ([pipeline.md](pipeline.md)):
@@ -66,8 +67,10 @@ every CV fold, and travels in the pickle. Synthetic samples never contribute to 
 coordinate bounds stored in the bundle, and they never enter `test.*`. The resampled candidates use
 the cyclic time encoding, so both samplers see a numeric matrix.
 
-`RandomizedSearchCV` with `StratifiedKFold` tunes the estimator's hyperparameters on `train.*`;
-`class_weight` stays fixed per candidate. The locked `test.*` is not a tuning input.
+`RandomizedSearchCV` with three stratified folds tunes the estimator on `train.*`. Average
+precision selects the parameters, and `class_weight` stays fixed per candidate. Stage 5 records
+the mean validation scores, fitted estimator parameters, and seed in `models/metrics.json`.
+Stage 6 uses the locked `test.*` for final scoring.
 
 ## Evaluation protocol
 

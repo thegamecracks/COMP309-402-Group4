@@ -22,6 +22,9 @@ __all__ = ("LogVerbosity", "console", "setup_logging")
 PROJECT_PACKAGE: Final = __name__.partition(".")[0]
 """The log namespace every ``comp309`` distribution shares, such as ``comp309.predictor``."""
 
+_handler: logging.Handler | None = None
+"""The handler installed on the root logger, kept so a second call cannot duplicate output."""
+
 
 class LogVerbosity(IntEnum):
     """How much log output to show, from this package and its dependencies."""
@@ -41,6 +44,9 @@ class LogVerbosity(IntEnum):
 def setup_logging(*, verbosity: LogVerbosity) -> None:
     """Configure the root logger and hand uvicorn's loggers to it.
 
+    Safe to call more than once: the handler is installed on the first call, and every
+    call re-applies the levels, so a later call can change the verbosity.
+
     :param verbosity: How much log output to show.
     """
     root_level = logging.WARNING
@@ -54,6 +60,26 @@ def setup_logging(*, verbosity: LogVerbosity) -> None:
         project_level = logging.DEBUG
     if verbosity >= LogVerbosity.GLOBAL_DEBUG:
         root_level = logging.DEBUG
+
+    logging.getLogger().setLevel(root_level)
+    _setup_handler()
+
+    # This module lives in ``comp309.lib``, but the project spans every ``comp309``
+    # subpackage, so the level has to reach the predictor and the API too.
+    logging.getLogger(PROJECT_PACKAGE).setLevel(project_level)
+
+    # Override uvicorn's default loggers (https://uvicorn.dev/concepts/logging/)
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        log = logging.getLogger(name)
+        log.handlers.clear()
+        log.propagate = True
+
+
+def _setup_handler() -> None:
+    """Install the log handler on the root logger once per process."""
+    global _handler  # noqa: PLW0603
+    if _handler is not None:
+        return
 
     if _is_docker():
         handler = logging.StreamHandler()
@@ -81,20 +107,9 @@ def setup_logging(*, verbosity: LogVerbosity) -> None:
             style="{",
         )
 
-    logger = logging.getLogger()
     handler.setFormatter(formatter)
-    logger.setLevel(root_level)
-    logger.addHandler(handler)
-
-    # This module lives in ``comp309.lib``, but the project spans every ``comp309``
-    # subpackage, so the level has to reach the predictor and the API too.
-    logging.getLogger(PROJECT_PACKAGE).setLevel(project_level)
-
-    # Override uvicorn's default loggers (https://uvicorn.dev/concepts/logging/)
-    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
-        log = logging.getLogger(name)
-        log.handlers.clear()
-        log.propagate = True
+    logging.getLogger().addHandler(handler)
+    _handler = handler
 
 
 def _stream_supports_colour(stream: TextIO) -> bool:

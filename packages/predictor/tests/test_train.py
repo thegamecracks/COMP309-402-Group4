@@ -5,9 +5,11 @@ import pickle
 from hashlib import sha256
 from pathlib import Path
 
+import imblearn
 import numpy as np
 import pandas as pd
 import pytest
+import sklearn
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import train
@@ -38,6 +40,17 @@ def _write_split_lock(processed: Path, rows: int, positive: int) -> str:
         encoding="utf-8",
     )
     return digest
+
+
+def _expected_search_space(
+    algorithm: str,
+    *,
+    served: bool,
+) -> dict[str, list[float] | list[int]]:
+    """Return the documented grid for one algorithm, or a single control value."""
+    if algorithm == "decision_tree":
+        return {"model__max_depth": [6, 10, 14], "model__min_samples_leaf": [50, 100, 200]}
+    return {"model__C": [0.1, 1.0, 10.0] if served else [1.0]}
 
 
 def test_train_writes_reproducible_bundles_using_only_the_training_file(
@@ -84,6 +97,10 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     assert metrics["random_state"] == train.RANDOM_STATE
     assert metrics["train_rows"] == size
     assert metrics["train_sha256"] == digest
+    assert metrics["versions"] == {
+        "scikit_learn": sklearn.__version__,
+        "imbalanced_learn": imblearn.__version__,
+    }
 
     held_out = pd.DataFrame(
         [
@@ -109,6 +126,11 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         after = restored.pipeline.predict_proba(held_out)
         np.testing.assert_array_equal(before, after)
         assert set(record["cv_scores"]) == set(train.SCORING)
+        assert record["search_space"] == _expected_search_space(
+            record["algorithm"],
+            served=record["served"],
+        )
+        assert record["search_iterations"] == (3 if record["served"] else 1)
         if record["served"]:
             assert record["sampling"] == {
                 "strategy": "auto",

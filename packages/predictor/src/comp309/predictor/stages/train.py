@@ -9,7 +9,9 @@ from itertools import product
 from pathlib import Path
 from typing import Final, cast
 
+import imblearn
 import pandas as pd
+import sklearn
 from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
@@ -141,6 +143,10 @@ def run() -> None:
             "train_rows": len(train),
             "train_sha256": train_sha256,
             "random_state": RANDOM_STATE,
+            "versions": {
+                "scikit_learn": sklearn.__version__,
+                "imbalanced_learn": imblearn.__version__,
+            },
             "execution": {"n_jobs": N_JOBS, "blas_threads": BLAS_THREADS},
             "minimum_node_collisions": minimum_node_collisions,
             "validation": {"folds": CV_FOLDS, "refit_metric": REFIT_METRIC},
@@ -325,6 +331,8 @@ def _fit(
         "class_weight": class_weight,
         "encoding": candidate.encoding,
         "random_state": RANDOM_STATE,
+        "search_space": params,
+        "search_iterations": search.n_iter,
         "parameters": fitted.named_steps["model"].get_params(deep=False),
         "sampling": _sampling(fitted),
         "cv_scores": {

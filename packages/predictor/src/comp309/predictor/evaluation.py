@@ -1,0 +1,234 @@
+"""The evaluation stage's two artifacts: the report's data and the served registry.
+
+Stage 6 measures every bundle on the locked test set once and publishes two documents
+from that one measurement. ``evaluation.json`` is the stage's own record — every
+candidate, the controls included, with confusion counts, bootstrap intervals,
+degenerate pairs, and feature importances. ``manifest.json`` is the subset the API
+serves, in the shape ``docs/build/api.md`` fixes. Both are written through the models
+here and the API reads the manifest through the same ones, so the wire shape cannot
+drift from the artifact it describes
+(``docs/adr/0007-serve-every-candidate.md``).
+"""
+
+from typing import Annotated, Final, Literal, Self, get_args
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+MANIFEST_FILE: Final = "manifest.json"
+"""The registry the API serves, in the shape `docs/build/api.md` fixes."""
+
+EVALUATION_FILE: Final = "evaluation.json"
+"""Stage 6's own record of every candidate, including the ones the manifest omits."""
+
+COMPARISON_FILE: Final = "comparison.md"
+"""The measured report, generated from `EVALUATION_FILE` rather than hand-written."""
+
+type Algorithm = Literal["logistic_regression", "decision_tree"]
+type Balance = Literal["smote", "adasyn", "passthrough"]
+type Encoding = Literal["onehot", "cyclic"]
+
+ALGORITHMS: Final = get_args(Algorithm)
+BALANCES: Final = get_args(Balance)
+ENCODINGS: Final = get_args(Encoding)
+"""The factor values the candidate ids name, in the order ADR 0004 lists them."""
+
+type Count = Annotated[int, Field(ge=0)]
+type Rate = Annotated[float, Field(ge=0, le=1)]
+type Probability = Annotated[float, Field(ge=0, le=1)]
+type Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class _Artifact(BaseModel):
+    """An artifact document: immutable, and closed to keys the schema does not name."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class Interval(_Artifact):
+    """A bootstrap interval around one candidate's average precision."""
+
+    low: Probability
+    high: Probability
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.low > self.high:
+            raise ValueError(f"interval is inverted: ({self.low}, {self.high})")
+        return self
+
+
+class LabelSummary(_Artifact):
+    """The positives and their share on the locked test set, per label."""
+
+    positives: Count
+    rate: Rate
+
+
+class LockedTest(_Artifact):
+    """The rows the scores describe, so a client can caption them without a second read."""
+
+    rows: Count
+    sha256: Sha256
+    labels: dict[str, LabelSummary]
+
+    @model_validator(mode="after")
+    def _labels_reconcile(self) -> Self:
+        if not self.labels:
+            raise ValueError("test summary names no labels")
+        for name, summary in self.labels.items():
+            if summary.positives > self.rows:
+                raise ValueError(f"{name} has {summary.positives} positives in {self.rows} rows")
+            expected = summary.positives / self.rows if self.rows else 0.0
+            if abs(summary.rate - expected) > 1e-6:
+                raise ValueError(
+                    f"{name} reports rate {summary.rate} for "
+                    f"{summary.positives}/{self.rows} rows, which is {expected}",
+                )
+        return self
+
+
+class ModelMetrics(_Artifact):
+    """The scores `docs/build/modeling.md` fixes, measured at the served threshold."""
+
+    precision: Rate
+    recall: Rate
+    f1: Rate
+    average_precision: Rate
+    average_precision_ci: Interval
+    roc_auc: Rate
+
+
+class Confusion(_Artifact):
+    """The positive-class confusion matrix behind precision, recall, and F1."""
+
+    true_positive: Count
+    false_positive: Count
+    true_negative: Count
+    false_negative: Count
+
+    @property
+    def total(self) -> int:
+        """The rows the matrix accounts for."""
+        return self.true_positive + self.false_positive + self.true_negative + self.false_negative
+
+
+class ManifestModel(_Artifact):
+    """One candidate as `GET /api/models` reports it."""
+
+    id: str
+    label: str
+    algorithm: Algorithm
+    balance: Balance
+    class_weight: Literal["balanced"] | None
+    encoding: Encoding
+    control: bool
+    """Whether this is one of the two encoding-ablation candidates rather than a matrix row."""
+    metrics: ModelMetrics
+
+    @model_validator(mode="after")
+    def _control_is_unbalanced(self) -> Self:
+        if self.control and self.balance != "passthrough":
+            raise ValueError(f"{self.id} is a control but balances with {self.balance!r}")
+        if not self.control and self.balance == "passthrough":
+            raise ValueError(f"{self.id} balances with passthrough but is not a control")
+        return self
+
+
+class Manifest(_Artifact):
+    """The served registry: every candidate, ordered so two readers cannot disagree.
+
+    Average precision is only comparable within a label, so the ordering groups by
+    label and never interleaves the groups; within a group it sorts by test average
+    precision descending. A client may re-sort, but the artifact, the report, and a
+    `curl` then agree without a query parameter to keep in sync.
+    """
+
+    test: LockedTest
+    models: tuple[ManifestModel, ...]
+
+    @model_validator(mode="after")
+    def _grouped_and_ranked(self) -> Self:
+        ids = [model.id for model in self.models]
+        if len(ids) != len(set(ids)):
+            raise ValueError("manifest repeats a candidate id")
+
+        groups: list[str] = []
+        previous: dict[str, float] = {}
+        for model in self.models:
+            if model.label not in groups:
+                groups.append(model.label)
+            elif groups[-1] != model.label:
+                raise ValueError(f"{model.id} is outside its {model.label} group")
+
+            average_precision = model.metrics.average_precision
+            if model.label in previous and average_precision > previous[model.label]:
+                raise ValueError(
+                    f"{model.id} scores {average_precision} after a lower {model.label} "
+                    "average precision; the group must rank descending",
+                )
+            previous[model.label] = average_precision
+        return self
+
+    def group(self, label: str) -> tuple[ManifestModel, ...]:
+        """Every candidate for one label, in the artifact's order."""
+        return tuple(model for model in self.models if model.label == label)
+
+
+class Bootstrap(_Artifact):
+    """How the intervals were drawn, so a rerun can reproduce them."""
+
+    draws: Annotated[int, Field(ge=1)]
+    seed: int
+    stratified: bool
+
+
+class CandidateEvaluation(_Artifact):
+    """One candidate's measurement, with the evidence behind its verdict."""
+
+    id: str
+    label: str
+    control: bool
+    metrics: ModelMetrics
+    confusion: Confusion
+    cv_average_precision: Rate
+    """Stage 5's mean validation average precision, for the CV-to-test gap."""
+    duplicate_of: str | None
+    """The candidate whose test probabilities are bit-identical, if any."""
+    near_duplicate_of: tuple[str, ...]
+    """Candidates whose paired difference interval contains zero, if any."""
+    max_probability_delta: Probability
+    """The largest absolute probability difference from the nearest duplicate."""
+    importance: dict[str, Rate]
+    """Each input's share of the model's total importance, aggregated over its columns."""
+    importance_by_column: dict[str, Rate]
+    """The same shares before aggregation, in the encoder's output-column names."""
+
+
+class Evaluation(_Artifact):
+    """Stage 6's record of every candidate, from which the manifest and report are derived."""
+
+    test: LockedTest
+    random_state: int
+    bootstrap: Bootstrap
+    versions: dict[str, str]
+    candidates: tuple[CandidateEvaluation, ...]
+
+    @model_validator(mode="after")
+    def _candidates_reconcile(self) -> Self:
+        ids = [candidate.id for candidate in self.candidates]
+        if len(ids) != len(set(ids)):
+            raise ValueError("evaluation repeats a candidate id")
+
+        known = set(self.test.labels)
+        for candidate in self.candidates:
+            if candidate.label not in known:
+                raise ValueError(f"{candidate.id} names unknown label {candidate.label!r}")
+            if candidate.confusion.total != self.test.rows:
+                raise ValueError(
+                    f"{candidate.id} accounts for {candidate.confusion.total} of "
+                    f"{self.test.rows} rows",
+                )
+            for name in (candidate.id, *candidate.near_duplicate_of):
+                if name != candidate.id and name not in ids:
+                    raise ValueError(f"{candidate.id} names unknown candidate {name!r}")
+        return self

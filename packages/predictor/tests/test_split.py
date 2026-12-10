@@ -58,6 +58,8 @@ def test_split_preserves_strata_and_locks_membership(
     )
     assert stats.random_state == split.RANDOM_STATE
     assert (stats.train_fraction, stats.test_fraction) == (0.9, 0.1)
+    assert (stats.train_labels.vru_positive, stats.test_labels.vru_positive) == (9, 1)
+    assert (stats.train_labels.vru_rate, stats.test_labels.vru_rate) == (0.2, 0.2)
     original_train, original_test = train_path.read_bytes(), test_path.read_bytes()
     train_path.unlink()
     split.run()
@@ -97,6 +99,8 @@ def test_split_stats_reject_a_document_that_disagrees_with_itself() -> None:
         "rows": 50,
         "train_rows": 45,
         "test_rows": 5,
+        "train_labels": {"vru_positive": 9, "vru_rate": 0.2},
+        "test_labels": {"vru_positive": 1, "vru_rate": 0.2},
         "sha256": dict.fromkeys(split.PARTITION_FILES, "0" * 64),
     }
 
@@ -107,6 +111,18 @@ def test_split_stats_reject_a_document_that_disagrees_with_itself() -> None:
         split.SplitStats.model_validate(document | {"train_rows": 44})
     with pytest.raises(ValidationError, match="not the partitions"):
         split.SplitStats.model_validate(document | {"sha256": {}})
+    with pytest.raises(ValidationError, match=r"is not 0\.5"):
+        split.SplitStats.model_validate(
+            document | {"train_labels": {"vru_positive": 9, "vru_rate": 0.5}},
+        )
+    with pytest.raises(ValidationError, match="not the 90% the split promises"):
+        split.SplitStats.model_validate(
+            document
+            | {
+                "train_labels": {"vru_positive": 5, "vru_rate": 0.111111},
+                "test_labels": {"vru_positive": 5, "vru_rate": 1.0},
+            },
+        )
 
 
 def test_split_refuses_a_lock_it_cannot_verify(

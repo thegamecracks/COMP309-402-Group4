@@ -41,6 +41,13 @@ class _StatsModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class PartitionLabels(_StatsModel):
+    """The VRU positives in one partition, the share `dataset.md` §3.8 promises to keep."""
+
+    vru_positive: Count
+    vru_rate: Rate
+
+
 class SplitStats(_StatsModel):
     """The split's parameters, its row counts, and each partition's digest.
 
@@ -58,7 +65,14 @@ class SplitStats(_StatsModel):
     rows: Count
     train_rows: Count
     test_rows: Count
+    train_labels: PartitionLabels
+    test_labels: PartitionLabels
     sha256: dict[str, Sha256]
+
+    @property
+    def vru_positive(self) -> int:
+        """VRU positives across both partitions, the share the split must not move."""
+        return self.train_labels.vru_positive + self.test_labels.vru_positive
 
     @model_validator(mode="after")
     def _counts_reconcile(self) -> Self:
@@ -78,6 +92,27 @@ class SplitStats(_StatsModel):
                 raise ValueError(
                     f"{count} {name} rows is not the {fraction:.0%} of {self.rows} "
                     "rows the fraction claims",
+                )
+        return self
+
+    @model_validator(mode="after")
+    def _labels_reconcile_with_the_partitions(self) -> Self:
+        for name, labels, rows, fraction in (
+            ("train", self.train_labels, self.train_rows, self.train_fraction),
+            ("test", self.test_labels, self.test_rows, self.test_fraction),
+        ):
+            if labels.vru_positive > rows:
+                raise ValueError(
+                    f"{name} holds {labels.vru_positive} VRU positives in {rows} rows",
+                )
+            if rows and abs(labels.vru_rate - labels.vru_positive / rows) > 1e-6:
+                raise ValueError(
+                    f"{name}'s {labels.vru_positive} of {rows} rows is not {labels.vru_rate}",
+                )
+            if abs(labels.vru_positive - fraction * self.vru_positive) > 1:
+                raise ValueError(
+                    f"{name} holds {labels.vru_positive} of {self.vru_positive} VRU "
+                    f"positives, not the {fraction:.0%} the split promises",
                 )
         return self
 
@@ -129,6 +164,8 @@ def run() -> None:
             rows=len(frame),
             train_rows=len(train),
             test_rows=len(test),
+            train_labels=_partition_labels(train),
+            test_labels=_partition_labels(test),
             sha256=checksums,
         )
 
@@ -152,6 +189,15 @@ def run() -> None:
                 (temporary / path.name).rename(path)
 
     print(f"split: {len(train):,} train rows, {len(test):,} test rows; {lock}")
+
+
+def _partition_labels(partition: pd.DataFrame) -> PartitionLabels:
+    """Count one partition's VRU positives and the share of its rows they make up."""
+    positive = int(partition[LABEL].astype(int).sum())
+    return PartitionLabels(
+        vru_positive=positive,
+        vru_rate=round(positive / len(partition), 6),
+    )
 
 
 def _compare_lock(lock: Path, stats: SplitStats) -> None:

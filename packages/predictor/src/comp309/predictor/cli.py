@@ -59,12 +59,18 @@ def _list_stages(stages: Sequence[Stage]) -> None:
         console.print("No stages registered.")
         return
 
-    table = Table(title="Stages", title_justify="left")
-    table.add_column("Stage", no_wrap=True)
+    table = Table(title="Available pipeline stages:", title_justify="left")
+    table.add_column("Stage", style="green", no_wrap=True)
     table.add_column("Description")
     for stage in stages:
         table.add_row(stage.name, stage.description)
     console.print(table)
+    console.print("To run one stage, type in the name of that stage.")
+    console.print("To run all stages in order, use the [yellow]--all[/] flag.")
+    console.print(
+        "Keep in mind the [yellow]train[/] stage runs on [red]all physical CPU cores[/] "
+        "and may use [red]3GiB+[/] of RAM.",
+    )
 
 
 def _run_stage(stage: Stage) -> None:

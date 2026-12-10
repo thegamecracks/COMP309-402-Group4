@@ -49,10 +49,9 @@ def run() -> None:
         temporary = Path(directory)
         write_gzip_csv(train, temporary / TRAIN_FILE)
         write_gzip_csv(test, temporary / TEST_FILE)
-        checksums = {}
-        for filename in (TRAIN_FILE, TEST_FILE):
-            with (temporary / filename).open("rb") as artifact:
-                checksums[filename] = file_digest(artifact, "sha256").hexdigest()
+        checksums = {
+            filename: _digest(temporary / filename) for filename in (TRAIN_FILE, TEST_FILE)
+        }
         stats = {
             "method": type(splitter).__name__,
             "n_splits": splitter.n_splits,
@@ -79,9 +78,24 @@ def run() -> None:
             # can complete an interrupted write without replacing the held-out file.
             (temporary / SPLIT_STATS_FILE).rename(lock)
 
-        for filename in (TRAIN_FILE, TEST_FILE):
-            destination = PROCESSED_DIR / filename
-            if not destination.exists():
-                (temporary / filename).rename(destination)
+        published = [PROCESSED_DIR / filename for filename in (TRAIN_FILE, TEST_FILE)]
+        tampered = [
+            path for path in published if path.exists() and _digest(path) != checksums[path.name]
+        ]
+        if tampered:
+            names = ", ".join(str(path) for path in tampered)
+            raise RuntimeError(
+                f"{names} does not match the locked split in {lock}. "
+                "Delete it and rerun `uv run comp309-predictor split` to restore the partition.",
+            )
+        for path in published:
+            if not path.exists():
+                (temporary / path.name).rename(path)
 
     print(f"split: {len(train):,} train rows, {len(test):,} test rows; {lock}")
+
+
+def _digest(path: Path) -> str:
+    """Return the sha256 a partition is locked to."""
+    with path.open("rb") as artifact:
+        return file_digest(artifact, "sha256").hexdigest()

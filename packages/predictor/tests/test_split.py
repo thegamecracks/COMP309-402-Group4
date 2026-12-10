@@ -11,11 +11,11 @@ from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY
 from comp309.predictor.stages.features import FEATURE_COLUMNS, FEATURES_FILE
 
 
-def test_split_preserves_strata_and_locks_membership(
+def _split_small_frame(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Carry both labels through a reproducible, disjoint split stratified on VRU."""
+) -> tuple[pd.DataFrame, Path]:
+    """Run a 50-row frame through stages 3 and 4 and return it with its matrix path."""
     monkeypatch.setattr(features, "PROCESSED_DIR", tmp_path)
     monkeypatch.setattr(split, "PROCESSED_DIR", tmp_path)
     rows = [
@@ -29,11 +29,18 @@ def test_split_preserves_strata_and_locks_membership(
         for index in range(count)
     ]
     frame = pd.DataFrame(rows)
-    source = tmp_path / FEATURES_FILE
     frame.to_csv(tmp_path / CLEAN_FILE, index=False)
-
     features.run()
     split.run()
+    return frame, tmp_path / FEATURES_FILE
+
+
+def test_split_preserves_strata_and_locks_membership(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Carry both labels through a reproducible, disjoint split stratified on VRU."""
+    frame, source = _split_small_frame(tmp_path, monkeypatch)
     train_path, test_path = tmp_path / split.TRAIN_FILE, tmp_path / split.TEST_FILE
     train, test = pd.read_csv(train_path), pd.read_csv(test_path)
     assert set(train[NATURAL_KEY]).isdisjoint(test[NATURAL_KEY])
@@ -58,6 +65,21 @@ def test_split_preserves_strata_and_locks_membership(
     with pytest.raises(RuntimeError, match="differs from the locked split"):
         split.run()
     assert test_path.read_bytes() == original_test
+
+
+def test_split_refuses_a_partition_that_no_longer_matches_the_lock(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An edited held-out file fails a rerun instead of passing on its manifest alone."""
+    _split_small_frame(tmp_path, monkeypatch)
+    test_path = tmp_path / split.TEST_FILE
+    tampered = test_path.read_bytes() + b"\n"
+    test_path.write_bytes(tampered)
+
+    with pytest.raises(RuntimeError, match="does not match the locked split"):
+        split.run()
+    assert test_path.read_bytes() == tampered
 
 
 def test_split_rejects_case_insensitive_duplicates(

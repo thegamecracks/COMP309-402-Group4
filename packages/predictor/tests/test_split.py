@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from comp309.predictor.label import LABEL
-from comp309.predictor.stages import split
-from comp309.predictor.stages.clean import NATURAL_KEY
+from comp309.predictor.label import LABEL, SECONDARY_LABEL
+from comp309.predictor.stages import features, split
+from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY
 from comp309.predictor.stages.features import FEATURE_COLUMNS, FEATURES_FILE
 
 
@@ -15,21 +15,24 @@ def test_split_preserves_strata_and_locks_membership(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Split each label proportionally, with reproducible and disjoint artifacts."""
+    """Carry both labels through a reproducible, disjoint split stratified on VRU."""
+    monkeypatch.setattr(features, "PROCESSED_DIR", tmp_path)
     monkeypatch.setattr(split, "PROCESSED_DIR", tmp_path)
     rows = [
         {
             **dict(zip(FEATURE_COLUMNS, (12, "Monday", "January", 43.7, -79.4), strict=True)),
             NATURAL_KEY: f"GO-{label}-{index}",
             LABEL: label,
+            SECONDARY_LABEL: int(label == 1 and index % 2 == 0),
         }
         for label, count in ((0, 40), (1, 10))
         for index in range(count)
     ]
     frame = pd.DataFrame(rows)
     source = tmp_path / FEATURES_FILE
-    frame.to_csv(source, index=False)
+    frame.to_csv(tmp_path / CLEAN_FILE, index=False)
 
+    features.run()
     split.run()
     train_path, test_path = tmp_path / split.TRAIN_FILE, tmp_path / split.TEST_FILE
     train, test = pd.read_csv(train_path), pd.read_csv(test_path)
@@ -37,6 +40,10 @@ def test_split_preserves_strata_and_locks_membership(
     assert set(train[NATURAL_KEY]) | set(test[NATURAL_KEY]) == set(frame[NATURAL_KEY])
     assert train.groupby(LABEL).size().tolist() == [36, 9]
     assert test.groupby(LABEL).size().tolist() == [4, 1]
+    labels = [LABEL, SECONDARY_LABEL]
+    actual = pd.concat([train, test]).set_index(NATURAL_KEY).sort_index()[labels]
+    expected = frame.set_index(NATURAL_KEY).sort_index()[labels]
+    pd.testing.assert_frame_equal(actual, expected)
 
     stats = json.loads((tmp_path / split.SPLIT_STATS_FILE).read_text(encoding="utf-8"))
     assert stats["random_state"] == split.RANDOM_STATE
@@ -59,7 +66,7 @@ def test_split_rejects_case_insensitive_duplicates(
 ) -> None:
     """Fail before publication when the source repeats a natural key."""
     monkeypatch.setattr(split, "PROCESSED_DIR", tmp_path)
-    frame = pd.DataFrame({column: [0, 0] for column in (*FEATURE_COLUMNS, LABEL)})
+    frame = pd.DataFrame({column: [0, 0] for column in (*FEATURE_COLUMNS, LABEL, SECONDARY_LABEL)})
     frame[NATURAL_KEY] = ["GO-1", "go-1"]
     frame.to_csv(tmp_path / FEATURES_FILE, index=False)
 

@@ -1,4 +1,4 @@
-"""Stage 3 — select model inputs and carry the label and row key needed by stage 4."""
+"""Stage 3 — select model inputs and carry both labels and the row key."""
 
 import gzip
 from pathlib import Path
@@ -6,12 +6,12 @@ from tempfile import TemporaryDirectory
 from typing import Final
 
 import pandas as pd
-from comp309.predictor.label import LABEL
+from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY, PROCESSED_DIR
 
 FEATURE_COLUMNS: Final = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", "LAT_WGS84", "LONG_WGS84")
 FEATURES_FILE: Final = "features.csv.gz"
-SPLIT_COLUMNS: Final = (NATURAL_KEY, LABEL)
+SPLIT_COLUMNS: Final = (NATURAL_KEY, LABEL, SECONDARY_LABEL)
 
 
 def write_gzip_csv(frame: pd.DataFrame, path: Path) -> None:
@@ -24,7 +24,7 @@ def write_gzip_csv(frame: pd.DataFrame, path: Path) -> None:
 
 
 def run() -> None:
-    """Write the model inputs, label, and row key in cleaned row order."""
+    """Write the model inputs, both labels, and the row key in cleaned row order."""
     source = PROCESSED_DIR / CLEAN_FILE
     if not source.is_file():
         raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor clean` first.")

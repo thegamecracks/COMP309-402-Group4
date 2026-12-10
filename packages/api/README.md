@@ -8,13 +8,15 @@ The FastAPI app that serves predictions from the `comp309-predictor` model bundl
 uv run comp309-api
 ```
 
-Run it from the repository root: the app loads `models/manifest.json` and the bundles beside it
-from there, and `GET /` serves the client built into
-`src/comp309/api/frontend/` by `bun run --filter comp309-frontend build`. When that build is
-missing, the app logs a warning and serves the API routes only. It binds uvicorn's default
-`127.0.0.1:8000`, which is also where the client's dev server expects it; `GET /api/docs` and
-`GET /api/openapi.json` describe the
-same endpoints as `docs/build/api.md`, which is the written contract.
+You should run this from the repository root. The app loads `models/manifest.json`
+and the bundles beside it from there.
+
+If you have the frontend installed, you can also host the frontend from this API
+by running `bun run --filter comp309-frontend build`, which builds the frontend
+into `src/comp309/api/frontend/`. For development, you can just run the API
+and `bun dev` servers together.
+
+## Development
 
 Your IDE / language server may not handle uv monorepos correctly.
 If this is the case, try opening this folder in your IDE instead

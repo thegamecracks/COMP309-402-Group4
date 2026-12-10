@@ -291,16 +291,6 @@ def test_the_cleaner_is_idempotent() -> None:
     pd.testing.assert_frame_equal(once, twice)
 
 
-@pytest.fixture(scope="module")
-def cleaned_snapshot(raw_snapshot: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
-    """Clean the committed snapshot once for the four doc-count checks.
-
-    The tests below read the same counts off the same 841k-row snapshot, so
-    each of them cleaning it again would only repeat that work.
-    """
-    return clean(raw_snapshot)
-
-
 def test_the_cleaned_file_is_built_from_the_committed_snapshot(
     cleaned_snapshot: tuple[pd.DataFrame, CleanStats],
 ) -> None:

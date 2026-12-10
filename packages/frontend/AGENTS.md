@@ -1,8 +1,9 @@
 # Frontend
 
 The Solid 2.0 client for the API, and the one part of the repository outside the uv workspace.
-`bun run --filter comp309-frontend build` writes the bundle the Flask app serves at `GET /`; the
-contract it exercises is `../../docs/build/api.md`.
+`bun run --filter comp309-frontend build` writes the bundle to
+`../api/src/comp309/api/frontend/`, which the FastAPI app serves at `GET /`; the contract it
+exercises is `../../docs/build/api.md`.
 
 ## Commands
 
@@ -13,16 +14,22 @@ the root as `bun run --filter comp309-frontend <script>`, or here as `bun run <s
 and test — as a project of its own, so `.pre-commit-config.yaml` is the list of gates and this file
 does not repeat it.
 
-## Tool docs and skills
+## Library docs
 
-| When you are…                               | Read                                                                            |
-| ------------------------------------------- | ------------------------------------------------------------------------------- |
-| configuring, building, or debugging Rsbuild | `.agents/skills/rsbuild-best-practices/SKILL.md`, <https://rsbuild.rs/llms.txt> |
-| writing, running, or debugging Rstest tests | `.agents/skills/rstest-best-practices/SKILL.md`, <https://rstest.rs/llms.txt>   |
-| writing or fixing Rslint rules              | <https://rslint.rs/llms.txt>                                                    |
-| reaching for Rspack internals in the build  | <https://rspack.rs/llms.txt>                                                    |
+- Bun: https://bun.com/llms.txt
+- Orval: https://orval.dev/llms.txt
+- Rsbuild: https://rsbuild.rs/llms.txt
+- Rspack: https://rspack.rs/llms.txt
+- Rslint: https://rslint.rs/llms.txt
+- Solid: https://docs.solidjs.com/llms.txt
+- TanStack Query: https://tanstack.com/query/latest/llms.txt
 
-The two installed skills are pinned by `skills-lock.json`; reinstall them rather than editing them.
+## Skills
+
+- Configuring, building, or debugging Rsbuild: `.agents/skills/rsbuild-best-practices/SKILL.md`
+- Writing, running, or debugging Rstest tests: `.agents/skills/rstest-best-practices/SKILL.md`
+
+`.agents/skills` is pinned by `skills-lock.json`; reinstall them rather than editing them.
 
 ## Solid 2.0
 

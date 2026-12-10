@@ -1,13 +1,13 @@
 # COMP309 Group Project — TPS crime classifier
 
 COMP309 (Data Warehousing and Analytics), section 402, group 4: five students, one week, a
-classifier over a Toronto Police Service open dataset served from a Flask API. The dataset is
+classifier over a Toronto Police Service open dataset served from a FastAPI app. The dataset is
 **Traffic Collisions (ASR-T-TBL-001)** with a vulnerable-road-user label, fixed by
 `docs/adr/0001-dataset-selection.md`. The stratified split and the candidate matrix are fixed by
 `docs/adr/0004-stratified-split-and-model-matrix.md`.
 
 Two console scripts do the work: `uv run comp309-predictor` (the pipeline) and `uv run comp309-api`
-(the Flask server). Run every command from the repository root — artifact paths are relative to it
+(the FastAPI server). Run every command from the repository root — artifact paths are relative to it
 — and read `docs/build/layout.md` for the package map, the other commands, and where each artifact
 lands.
 
@@ -29,8 +29,11 @@ lands.
   `docs/build/pipeline.md`
 - **Choosing a feature's encoding, the balancing matrix, or the snap threshold**
   `docs/build/modeling.md`
-- **Changing the API, the client, or the demo path**
+- **Changing the API, the frontend, or the demo path**
   `docs/build/api.md`
+- **Writing, testing, or debugging the frontend** — its commands, Solid 2.0 rules, library docs, and
+  skills
+  `packages/frontend/AGENTS.md`
 - **Preparing the archive, the demo run sheet, or an iteration answer**
   `docs/submission.md`
 - **Drafting the data-exploration answer an iteration probes**

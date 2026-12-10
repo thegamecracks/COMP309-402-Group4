@@ -45,6 +45,11 @@ neighbourhood) and the public (decide on locks and other precautions).
 The weights are the PDF's; the two superseded rows are no longer part of the total, and the
 professor has not published weights for the iterations.
 
+**Our deviation (2026-12-09):** the deployment row names Flask and we ship FastAPI. The row is
+earned by a pickled model served over HTTP and exercised from a client on held-out rows, which the
+framework does not change; `../adr/0005-fastapi-instead-of-flask.md` records the trade-off, and
+`scope.md` states the choice so an iteration can be answered from it rather than surprised by it.
+
 Deployment is the single heaviest item. Nothing in the assignment relates to data
 warehousing or ETL despite the course title.
 

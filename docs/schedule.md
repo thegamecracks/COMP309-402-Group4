@@ -20,7 +20,7 @@ for it, not merely exist.
 ## G0: repo ready
 
 - Docs in place; issues created and labelled.
-- `flask` and `matplotlib` declared by the package that uses each; `.python-version` and
+- `fastapi` and `matplotlib` declared by the package that uses each; `.python-version` and
   `requires-python` reconciled at 3.14.
 - Candidate datasets reviewed against ADR 0001's criteria before the group meeting.
 
@@ -55,7 +55,7 @@ for it, not merely exist.
 
 ## G4: deployment working
 
-- API scores held-out test rows through `POST /decisions` and `/decisions/all`; the client in
+- API scores held-out test rows through `POST /api/decisions` and `/api/decisions/all`; the client in
   `packages/frontend/` lets a user pick a candidate or compare all, and builds from a clean
   checkout.
 - `docs/build/api.md` matches what the app actually does.

@@ -6,13 +6,25 @@ depend on which dataset we end up with.
 
 ## App
 
-- `packages/api/src/comp309/api/app.py` — Flask app; loads `models/manifest.json` and every
+The app is FastAPI rather than the Flask the brief names; `../adr/0005-fastapi-instead-of-flask.md`
+has the trade-off and what it costs the graded deployment item. Nothing below the framework line
+changes with it: the endpoints, the envelopes, and the demo path are the contract.
+
+- `packages/api/src/comp309/api/app.py` — FastAPI app; loads `models/manifest.json` and every
   `models/<candidate>.pkl` **once** at startup, not per request. Each file unpickles into a
   `ModelBundle` (`pipeline.md`) whose `pipeline` is the fitted `imblearn.pipeline.Pipeline` (or
   scikit-learn's, for a candidate without a sampler).
-- `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the app.
+- `packages/api/src/comp309/api/schemas.py` — the pydantic models for every request and response
+  below. This is the one place a wire shape is written on the server, and the OpenAPI document and
+  `/api/docs` are generated from it; `packages/frontend/src/lib/contract.ts` is its TypeScript
+  counterpart, so a change lands in both.
+- `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the FastAPI app
+  with `uvicorn` on `127.0.0.1:8000`, uvicorn's default, so the client's dev server calls it
+  without an override (ADR 0005).
+- Routes that call the pipeline are plain `def`, not `async def`: `predict_proba` is synchronous,
+  and an `async` route would block the event loop for every other request while it runs.
 - `packages/frontend/` — the client; `bun run --filter comp309-frontend build` writes the bundle
-  that the app serves at `GET /`.
+  to `packages/api/src/comp309/api/frontend/`, which the app serves at `GET /`.
 
 `comp309-api` depends on `comp309-predictor`, so the bundle's class, the label constants, and the
 `imbalanced-learn` dependency come from the package that trained the model rather than being
@@ -20,16 +32,20 @@ restated on the serving side.
 
 ## Endpoints
 
-| Method | Path             | Purpose                                                                                   |
-| ------ | ---------------- | ----------------------------------------------------------------------------------------- |
-| `GET`  | `/`              | The built client, which calls `/models`, `/nodes`, and `/decisions`                       |
-| `GET`  | `/health`        | `{"status": "ok", "models": 16, "default": "<candidate id>"}` — first thing the demo hits |
-| `GET`  | `/models`        | The candidate registry: ids, labels, algorithms, balances, weights, and headline scores   |
-| `GET`  | `/nodes`         | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
-| `POST` | `/decisions`     | One candidate's decision for one row                                                      |
-| `POST` | `/decisions/all` | Every served candidate's decision for the same row                                        |
+| Method | Path                 | Purpose                                                                                   |
+| ------ | -------------------- | ----------------------------------------------------------------------------------------- |
+| `GET`  | `/`                  | The built client, which calls `/api/models`, `/api/nodes`, and `/api/decisions`           |
+| `GET`  | `/api/health`        | `{"status": "ok", "models": 16, "default": "<candidate id>"}` — first thing the demo hits |
+| `GET`  | `/api/models`        | The candidate registry: ids, labels, algorithms, balances, weights, and headline scores   |
+| `GET`  | `/api/nodes`         | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
+| `POST` | `/api/decisions`     | One candidate's decision for one row                                                      |
+| `POST` | `/api/decisions/all` | Every served candidate's decision for the same row                                        |
 
-`GET /models` returns:
+FastAPI also serves the OpenAPI description at `GET /api/openapi.json` and an interactive page at
+`GET /api/docs`. Both are generated from `schemas.py`, so they are not rows in the table above; this
+file remains the written contract and the one a change is reviewed against (ADR 0005).
+
+`GET /api/models` returns:
 
 ```json
 {
@@ -48,12 +64,12 @@ restated on the serving side.
 ```
 
 The id names the label, algorithm, balance, and weight setting, so a caller can pick a candidate
-without a second lookup. `GET /models?schemas=1` optionally adds `input_schema` and
+without a second lookup. `GET /api/models?schemas=1` optionally adds `input_schema` and
 `output_schema` per candidate: JSON Schema objects built from that bundle's `features`,
 `categories`, and `bounds`, plus the decision envelope below. The schemas are descriptive; the
 validation rules below are the contract.
 
-`POST /decisions` request — one flat object of feature name → value, plus an optional candidate:
+`POST /api/decisions` request — one flat object of feature name → value, plus an optional candidate:
 
 ```json
 {
@@ -75,11 +91,11 @@ is used when it is absent. Response:
 
 `decision` is the positive class name (`VRU` or `BICYCLE`) when the probability is at least 0.5,
 otherwise the negative class (`not VRU` or `not BICYCLE`). `probability` is the model's confidence
-in that decision. `POST /decisions` builds a one-row frame in the bundle's `features` order and
+in that decision. `POST /api/decisions` builds a one-row frame in the bundle's `features` order and
 calls the pipeline's `predict_proba`; both values come straight from it, and the app contains no
 transform code.
 
-`POST /decisions/all` takes the same feature object without `model` and returns every served
+`POST /api/decisions/all` takes the same feature object without `model` and returns every served
 candidate:
 
 ```json
@@ -100,6 +116,8 @@ The client uses this to show where the matrix agrees and where it does not.
   a neighbour of is rejected rather than extrapolated (ADR 0003).
 - Validation rules come from the `ModelBundle` the app loads (`pipeline.md`), so the API's
   accepted values are the model's own — no sidecar file to fall out of step with a retrain.
+- FastAPI's own request checks (a body that is not JSON, a value of the wrong type) return `400`
+  in the same `{"errors": ...}` shape rather than FastAPI's default `422`.
 - Any unexpected exception returns `500` with a message and no stack trace.
 
 ## Serialization
@@ -117,12 +135,13 @@ an `imbalanced-learn` pickle still scores a single row without resampling it.
 The shipped client is the Solid 2.0 app in `packages/frontend/`, built with Bun and using Leaflet
 for the map (#20). It is a member of the root Bun workspace rather than the uv one, so it is
 installed from the root: `bun install` once, then `bun run --filter comp309-frontend build` to
-produce the bundle the API serves at `GET /`.
+produce the bundle in `packages/api/src/comp309/api/frontend/`, which the API serves at `GET /`.
+When that bundle is absent, the app logs a warning and serves only the API routes.
 
-The client populates a candidate selector from `GET /models`, defaulting to the manifest's
-`default`. Submitting posts to `POST /decisions` with the selected id; a "compare all" control
-posts the same row to `POST /decisions/all` and shows each candidate's decision and probability
-side by side. A click on the map is snapped to the nearest of the nodes `GET /nodes` returns. The
+The client populates a candidate selector from `GET /api/models`, defaulting to the manifest's
+`default`. Submitting posts to `POST /api/decisions` with the selected id; a "compare all" control
+posts the same row to `POST /api/decisions/all` and shows each candidate's decision and probability
+side by side. A click on the map is snapped to the nearest of the nodes `GET /api/nodes` returns. The
 bundle contains training nodes that meet the
 [minimum collision count](modeling.md#map-snap-threshold), so the pin lands on a training
 intersection and the client posts that node's coordinates.
@@ -133,7 +152,9 @@ separately (`uv run comp309-api` and `bun run --filter comp309-frontend dev`) wi
 configured to call the API's origin; that loop is not part of the class demo.
 
 Postman stays useful for replaying raw requests and is not the graded artifact. `GET /` belongs to
-the client, so the Flask app serves its build and nothing else.
+the client, so the FastAPI app serves its build and nothing else. During development the two
+halves run separately: the client's dev server calls `http://localhost:8000` directly, while a
+build uses relative paths because the API serves it from its own origin.
 
 Whatever the client, the demo posts **held-out test rows** — values the model never saw — and
 shows the decision beside the row's true label.
@@ -141,11 +162,12 @@ shows the decision beside the row's true label.
 ## Demo path
 
 1. `bun run --filter comp309-frontend build`, then `uv run comp309-api`, both from the root;
-   `GET /health`.
+   `GET /api/health`.
 2. Load `GET /` and submit one test row through the client with the default candidate; show the
    response.
 3. Switch the selector to a second candidate and submit the same row; show that the decision or
    probability moves.
 4. Use "compare all" on the same row and read the matrix's agreements and disagreements.
-5. Replay the same row with `curl` against `POST /decisions` to show the JSON contract.
+5. Replay the same row with `curl` against `POST /api/decisions` to show the JSON contract, and open
+   `GET /api/docs` to show the same contract generated from the app's models.
 6. Close on the scores in `models/comparison.md` matching what was just demonstrated.

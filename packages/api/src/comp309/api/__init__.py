@@ -1,1 +1,1 @@
-"""The Flask app that serves predictions from the trained ``ModelBundle``."""
+"""The FastAPI app that serves predictions from the trained ``ModelBundle``."""

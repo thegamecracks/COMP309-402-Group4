@@ -12,14 +12,19 @@
     "preview": "rsbuild preview",
     "test": "rstest",
     "test:watch": "rstest --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "vendor:orval": "bun run scripts/vendor-orval.ts"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
+    "@tanstack/solid-query": "6.0.0-rc.6",
+    "axios": "^1.22.0",
     "leaflet": "2.0.0-beta.5",
     "solid-js": "^2.0.4"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@orval/core": "workspace:*",
     "@rsbuild/core": "^2.3.8",
     "@rsbuild/plugin-solid": "^2.1.1",
     "@rsbuild/plugin-tailwindcss": "^2.0.4",
@@ -30,6 +35,8 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@types/node": "^26.6.11",
     "happy-dom": "^21.0.4",
+    "msw": "^3.0.8",
+    "orval": "workspace:*",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }

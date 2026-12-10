@@ -12,6 +12,7 @@ read when someone wants to reopen something, and their status line is the first 
 | [0004](0004-stratified-split-and-model-matrix.md)    | One stratified split and a matrix of balancing, model, and weight candidates   |
 | [0005](0005-fastapi-instead-of-flask.md)             | FastAPI for the API instead of the Flask the brief names                       |
 | [0006](0006-fitted-artifacts-are-not-byte-stable.md) | Which artifacts reproduce byte for byte, and which only reproduce their scores |
+| [0007](0007-serve-every-candidate.md)                | Every candidate is served and none is the default                              |
 
 A record opens with its status: `accepted` and the date, plus any later revision and what
 changed. 0003 supersedes 0001's feature set; 0004 supersedes 0001's evaluation split and 0003's
@@ -19,8 +20,9 @@ temporal-holdout basis; 0001's dataset, label, and exclusions still stand, which
 cleaning rule still cites it. 0005 supersedes only the framework named in 0002: the package split
 that record chose, and the reason for it, still hold. 0006 narrows the byte-identical guarantee
 `artifacts.py` states to the stages that write data; the stage contract it amends is in
-`../build/pipeline.md`.
+`../build/pipeline.md`. 0007 supersedes only 0004's winner copy, its report-only controls, and the
+manifest default: the split and the matrix that record chose still hold.
 
 In conversation these are "the dataset decision", "the package layout decision", "the coordinate
-decision", "the split-and-matrix decision", "the framework decision", and "the reproducibility
-decision". The number is for finding the file, not for saying aloud.
+decision", "the split-and-matrix decision", "the framework decision", "the reproducibility
+decision", and "the serving decision". The number is for finding the file, not for saying aloud.

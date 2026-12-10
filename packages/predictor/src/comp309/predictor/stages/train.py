@@ -14,7 +14,7 @@ from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
 from comp309.predictor.snap import choose_threshold, measure_counts
 from comp309.predictor.stages.features import FEATURE_COLUMNS
-from comp309.predictor.stages.split import RANDOM_STATE, TRAIN_FILE
+from comp309.predictor.stages.split import RANDOM_STATE, SPLIT_STATS_FILE, TRAIN_FILE, SplitStats
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from imblearn.over_sampling import ADASYN, SMOTE
 from imblearn.pipeline import Pipeline as ImblearnPipeline
@@ -92,6 +92,7 @@ def run() -> None:
     source = PROCESSED_DIR / TRAIN_FILE
     if not source.is_file():
         raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor split` first.")
+    train_sha256 = _locked_train_digest(source)
     columns = [*FEATURE_COLUMNS, *LABELS]
     train = pd.read_csv(source, usecols=columns)
     features = train.loc[:, list(FEATURE_COLUMNS)]
@@ -103,8 +104,6 @@ def run() -> None:
         for name in COORDINATE_COLUMNS
     }
     nodes, minimum_node_collisions = _training_nodes(features)
-    with source.open("rb") as artifact:
-        train_sha256 = file_digest(artifact, "sha256").hexdigest()
 
     with staging_dir(MODELS_DIR) as output, threadpool_limits(limits=2):
         # The same fold's preprocessing and resampling can be reused by each search trial
@@ -137,6 +136,23 @@ def run() -> None:
             (output / filename).replace(MODELS_DIR / filename)
         (output / METRICS_FILE).replace(MODELS_DIR / METRICS_FILE)
     print(f"train: wrote {len(records)} bundles and {MODELS_DIR / METRICS_FILE}")
+
+
+def _locked_train_digest(source: Path) -> str:
+    """Verify the training file against stage 4's lock and return the locked digest."""
+    lock = PROCESSED_DIR / SPLIT_STATS_FILE
+    if not lock.is_file():
+        raise FileNotFoundError(f"{lock} is missing. Run `uv run comp309-predictor split` first.")
+    stats = SplitStats.model_validate_json(lock.read_text(encoding="utf-8"))
+    with source.open("rb") as artifact:
+        digest = file_digest(artifact, "sha256").hexdigest()
+    locked = stats.sha256[TRAIN_FILE]
+    if digest != locked:
+        raise RuntimeError(
+            f"{source} does not match the digest locked in {lock}. "
+            "Delete it and rerun `uv run comp309-predictor split`.",
+        )
+    return locked
 
 
 def _sampling(pipeline: FittedPipeline) -> dict[str, object] | None:

@@ -2,6 +2,7 @@
 
 import json
 import pickle
+from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +12,32 @@ from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import train
 from comp309.predictor.stages.features import FEATURE_COLUMNS
+from comp309.predictor.stages.split import SPLIT_STATS_FILE, TEST_FILE, SplitStats
 from imblearn.pipeline import Pipeline as ImblearnPipeline
+
+
+def _write_split_lock(processed: Path, rows: int, positive: int) -> str:
+    """Write a lock for the synthetic training file and return its digest."""
+    digest = sha256((processed / train.TRAIN_FILE).read_bytes()).hexdigest()
+    stats = SplitStats(
+        method="StratifiedShuffleSplit",
+        n_splits=1,
+        random_state=train.RANDOM_STATE,
+        stratify_columns=(LABEL,),
+        train_fraction=1.0,
+        test_fraction=0.0,
+        rows=rows,
+        train_rows=rows,
+        test_rows=0,
+        train_labels={"vru_positive": positive, "vru_rate": positive / rows},
+        test_labels={"vru_positive": 0, "vru_rate": 0.0},
+        sha256={train.TRAIN_FILE: digest, TEST_FILE: "0" * 64},
+    )
+    (processed / SPLIT_STATS_FILE).write_text(
+        stats.model_dump_json(indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return digest
 
 
 def test_train_writes_reproducible_bundles_using_only_the_training_file(
@@ -40,6 +66,7 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         },
     )
     frame.to_csv(processed / train.TRAIN_FILE, index=False)
+    digest = _write_split_lock(processed, size, int(frame[LABEL].sum()))
 
     train.run()
     metrics_path = models / train.METRICS_FILE
@@ -56,6 +83,7 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     }
     assert metrics["random_state"] == train.RANDOM_STATE
     assert metrics["train_rows"] == size
+    assert metrics["train_sha256"] == digest
 
     held_out = pd.DataFrame(
         [
@@ -91,3 +119,19 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
 
     train.run()
     assert metrics_path.read_bytes() == original
+
+
+def test_train_refuses_a_training_file_that_does_not_match_the_split_lock(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stale training file must not publish metrics under the locked digest."""
+    processed = tmp_path / "processed"
+    processed.mkdir()
+    monkeypatch.setattr(train, "PROCESSED_DIR", processed)
+    (processed / train.TRAIN_FILE).write_text("stale\n", encoding="utf-8")
+    _write_split_lock(processed, rows=1, positive=0)
+    (processed / train.TRAIN_FILE).write_text("changed after the lock\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="does not match the digest"):
+        train.run()

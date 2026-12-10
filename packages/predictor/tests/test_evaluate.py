@@ -290,7 +290,7 @@ def test_evaluate_refuses_a_bundle_the_metrics_do_not_name(
     """A stale pickle means the directory and the published comparison disagree."""
     _small_repo(tmp_path, monkeypatch, extra=("vru-logistic_regression-adasyn-unweighted",))
 
-    with pytest.raises(RuntimeError, match="does not name"):
+    with pytest.raises(RuntimeError, match="nothing names"):
         evaluate.run()
 
 

@@ -3,7 +3,6 @@
 import json
 import logging
 import os
-import pickle
 import shutil
 from hashlib import file_digest
 from pathlib import Path
@@ -49,6 +48,7 @@ from comp309.predictor.evaluation import (
 )
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.model import ModelBundle
+from comp309.predictor.serving import load_bundles
 from comp309.predictor.stages.features import FEATURE_COLUMNS
 from comp309.predictor.stages.split import (
     RANDOM_STATE,
@@ -232,31 +232,14 @@ def _read_metrics(stats: SplitStats) -> dict[str, object]:
 
 
 def _load_bundles(ids: list[str]) -> dict[str, ModelBundle]:
-    """Load one bundle per published candidate, and refuse a directory that disagrees."""
-    present = {path.stem for path in MODELS_DIR.glob("*.pkl")}
-    missing = sorted(set(ids) - present)
-    unexpected = sorted(present - set(ids))
-    if missing:
-        raise RuntimeError(
-            f"{MODELS_DIR}/ is missing {', '.join(missing)}. "
-            "Run `uv run comp309-predictor train` to fit the matrix.",
-        )
-    if unexpected:
-        raise RuntimeError(
-            f"{MODELS_DIR}/ holds {', '.join(unexpected)}, which {METRICS_FILE} does not name. "
-            "Run `uv run comp309-predictor train` to replace the directory's contents.",
-        )
-
-    bundles: dict[str, ModelBundle] = {}
-    for candidate_id in ids:
-        with (MODELS_DIR / f"{candidate_id}.pkl").open("rb") as handle:
-            bundle = cast("ModelBundle", pickle.load(handle))  # noqa: S301 - our own artifact
+    """Load one bundle per published candidate, and refuse one fitted on other inputs."""
+    bundles = load_bundles(ids, MODELS_DIR)
+    for candidate_id, bundle in bundles.items():
         if bundle.features != FEATURE_COLUMNS:
             raise RuntimeError(
                 f"{candidate_id}.pkl was fitted on {bundle.features}, but stage 3 writes "
                 f"{FEATURE_COLUMNS}. Run `uv run comp309-predictor train` again.",
             )
-        bundles[candidate_id] = bundle
     log.debug(
         "evaluate: loaded %s bundles, each fitted on %s inputs",
         len(bundles),

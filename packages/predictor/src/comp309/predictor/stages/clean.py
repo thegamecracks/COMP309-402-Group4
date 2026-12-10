@@ -18,6 +18,7 @@ us a usable second one and the frame would silently lose a labelled collision.
 import logging
 from itertools import pairwise
 from pathlib import Path
+from time import perf_counter
 from typing import Annotated, Final, Self
 
 import pandas as pd
@@ -213,16 +214,21 @@ class CleanStats(_StatsModel):
 
 def run() -> None:
     """Stage entry point: read the snapshot and write ``data/processed/``."""
+    started = perf_counter()
+    # The read is the stage's longest single step, so it announces itself before it
+    # starts rather than after: a silent terminal would look like a hung one.
+    log.info("clean: reading the raw snapshot")
     frame, stats = clean(load_raw())
     written = write(frame, stats, PROCESSED_DIR)
     paths = ", ".join(str(path) for path in written)
     log.info(
-        "clean: %s raw rows, %s kept (%.2f%% VRU), %s columns; %s",
+        "clean: %s raw rows, %s kept (%.2f%% VRU), %s columns; %s in %.1fs",
         f"{stats.raw.rows:,}",
         f"{stats.cleaned.rows:,}",
         stats.labels.vru_rate * 100,
         stats.cleaned.columns,
         paths,
+        perf_counter() - started,
     )
 
 
@@ -230,16 +236,37 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
     """Return the cleaned frame and the counts that produced it, without writing."""
     coerced = CollisionCleaner().transform(raw)
     spellings_rewritten = _rewritten_rows(raw, coerced)
+    log.debug(
+        "clean: coerced dtypes on %s rows, rewrote %s spellings",
+        f"{len(coerced):,}",
+        f"{spellings_rewritten:,}",
+    )
 
     # The rule runs first so a duplicate can only ever cost a redundant kept row.
     reasons = exclusion_reasons(coerced)
     excluded = reasons.any(axis=1)
     survivors = coerced.loc[~excluded]
+    counted = {reason: int(reasons[reason].sum()) for reason in reasons.columns}
+    removed = int(excluded.sum())
+    log.info(
+        "clean: excluded %s of %s rows (%s; %s shared by more than one reason)",
+        f"{removed:,}",
+        f"{len(coerced):,}",
+        ", ".join(f"{reason} {count:,}" for reason, count in counted.items()),
+        f"{sum(counted.values()) - removed:,}",
+    )
+
     duplicate_mask = _duplicate_mask(survivors)
+    log.debug("clean: dropped %s duplicated offence numbers", f"{int(duplicate_mask.sum()):,}")
     labelled = add_labels(survivors.loc[~duplicate_mask])
 
     date_mismatches = _date_mismatches(coerced)
     sentinel_rows = _sentinel_rows(labelled)
+    log.debug(
+        "clean: %s date mismatches, %s rows still carrying a placeholder",
+        f"{date_mismatches:,}",
+        f"{sentinel_rows:,}",
+    )
     dropped = [name for name in DROPPED_COLUMNS if name in labelled.columns]
     frame = labelled.drop(columns=dropped)
 
@@ -251,8 +278,20 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
         raise ValueError(f"cleaned frame lost named columns: {sorted(missing)}")
     frame = frame.loc[:, list(COLUMN_ORDER)]
 
-    counted = {reason: int(reasons[reason].sum()) for reason in reasons.columns}
-    removed = int(excluded.sum())
+    labels = LabelStats(
+        vru_positive=int(frame[LABEL].sum()),
+        vru_rate=round(float(frame[LABEL].mean()), 6),
+        bicycle_positive=int(frame[SECONDARY_LABEL].sum()),
+        bicycle_rate=round(float(frame[SECONDARY_LABEL].mean()), 6),
+    )
+    log.debug(
+        "clean: %s VRU positives (%.2f%%), %s bicycle positives (%.2f%%)",
+        f"{labels.vru_positive:,}",
+        labels.vru_rate * 100,
+        f"{labels.bicycle_positive:,}",
+        labels.bicycle_rate * 100,
+    )
+
     stats = CleanStats(
         raw=ShapeStats(rows=len(raw), columns=int(raw.shape[1])),
         cleaned=ShapeStats(rows=len(frame), columns=int(frame.shape[1])),
@@ -278,12 +317,7 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
             kept=len(survivors),
             **counted,
         ),
-        labels=LabelStats(
-            vru_positive=int(frame[LABEL].sum()),
-            vru_rate=round(float(frame[LABEL].mean()), 6),
-            bicycle_positive=int(frame[SECONDARY_LABEL].sum()),
-            bicycle_rate=round(float(frame[SECONDARY_LABEL].mean()), 6),
-        ),
+        labels=labels,
         date_mismatches=date_mismatches,
         sentinel_rows_remaining=sentinel_rows,
         dropped_columns=[
@@ -302,8 +336,10 @@ def write(frame: pd.DataFrame, stats: CleanStats, out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     frame_path = out_dir / CLEAN_FILE
     write_gzip_csv(frame, frame_path)
+    log.info("clean: wrote %s", frame_path)
     stats_path = out_dir / STATS_FILE
     stats_path.write_text(stats.model_dump_json(indent=2) + "\n")
+    log.info("clean: wrote %s", stats_path)
     return [frame_path, stats_path]
 
 

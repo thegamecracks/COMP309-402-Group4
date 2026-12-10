@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -9,7 +10,7 @@ from typing import Any
 import pandas as pd
 import pytest
 from comp309.predictor.label import kept_frame
-from comp309.predictor.stages import STAGES
+from comp309.predictor.stages import STAGES, clean as clean_module
 from comp309.predictor.stages.clean import (
     CLEAN_FILE,
     COLUMN_ORDER,
@@ -134,6 +135,66 @@ def test_each_exclusion_is_counted_alone_and_together() -> None:
     assert exclusions.kept == 4  # rows 1, 2, 3, and 7 survive the rule
     assert stats.duplicates_removed == 1  # and row 7 is the duplicate
     assert stats.cleaned.rows == 3
+
+
+def test_clean_reports_each_decision_as_it_makes_it(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Name every count the stage decided on, so a surprising total is traceable."""
+    with caplog.at_level(logging.DEBUG, logger="comp309.predictor.stages.clean"):
+        clean(_raw())
+
+    assert caplog.messages == [
+        "clean: coerced dtypes on 9 rows, rewrote 1 spellings",
+        (
+            "clean: excluded 5 of 9 rows (blank_participant_flag 2, not_reported 2, "
+            "no_location 2; 1 shared by more than one reason)"
+        ),
+        "clean: dropped 1 duplicated offence numbers",
+        "clean: 0 date mismatches, 0 rows still carrying a placeholder",
+        "clean: 2 VRU positives (66.67%), 1 bicycle positives (33.33%)",
+    ]
+
+
+def test_write_reports_each_artifact(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Announce each file as it lands, since the gzip write is the stage's slow tail."""
+    frame, stats = clean(_raw())
+    caplog.clear()
+
+    with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.clean"):
+        written = write(frame, stats, tmp_path)
+
+    assert caplog.messages == [f"clean: wrote {path}" for path in written]
+
+
+def test_run_announces_the_read_and_closes_with_the_summary(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Leave no silent gap around the stage's longest step, and report what it cost."""
+    reads: list[int] = []
+
+    def fake_load_raw() -> pd.DataFrame:
+        reads.append(1)
+        return _raw()
+
+    monkeypatch.setattr(clean_module, "load_raw", fake_load_raw)
+    monkeypatch.setattr(clean_module, "PROCESSED_DIR", tmp_path)
+    with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.clean"):
+        clean_module.run()
+
+    assert reads == [1]
+    assert caplog.messages[0] == "clean: reading the raw snapshot"
+    assert re.fullmatch(
+        rf"clean: 9 raw rows, 3 kept \(66\.67% VRU\), 12 columns; "
+        rf"{re.escape(str(tmp_path / CLEAN_FILE))}, {re.escape(str(tmp_path / STATS_FILE))} "
+        rf"in \d+\.\ds",
+        caplog.messages[-1],
+    )
 
 
 def test_the_secondary_label_is_a_subset_of_the_primary_one() -> None:

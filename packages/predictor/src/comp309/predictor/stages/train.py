@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from hashlib import file_digest
 from itertools import product
 from pathlib import Path
+from time import perf_counter
 from typing import Final, cast
 
 import imblearn
@@ -103,10 +104,12 @@ CANDIDATES: Final = (
 
 def run() -> None:
     """Read the training split, fit the matrix and controls, and publish their artifacts."""
+    started = perf_counter()
     source = PROCESSED_DIR / TRAIN_FILE
     if not source.is_file():
         raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor split` first.")
     train_sha256 = _locked_train_digest(source)
+    log.info("train: reading %s, sha256 %s (matches the lock)", source, train_sha256[:12])
     columns = [*FEATURE_COLUMNS, *LABELS]
     train = pd.read_csv(source, usecols=columns)
     features = train.loc[:, list(FEATURE_COLUMNS)]
@@ -117,16 +120,48 @@ def run() -> None:
         name: (float(features[name].min()), float(features[name].max()))
         for name in COORDINATE_COLUMNS
     }
+    hours, weekdays, months = (len(categories[name]) for name in TIME_COLUMNS)
+    (lat_low, lat_high), (lon_low, lon_high) = (bounds[name] for name in COORDINATE_COLUMNS)
+    log.debug(
+        "train: %s hours, %s weekdays, %s months; latitude %.4f..%.4f, longitude %.4f..%.4f",
+        hours,
+        weekdays,
+        months,
+        lat_low,
+        lat_high,
+        lon_low,
+        lon_high,
+    )
     nodes, minimum_node_collisions = _training_nodes(features)
+    log.info(
+        "train: %s snap nodes, %s+ collisions each",
+        f"{len(nodes):,}",
+        f"{minimum_node_collisions:,}",
+    )
 
     with staging_dir(MODELS_DIR) as output, threadpool_limits(limits=BLAS_THREADS):
         _limit_workers()
         # The same fold's preprocessing and resampling can be reused by each search trial
         # and by the matching weighted/unweighted candidate.
         memory = Memory(output / "cache", verbose=0)
+        log.debug(
+            "train: %s workers, %s BLAS thread each; caching fitted steps in %s",
+            N_JOBS,
+            BLAS_THREADS,
+            memory.location,
+        )
         order = _dispatch_order()
-        log.info("train: fitting %s candidates on %s workers", len(order), N_JOBS)
-        fitted = Parallel(n_jobs=N_JOBS, batch_size=1)(
+        log.info(
+            "train: fitting %s candidates on %s workers: %s",
+            len(order),
+            N_JOBS,
+            ", ".join(candidate.id for candidate in order),
+        )
+        # Streamed rather than collected: the fits take minutes, and a candidate's score
+        # is worth reading before the next one finishes. Only the parent logs, because a
+        # worker process cannot carry this process's handler.
+        by_id: dict[str, dict[str, object]] = {}
+        for record in Parallel(n_jobs=N_JOBS, batch_size=1, return_as="generator_unordered")(
             delayed(_fit_bundle)(
                 candidate,
                 features,
@@ -138,8 +173,15 @@ def run() -> None:
                 nodes,
             )
             for candidate in order
-        )
-        by_id = {str(record["id"]): record for record in fitted}
+        ):
+            scores = cast("dict[str, float]", record["cv_scores"])
+            log.info(
+                "train: finished %s (average precision %.3f, f1 %.3f)",
+                record["id"],
+                scores[REFIT_METRIC],
+                scores["f1"],
+            )
+            by_id[str(record["id"])] = record
         records = [by_id[candidate.id] for candidate in CANDIDATES]
 
         metrics = {
@@ -162,8 +204,16 @@ def run() -> None:
         for candidate in CANDIDATES:
             filename = f"{candidate.id}.pkl"
             (output / filename).replace(MODELS_DIR / filename)
+            log.debug("train: published %s", MODELS_DIR / filename)
         (output / METRICS_FILE).replace(MODELS_DIR / METRICS_FILE)
-    log.info("train: wrote %s bundles and %s", len(records), MODELS_DIR / METRICS_FILE)
+        log.debug("train: published %s", MODELS_DIR / METRICS_FILE)
+    log.info(
+        "train: fitted %s candidates in %.1fs; bundles and %s under %s/",
+        len(records),
+        perf_counter() - started,
+        METRICS_FILE,
+        MODELS_DIR,
+    )
 
 
 def _dispatch_order() -> tuple[Candidate, ...]:

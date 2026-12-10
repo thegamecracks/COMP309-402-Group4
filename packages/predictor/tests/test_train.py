@@ -1,7 +1,9 @@
 """Stage 5 trains, publishes, and reloads the documented candidate matrix."""
 
 import json
+import logging
 import pickle
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -53,11 +55,15 @@ def _expected_search_space(
     return {"model__C": [0.1, 1.0, 10.0] if served else [1.0]}
 
 
-def test_train_writes_reproducible_bundles_using_only_the_training_file(
+TRAIN_ROWS = 240
+"""Few enough to fit in seconds, enough for both samplers and both labels."""
+
+
+def _train_small_frame(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Exercise both samplers, both targets, the control pair, and pickle prediction."""
+) -> tuple[Path, str]:
+    """Write a synthetic training split and its lock; return the models dir and digest."""
     processed = tmp_path / "processed"
     processed.mkdir()
     models = tmp_path / "models"
@@ -65,21 +71,29 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     monkeypatch.setattr(train, "MODELS_DIR", models)
 
     rng = np.random.default_rng(17)
-    size = 240
-    row_numbers = np.arange(size)
+    row_numbers = np.arange(TRAIN_ROWS)
     frame = pd.DataFrame(
         {
-            "OCC_HOUR": rng.integers(0, 24, size=size),
-            "OCC_DOW": rng.choice(train.WEEKDAYS, size=size),
-            "OCC_MONTH": rng.choice(train.MONTHS, size=size),
-            "LAT_WGS84": 43.6 + rng.integers(0, 10, size=size) / 100,
-            "LONG_WGS84": -79.5 + rng.integers(0, 10, size=size) / 100,
+            "OCC_HOUR": rng.integers(0, 24, size=TRAIN_ROWS),
+            "OCC_DOW": rng.choice(train.WEEKDAYS, size=TRAIN_ROWS),
+            "OCC_MONTH": rng.choice(train.MONTHS, size=TRAIN_ROWS),
+            "LAT_WGS84": 43.6 + rng.integers(0, 10, size=TRAIN_ROWS) / 100,
+            "LONG_WGS84": -79.5 + rng.integers(0, 10, size=TRAIN_ROWS) / 100,
             LABEL: (row_numbers % 4 == 0).astype(int),
             SECONDARY_LABEL: (row_numbers % 8 == 0).astype(int),
         },
     )
     frame.to_csv(processed / train.TRAIN_FILE, index=False)
-    digest = _write_split_lock(processed, size, int(frame[LABEL].sum()))
+    digest = _write_split_lock(processed, TRAIN_ROWS, int(frame[LABEL].sum()))
+    return models, digest
+
+
+def test_train_writes_reproducible_bundles_using_only_the_training_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exercise both samplers, both targets, the control pair, and pickle prediction."""
+    models, digest = _train_small_frame(tmp_path, monkeypatch)
 
     train.run()
     metrics_path = models / train.METRICS_FILE
@@ -95,7 +109,7 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         record["artifact"] for record in records
     }
     assert metrics["random_state"] == train.RANDOM_STATE
-    assert metrics["train_rows"] == size
+    assert metrics["train_rows"] == TRAIN_ROWS
     assert metrics["train_sha256"] == digest
     assert metrics["versions"] == {
         "scikit_learn": sklearn.__version__,
@@ -141,6 +155,42 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
 
     train.run()
     assert metrics_path.read_bytes() == original
+
+
+def test_run_streams_each_candidate_and_closes_with_the_total(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Report a fit as it lands: the matrix takes minutes and completes out of dispatch order."""
+    models, digest = _train_small_frame(tmp_path, monkeypatch)
+
+    with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.train"):
+        train.run()
+
+    metrics = json.loads((models / train.METRICS_FILE).read_text(encoding="utf-8"))
+    scores = {record["id"]: record["cv_scores"] for record in metrics["candidates"]}
+    assert caplog.messages[0] == (
+        f"train: reading {tmp_path / 'processed' / train.TRAIN_FILE}, "
+        f"sha256 {digest[:12]} (matches the lock)"
+    )
+    assert caplog.messages[1] == "train: 74 snap nodes, 2+ collisions each"
+
+    dispatch = caplog.messages[2]
+    assert dispatch.startswith(
+        f"train: fitting {len(scores)} candidates on {train.N_JOBS} workers: ",
+    )
+    assert sorted(dispatch.partition("workers: ")[2].split(", ")) == sorted(scores)
+    assert sorted(caplog.messages[3:-1]) == sorted(
+        f"train: finished {name} "
+        f"(average precision {record[train.REFIT_METRIC]:.3f}, f1 {record['f1']:.3f})"
+        for name, record in scores.items()
+    )
+    assert re.fullmatch(
+        rf"train: fitted {len(scores)} candidates in \d+\.\ds; bundles and {train.METRICS_FILE} "
+        rf"under {re.escape(str(models))}/",
+        caplog.messages[-1],
+    )
 
 
 def test_train_refuses_a_training_file_that_does_not_match_the_split_lock(

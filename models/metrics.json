@@ -2,6 +2,10 @@
   "train_rows": 629838,
   "train_sha256": "d318d0284ada4601170eaec8f475ea262791fc189172085a7de6ba84d2c2d47f",
   "random_state": 42,
+  "versions": {
+    "scikit_learn": "1.9.1",
+    "imbalanced_learn": "0.14.2"
+  },
   "execution": {
     "n_jobs": 8,
     "blas_threads": 1
@@ -22,6 +26,10 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
       "parameters": {
         "C": 1.0,
         "class_weight": null,
@@ -60,6 +68,10 @@
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
       "parameters": {
         "C": 1.0,
         "class_weight": "balanced",
@@ -98,6 +110,10 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
       "parameters": {
         "C": 10.0,
         "class_weight": null,
@@ -136,6 +152,10 @@
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
       "parameters": {
         "C": 10.0,
         "class_weight": "balanced",
@@ -174,6 +194,11 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
       "parameters": {
         "ccp_alpha": 0.0,
         "class_weight": null,
@@ -211,6 +236,11 @@
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
       "parameters": {
         "ccp_alpha": 0.0,
         "class_weight": "balanced",
@@ -248,6 +278,11 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
       "parameters": {
         "ccp_alpha": 0.0,
         "class_weight": null,
@@ -285,6 +320,11 @@
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
       "parameters": {
         "ccp_alpha": 0.0,
         "class_weight": "balanced",
@@ -322,6 +362,10 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
       "parameters": {
         "C": 10.0,
         "class_weight": null,
@@ -360,6 +404,10 @@
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
       "parameters": {
         "C": 10.0,
         "class_weight": "balanced",
@@ -398,6 +446,10 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
       "parameters": {
         "C": 10.0,
         "class_weight": null,
@@ -436,6 +488,10 @@
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
       "parameters": {
         "C": 10.0,
         "class_weight": "balanced",
@@ -474,6 +530,11 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
       "parameters": {
         "ccp_alpha": 0.0,
         "class_weight": null,
@@ -511,6 +572,11 @@
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
       "parameters": {
         "ccp_alpha": 0.0,
         "class_weight": "balanced",
@@ -548,6 +614,11 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
       "parameters": {
         "ccp_alpha": 0.0,
         "class_weight": null,
@@ -585,6 +656,11 @@
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
       "parameters": {
         "ccp_alpha": 0.0,
         "class_weight": "balanced",
@@ -622,6 +698,10 @@
       "class_weight": null,
       "encoding": "onehot",
       "random_state": 42,
+      "search_space": {
+        "model__C": [1.0]
+      },
+      "search_iterations": 1,
       "parameters": {
         "C": 1.0,
         "class_weight": null,
@@ -657,6 +737,10 @@
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
+      "search_space": {
+        "model__C": [1.0]
+      },
+      "search_iterations": 1,
       "parameters": {
         "C": 1.0,
         "class_weight": null,

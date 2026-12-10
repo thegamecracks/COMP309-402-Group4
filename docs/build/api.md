@@ -19,8 +19,8 @@ changes with it: the endpoints, the envelopes, and the demo path are the contrac
   `/docs` are generated from it; `packages/frontend/src/lib/contract.ts` is its TypeScript
   counterpart, so a change lands in both.
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the FastAPI app
-  with `uvicorn` on `127.0.0.1:5000`. The port is the app's choice, not the framework default
-  (`8000`), so the client's dev server can call it without an override (ADR 0005).
+  with `uvicorn` on `127.0.0.1:8000`, uvicorn's default, so the client's dev server calls it
+  without an override (ADR 0005).
 - Routes that call the pipeline are plain `def`, not `async def`: `predict_proba` is synchronous,
   and an `async` route would block the event loop for every other request while it runs.
 - `packages/frontend/` — the client; `bun run --filter comp309-frontend build` writes the bundle
@@ -153,7 +153,7 @@ configured to call the API's origin; that loop is not part of the class demo.
 
 Postman stays useful for replaying raw requests and is not the graded artifact. `GET /` belongs to
 the client, so the FastAPI app serves its build and nothing else. During development the two
-halves run separately: the client's dev server calls `http://localhost:5000` directly, while a
+halves run separately: the client's dev server calls `http://localhost:8000` directly, while a
 build uses relative paths because the API serves it from its own origin.
 
 Whatever the client, the demo posts **held-out test rows** — values the model never saw — and

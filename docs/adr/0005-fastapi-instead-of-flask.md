@@ -1,7 +1,8 @@
 # FastAPI instead of Flask
 
 **Status: accepted 2026-12-09. Supersedes the framework named in ADR 0002; that record's package
-layout stands.**
+layout stands. Revised 2026-12-09:** the server now keeps uvicorn's default port, `8000`, instead
+of binding `5000`.
 
 The brief names Flask, and deployment is the heaviest graded item (25%, `../brief/assignment.md`),
 so the framework is not a detail to swap quietly. We serve the model from FastAPI anyway: the wire
@@ -39,9 +40,11 @@ models, rather than once per handler.
   outside the trained bounds does.
 - **Routes are `def`, not `async def`.** FastAPI runs a plain `def` route in its threadpool, which
   is the right home for a scikit-learn call.
-- **The port is the app's choice, not the framework's default.** `comp309-api` binds
-  `127.0.0.1:5000` — uvicorn would default to `8000` — so the client's dev proxy and its
-  `API_ORIGIN` override keep pointing where they already did (`../../packages/frontend/README.md`).
+- **The port is uvicorn's default.** `comp309-api` binds `127.0.0.1:8000` by leaving host and port
+  unset, so the client's dev proxy and its `PUBLIC_API_URL` override keep pointing where they
+  already did (`../../packages/frontend/README.md`). **Revised 2026-12-09:** the first version
+  bound `127.0.0.1:5000` to sit beside Flask's own default; with Flask gone there is nothing to
+  sit beside, so the framework's default is the one to keep.
 - **`../build/api.md` stays the written contract.** `/openapi.json` and `/docs` are generated and
   convenient for `curl` and Postman, but the endpoint table, the envelopes, and the demo path are
   prose a reader can diff in review, so a change lands in both and this doc is the one reviewed.

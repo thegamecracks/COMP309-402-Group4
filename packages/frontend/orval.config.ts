@@ -7,7 +7,7 @@ export default defineConfig({
   comp309: {
     input: {
       target: [
-        'http://localhost:5000/api/openapi.json', // `uv run -m comp309.api`
+        'http://localhost:8000/api/openapi.json', // `uv run -m comp309.api`
         './openapi.json',
       ],
     },

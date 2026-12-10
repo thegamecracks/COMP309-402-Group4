@@ -5,7 +5,7 @@ import { themeBootstrapScript } from './src/lib/theme';
 
 // Dev talks to a separately running `uv run comp309-api`; the build posts to its
 // own origin because the FastAPI app serves the bundle (docs/build/api.md).
-const devApiOrigin = 'http://localhost:5000';
+const devApiOrigin = 'http://localhost:8000';
 
 // Docs: https://rsbuild.rs/config/
 export default defineConfig(({ command }) => {

@@ -30,7 +30,7 @@ The same two scripts are also defined here for a frontend-only pass.
 ## Development
 
 Run `uv run comp309-api` from the repository root beside `bun run --filter comp309-frontend dev`.
-The dev server calls the API directly at `http://localhost:5000`, so its generated and hand-written
+The dev server calls the API directly at `http://localhost:8000`, so its generated and hand-written
 clients share one base URL and the bundle needs no URL config in production. Set `PUBLIC_API_URL`
 to override either mode; the build defaults to relative paths because the FastAPI app serves the
 bundle from its own origin (see `docs/build/api.md`).

@@ -19,7 +19,6 @@ def main() -> None:
     uvicorn.run(
         "comp309.api.app:app",
         factory=True,
-        port=5000,
         reload=True,
         reload_dirs=[str(_api_dir), str(_predictor_dir)],
     )

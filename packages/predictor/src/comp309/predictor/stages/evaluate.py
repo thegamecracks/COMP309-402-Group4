@@ -15,7 +15,6 @@ import pandas as pd
 import sklearn
 from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
 from comp309.predictor.evaluation import (
-    COMPARISON_FILE,
     EVALUATION_FILE,
     MANIFEST_FILE,
     Algorithm,
@@ -32,7 +31,6 @@ from comp309.predictor.evaluation import (
     Manifest,
     ManifestModel,
     ModelMetrics,
-    RocCurve,
     bootstrap_scores,
     confusion_at,
     degeneracy,
@@ -40,14 +38,18 @@ from comp309.predictor.evaluation import (
     interval,
     positive_probabilities,
     ranking_scores,
-    render_comparison,
-    render_confusion,
-    render_roc,
-    roc_curve,
     threshold_scores,
 )
 from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
 from comp309.predictor.model import ModelBundle
+from comp309.predictor.report import (
+    COMPARISON_FILE,
+    RocCurve,
+    render_comparison,
+    render_confusion,
+    render_roc,
+    roc_curve,
+)
 from comp309.predictor.serving import load_bundles
 from comp309.predictor.stages.features import FEATURE_COLUMNS
 from comp309.predictor.stages.split import (

@@ -75,6 +75,9 @@ notebook, figure script, or API handler applies a transform outside it.
 - `packages/predictor/src/comp309/predictor/stages/` — one module per stage, one stage per
   module. The order lives in the registry in `stages/__init__.py`; read it rather than a list
   kept here, and add a stage by adding a module and its registry entry.
+- `packages/predictor/src/comp309/predictor/report.py` — stage 6's renderers and markdown,
+  beside `figures.py`; `evaluation.py` holds the schema, metrics, and bootstrap the report
+  reads, so the API imports the wire schema without loading matplotlib.
 - `packages/predictor/src/comp309/predictor/cli.py` — the `comp309-predictor` entry point:
 
   ```sh

@@ -1,32 +1,31 @@
-"""The evaluation stage's two artifacts: the report's data and the served registry.
+"""Stage 6's measurements: the evaluation record and the served registry.
 
-Stage 6 measures every bundle on the locked test set once and publishes two documents
-from that one measurement. ``evaluation.json`` is the stage's own record — every
-candidate, the controls included, with confusion counts, bootstrap intervals,
-degenerate pairs, and feature importances. ``manifest.json`` is the subset the API
-serves, in the shape ``docs/build/api.md`` fixes. Both are written through the models
-here and the API reads the manifest through the same ones, so the wire shape cannot
-drift from the artifact it describes
+Stage 6 measures every bundle on the locked test set once. ``evaluation.json`` is the
+stage's own record — every candidate, the controls included, with confusion counts,
+bootstrap intervals, degenerate pairs, and feature importances. ``manifest.json`` is the
+subset the API serves, in the shape ``docs/build/api.md`` fixes. Both are written through
+the models here and the API reads the manifest through the same ones, so the wire shape
+cannot drift from the artifact it describes
 (``docs/adr/0007-serve-every-candidate.md``).
+
+The rendered report and the figures live in ``comp309.predictor.report``, which reads
+these models; this module carries no matplotlib import, so the API can import the wire
+schema without loading the plotting stack.
 """
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Annotated, Final, Literal, Self, get_args
 
-import matplotlib.pyplot as plt
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
-from comp309.predictor.figures import save
 from comp309.predictor.model import FittedPipeline
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sklearn.metrics import (
     average_precision_score,
     precision_recall_fscore_support,
     roc_auc_score,
-    roc_curve as sklearn_roc_curve,
 )
 
 MANIFEST_FILE: Final = "manifest.json"
@@ -34,9 +33,6 @@ MANIFEST_FILE: Final = "manifest.json"
 
 EVALUATION_FILE: Final = "evaluation.json"
 """Stage 6's own record of every candidate, including the ones the manifest omits."""
-
-COMPARISON_FILE: Final = "comparison.md"
-"""The measured report, generated from `EVALUATION_FILE` rather than hand-written."""
 
 type Algorithm = Literal["logistic_regression", "decision_tree"]
 type Balance = Literal["smote", "adasyn", "passthrough"]
@@ -60,9 +56,6 @@ DECISION_THRESHOLD: Final = 0.5
 
 CONFIDENCE: Final = 0.95
 """The share of the bootstrap distribution the published interval covers."""
-
-MINIMUM_IMPORTANCE: Final = 0.05
-"""The share below which the review flags an input as carrying little signal."""
 
 
 class _Artifact(BaseModel):
@@ -477,394 +470,3 @@ def _importance_values(model: object, expected: int) -> FloatArray:
     if values.size != expected:
         raise ValueError(f"estimator reports {values.size} importances for {expected} columns")
     return values
-
-
-@dataclass(frozen=True)
-class RocCurve:
-    """One candidate's curve, so an overlay can name what it draws."""
-
-    name: str
-    false_positive_rate: FloatArray
-    true_positive_rate: FloatArray
-    roc_auc: float
-
-
-def roc_curve(target: BoolArray, probabilities: FloatArray) -> tuple[FloatArray, FloatArray]:
-    """Return the false- and true-positive rates the curve is drawn from."""
-    false_positive, true_positive, _ = sklearn_roc_curve(target, probabilities)
-    return false_positive, true_positive
-
-
-def render_confusion(
-    path: Path,
-    confusion: Confusion,
-    *,
-    title: str,
-    positive: str,
-    negative: str,
-) -> Path:
-    """Draw one candidate's positive-class confusion matrix at the served threshold."""
-    counts = np.array(
-        [
-            [confusion.true_negative, confusion.false_positive],
-            [confusion.false_negative, confusion.true_positive],
-        ],
-    )
-    figure, axis = plt.subplots(figsize=(5.6, 5.0))
-    axis.imshow(counts, cmap="Blues")
-    axis.set_xticks([0, 1], [negative, positive])
-    axis.set_yticks([0, 1], [negative, positive])
-    axis.set_xlabel("Predicted")
-    axis.set_ylabel("Observed")
-    axis.set_title(title)
-    for row in range(2):
-        for column in range(2):
-            value = counts[row, column]
-            axis.text(
-                column,
-                row,
-                f"{value:,}",
-                ha="center",
-                va="center",
-                color="white" if value > counts.max() / 2 else "black",
-            )
-    return save(figure, path)
-
-
-def render_roc(path: Path, curves: Sequence[RocCurve], *, title: str) -> Path:
-    """Draw one or more ROC curves on one pair of axes, so they can be compared."""
-    figure, axis = plt.subplots(figsize=(6.4, 5.6))
-    axis.plot([0, 1], [0, 1], linestyle="--", linewidth=1, color="0.6", label="Chance")
-    for curve in curves:
-        axis.plot(
-            curve.false_positive_rate,
-            curve.true_positive_rate,
-            linewidth=1.6,
-            label=f"{curve.name} (AUC {curve.roc_auc:.3f})",
-        )
-    axis.set_xlabel("False positive rate")
-    axis.set_ylabel("True positive rate")
-    axis.set_title(title)
-    axis.set_xlim(0, 1)
-    axis.set_ylim(0, 1)
-    axis.legend(loc="lower right", fontsize=8, frameon=False)
-    return save(figure, path)
-
-
-def render_comparison(evaluation: Evaluation, validation: dict[str, float]) -> str:
-    """Render the measured report from the evaluation and stage 5's validation scores.
-
-    Every number in the report is computed from an artifact rather than typed, so a
-    refit cannot leave the prose describing a matrix that no longer exists (C5). The
-    interpretation lives in ``docs/build/modeling.md``; this file states what was
-    measured and what the measurement cannot separate.
-    """
-    candidates = sorted(
-        evaluation.candidates,
-        key=lambda candidate: (candidate.label, -candidate.metrics.average_precision),
-    )
-    labels = list(evaluation.test.labels)
-    sections = [
-        "<!-- Generated by `uv run comp309-predictor evaluate`; do not edit by hand. -->",
-        "",
-        "# Model comparison",
-        "",
-        _test_caption(evaluation),
-        "",
-        _recommendation(candidates, labels),
-        "",
-        "## Matrix",
-        "",
-        "Average precision and ROC AUC are threshold-free; precision, recall, and F1 use",
-        f"the {DECISION_THRESHOLD} threshold `POST /api/decisions` serves. `Gap` is the test",
-        "score minus stage 5's mean validation score, so a large positive gap is a ranking",
-        "that did not survive the locked set.",
-        "",
-    ]
-    for label in labels:
-        group = [candidate for candidate in candidates if candidate.label == label]
-        if not group:
-            continue
-        sections.extend(
-            [
-                f"### {label}",
-                "",
-                _table(
-                    (
-                        "Candidate",
-                        "CV AP",
-                        "Test AP",
-                        "95% interval",
-                        "Gap",
-                        "ROC AUC",
-                        "Precision",
-                        "Recall",
-                        "F1",
-                        "TP",
-                        "FP",
-                        "TN",
-                        "FN",
-                    ),
-                    [
-                        (
-                            f"`{candidate.id}`",
-                            f"{validation.get(candidate.id, float('nan')):.4f}",
-                            f"{candidate.metrics.average_precision:.4f}",
-                            _interval_text(candidate.metrics.average_precision_ci),
-                            f"{_gap(candidate, validation):+.4f}",
-                            f"{candidate.metrics.roc_auc:.4f}",
-                            f"{candidate.metrics.precision:.4f}",
-                            f"{candidate.metrics.recall:.4f}",
-                            f"{candidate.metrics.f1:.4f}",
-                            f"{candidate.confusion.true_positive:,}",
-                            f"{candidate.confusion.false_positive:,}",
-                            f"{candidate.confusion.true_negative:,}",
-                            f"{candidate.confusion.false_negative:,}",
-                        )
-                        for candidate in group
-                    ],
-                ),
-                "",
-            ],
-        )
-
-    sections.extend(_ablation(candidates))
-    sections.extend(_degeneracy(candidates))
-    sections.extend(_importance(candidates, labels))
-    sections.extend(_figures(candidates))
-    return "\n".join(sections).rstrip("\n") + "\n"
-
-
-def _test_caption(evaluation: Evaluation) -> str:
-    rows = evaluation.test.rows
-    labels = ", ".join(
-        f"{name} {summary.positives:,} positive ({summary.rate:.4%})"
-        for name, summary in evaluation.test.labels.items()
-    )
-    return (
-        f"Measured on the locked test partition: {rows:,} rows, sha256 `{evaluation.test.sha256}`, "
-        f"{labels}. Intervals are {CONFIDENCE:.0%} percentile intervals from "
-        f"{evaluation.bootstrap.draws:,} stratified paired bootstrap draws seeded at "
-        f"{evaluation.bootstrap.seed}. Fitted with scikit-learn "
-        f"{evaluation.versions.get('scikit_learn', '?')} and imbalanced-learn "
-        f"{evaluation.versions.get('imbalanced_learn', '?')}."
-    )
-
-
-def _recommendation(candidates: list[CandidateEvaluation], labels: list[str]) -> str:
-    lines = ["## Recommendation", ""]
-    for label in labels:
-        group = [candidate for candidate in candidates if candidate.label == label]
-        if not group:
-            continue
-        best = group[0]
-        overlaps = [
-            candidate
-            for candidate in group[1:]
-            if _overlaps(candidate.metrics.average_precision_ci, best.metrics.average_precision_ci)
-        ]
-        sentence = (
-            f"For {label}, the highest test average precision is `{best.id}` at "
-            f"{best.metrics.average_precision:.4f} "
-            f"({_interval_text(best.metrics.average_precision_ci)})."
-        )
-        if overlaps:
-            names = ", ".join(f"`{candidate.id}`" for candidate in overlaps)
-            sentence += (
-                f" Its interval overlaps {len(overlaps)} other candidate"
-                f"{'s' if len(overlaps) != 1 else ''} — {names} — so the locked test set cannot "
-                "separate them."
-            )
-        else:
-            sentence += " No other candidate's interval overlaps it."
-        lines.extend([sentence, ""])
-    return "\n".join(lines).rstrip("\n")
-
-
-def _ablation(candidates: list[CandidateEvaluation]) -> list[str]:
-    controls = [candidate for candidate in candidates if candidate.control]
-    if len(controls) < 2:
-        return []
-    return [
-        "## Encoding ablation",
-        "",
-        "The two controls differ only in the time encoding, so the difference between them is",
-        "the encoding's contribution and nothing else.",
-        "",
-        _table(
-            ("Candidate", "Encoding", "Test AP", "95% interval", "ROC AUC"),
-            [
-                (
-                    f"`{candidate.id}`",
-                    candidate.id.rsplit("-", 1)[-1],
-                    f"{candidate.metrics.average_precision:.4f}",
-                    _interval_text(candidate.metrics.average_precision_ci),
-                    f"{candidate.metrics.roc_auc:.4f}",
-                )
-                for candidate in controls
-            ],
-        ),
-        "",
-    ]
-
-
-def _degeneracy(candidates: list[CandidateEvaluation]) -> list[str]:
-    duplicates = [candidate for candidate in candidates if candidate.duplicate_of]
-    near = [candidate for candidate in candidates if candidate.near_duplicate_of]
-    lines = [
-        "## Degenerate pairs",
-        "",
-        "Resampling can make `class_weight` redundant, so a pair of candidates can fit the same",
-        "function twice. A bit-identical prediction vector means the sampler balanced the classes",
-        "exactly and the weight setting was a no-op; a difference interval that contains zero",
-        "means the pair differs without differing measurably. Neither is an independent result.",
-        "",
-    ]
-    if not duplicates and not near:
-        lines.extend(["No candidate repeats another's function.", ""])
-        return lines
-    rows = [
-        (
-            f"`{candidate.id}`",
-            "identical",
-            f"`{candidate.duplicate_of}`",
-            f"{candidate.max_probability_delta:.2e}",
-        )
-        for candidate in duplicates
-    ] + [
-        (
-            f"`{candidate.id}`",
-            "indistinguishable",
-            ", ".join(f"`{other}`" for other in candidate.near_duplicate_of),
-            f"{candidate.max_probability_delta:.2e}",
-        )
-        for candidate in near
-    ]
-    lines.extend(
-        [
-            _table(("Candidate", "Tier", "With", "Closest delta"), rows),
-            "",
-        ],
-    )
-    return lines
-
-
-def _importance(candidates: list[CandidateEvaluation], labels: list[str]) -> list[str]:
-    inputs = list(candidates[0].importance) if candidates else []
-    lines = [
-        "## Feature importance",
-        "",
-        "Each input's share of the fitted model's total importance, aggregated over the",
-        f"columns the encoder emits. An equal split across {len(inputs)} inputs would be",
-        f"{1 / len(inputs):.1%} each, so a share well below that is an input carrying little",
-        f"signal. A share under {MINIMUM_IMPORTANCE:.0%} is flagged as a candidate for removal",
-        "in a later iteration.",
-        "",
-        "Shares are comparable within an encoding, not across one: the one-hot control spends",
-        "24 columns on the hour where the cyclic encoding spends two, so a coefficient sum",
-        "cannot be read as the same quantity in both rows.",
-        "",
-    ]
-    for label in labels:
-        group = [candidate for candidate in candidates if candidate.label == label]
-        if not group:
-            continue
-        lines.extend(
-            [
-                f"### {label}",
-                "",
-                _table(
-                    ("Candidate", *inputs),
-                    [
-                        (
-                            f"`{candidate.id}`",
-                            *[
-                                f"{candidate.importance[name]:.1%}"
-                                + (" ⚠" if candidate.importance[name] < MINIMUM_IMPORTANCE else "")
-                                for name in inputs
-                            ],
-                        )
-                        for candidate in group
-                    ],
-                ),
-                "",
-            ],
-        )
-    for label in labels:
-        group = [candidate for candidate in candidates if candidate.label == label]
-        if not group:
-            continue
-        best = group[0]
-        weak = sorted(
-            (
-                (name, share)
-                for name, share in best.importance.items()
-                if share < MINIMUM_IMPORTANCE
-            ),
-            key=lambda item: item[1],
-        )
-        if weak:
-            listed = ", ".join(f"`{name}` ({share:.1%})" for name, share in weak)
-            lines.append(
-                f"In the recommended candidate `{best.id}`, below the {MINIMUM_IMPORTANCE:.0%} "
-                f"floor: {listed}.",
-            )
-        else:
-            lines.append(
-                f"No input falls below the {MINIMUM_IMPORTANCE:.0%} floor in the recommended "
-                f"candidate `{best.id}`.",
-            )
-    lines.append("")
-    return lines
-
-
-def _figures(candidates: list[CandidateEvaluation]) -> list[str]:
-    labels = list(dict.fromkeys(candidate.label for candidate in candidates))
-    lines = [
-        "## Figures",
-        "",
-        "Each candidate's confusion matrix and ROC curve is written to",
-        "`figures/evaluate/<candidate>/{confusion,roc}.png`, which git ignores, so they are",
-        "regenerated by the same run that writes this report. The overlays are what compare the",
-        "matrix at a glance.",
-        "",
-    ]
-    for label in labels:
-        slug = label.lower()
-        lines.append(
-            f"- `figures/evaluate/roc-{slug}.png` — every {label} candidate",
-        )
-    if any(candidate.control for candidate in candidates):
-        lines.append(
-            "- `figures/evaluate/roc-control-ablation.png` — one-hot versus cyclic on the control",
-        )
-    lines.append("")
-    return lines
-
-
-def _interval_text(interval_: Interval) -> str:
-    return f"{interval_.low:.4f} to {interval_.high:.4f}"
-
-
-def _gap(candidate: CandidateEvaluation, validation: dict[str, float]) -> float:
-    """Return how far the test score moved from stage 5's validation score."""
-    return candidate.metrics.average_precision - validation.get(candidate.id, 0.0)
-
-
-def _overlaps(left: Interval, right: Interval) -> bool:
-    return left.low <= right.high and right.low <= left.high
-
-
-def _table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
-    """Render a markdown table with padded cells, so a rerun reproduces the same bytes."""
-    widths = [
-        max([len(header), *(len(row[column]) for row in rows)])
-        for column, header in enumerate(headers)
-    ]
-
-    def line(cells: Sequence[str]) -> str:
-        padded = (cell.ljust(width) for cell, width in zip(cells, widths, strict=True))
-        return "| " + " | ".join(padded) + " |"
-
-    separator = "| " + " | ".join("-" * max(3, width) for width in widths) + " |"
-    return "\n".join([line(headers), separator, *(line(row) for row in rows)])

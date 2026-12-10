@@ -38,7 +38,7 @@ STAGES: tuple[Stage, ...] = (
     ),
     Stage(
         name="features",
-        description="Model inputs, both labels, and row key into data/processed/features.csv.gz.",
+        description="The model inputs, both labels, and the row key into data/processed/.",
         run=run_features,
     ),
     Stage(

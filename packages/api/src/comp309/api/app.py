@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 
 from comp309.api.routers import decisions, metrics, models
-from comp309.lib.logging import LogVerbosity, setup_logging
+from comp309.lib.logging import setup_logging
 from fastapi import APIRouter, FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
@@ -20,7 +20,7 @@ _frontend_dir = Path(__file__).parent / "frontend"
 
 def app() -> FastAPI:
     """Create the app with logging configured for uvicorn."""
-    setup_logging(verbosity=LogVerbosity.PROJECT_DEBUG)
+    setup_logging(root_level=logging.INFO, project_level=logging.DEBUG)
 
     return create_app()
 

@@ -25,7 +25,7 @@ members = ["packages/*"]
 exclude = ["packages/frontend"]
 
 [tool.pytest]
-testpaths = ["packages/predictor/tests"]
+testpaths = ["packages/*/tests"]
 
 [tool.ruff]
 extend-exclude = ["*.ipynb"]

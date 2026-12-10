@@ -4,7 +4,7 @@ import argparse
 import logging
 from collections.abc import Sequence
 
-from comp309.lib.logging import LogVerbosity, console, setup_logging
+from comp309.lib.logging import console, setup_logging
 from comp309.predictor.stages import STAGES, Stage
 from rich.table import Table
 
@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 
 def main(argv: Sequence[str] | None = None, *, stages: Sequence[Stage] = STAGES) -> None:
     """Run one stage by name, run the chain with ``--all``, or list the stages."""
-    setup_logging(verbosity=LogVerbosity.PROJECT_DEBUG)
+    setup_logging(root_level=logging.INFO, project_level=logging.DEBUG)
 
     parser = _parser()
     args = parser.parse_args(argv)

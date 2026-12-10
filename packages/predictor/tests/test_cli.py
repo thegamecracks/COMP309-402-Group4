@@ -5,17 +5,16 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
-from comp309.lib.logging import LogVerbosity
 from comp309.predictor import cli
 from comp309.predictor.cli import main
 from comp309.predictor.stages import Stage
 
 
 @pytest.fixture(autouse=True)
-def logging_calls(monkeypatch: pytest.MonkeyPatch) -> list[LogVerbosity]:
+def logging_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, int]]:
     """Record the CLI's logging setup instead of configuring the test's own output."""
-    calls: list[LogVerbosity] = []
-    monkeypatch.setattr(cli, "setup_logging", lambda *, verbosity: calls.append(verbosity))
+    calls: list[dict[str, int]] = []
+    monkeypatch.setattr(cli, "setup_logging", lambda **levels: calls.append(levels))
     return calls
 
 
@@ -30,11 +29,11 @@ def _stages(calls: list[str]) -> tuple[Stage, ...]:
     return (_stage("clean", calls), _stage("explore", calls))
 
 
-def test_configures_project_debug_logging(logging_calls: list[LogVerbosity]) -> None:
-    """Show the stages' summaries and warnings without every dependency's debug noise."""
+def test_configures_project_debug_logging(logging_calls: list[dict[str, int]]) -> None:
+    """Show the stages' detail while a dependency is held to its info lines."""
     main([], stages=())
 
-    assert logging_calls == [LogVerbosity.PROJECT_DEBUG]
+    assert logging_calls == [{"root_level": logging.INFO, "project_level": logging.DEBUG}]
 
 
 def test_empty_registry_lists_nothing(capsys: pytest.CaptureFixture[str]) -> None:

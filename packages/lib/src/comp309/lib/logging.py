@@ -9,7 +9,6 @@ https://github.com/thegamecracks/quickticket/blob/d7a8623ced3c1d57f6706d33007ee8
 import logging
 import os
 import sys
-from enum import IntEnum
 from functools import cache
 from pathlib import Path
 from typing import ClassVar, Final, TextIO
@@ -17,7 +16,7 @@ from typing import ClassVar, Final, TextIO
 from rich.console import Console
 from rich.logging import RichHandler
 
-__all__ = ("LogVerbosity", "console", "setup_logging")
+__all__ = ("console", "setup_logging")
 
 PROJECT_PACKAGE: Final = __name__.partition(".")[0]
 """The log namespace every ``comp309`` distribution shares, such as ``comp309.predictor``."""
@@ -26,41 +25,24 @@ _handler: logging.Handler | None = None
 """The handler installed on the root logger, kept so a second call cannot duplicate output."""
 
 
-class LogVerbosity(IntEnum):
-    """How much log output to show, from this package and its dependencies."""
-
-    MINIMAL = 0
-    """Only show warning logs and errors."""
-    PROJECT_INFO = 1
-    """Show info logs from this package."""
-    GLOBAL_INFO = 2
-    """Show info logs from all packages."""
-    PROJECT_DEBUG = 3
-    """Show debug logs from this package."""
-    GLOBAL_DEBUG = 4
-    """Show debug logs from all dependencies. Very noisy!"""
-
-
-def setup_logging(*, verbosity: LogVerbosity) -> None:
+def setup_logging(
+    *,
+    root_level: int = logging.WARNING,
+    project_level: int = logging.NOTSET,
+) -> None:
     """Configure the root logger and hand uvicorn's loggers to it.
 
+    The two levels are independent, because how much this project says and how much
+    its dependencies say are separate questions: a caller can ask for this project's
+    debug lines without every dependency's info lines, or the other way round.
+
     Safe to call more than once: the handler is installed on the first call, and every
-    call re-applies the levels, so a later call can change the verbosity.
+    call re-applies the levels, so a later call can change them.
 
-    :param verbosity: How much log output to show.
+    :param root_level: The level every logger inherits unless it sets one of its own.
+    :param project_level: The level for the ``comp309`` namespace, which spans every
+        project distribution rather than only this one.
     """
-    root_level = logging.WARNING
-    project_level = logging.NOTSET
-
-    if verbosity >= LogVerbosity.PROJECT_INFO:
-        project_level = logging.INFO
-    if verbosity >= LogVerbosity.GLOBAL_INFO:
-        root_level = logging.INFO
-    if verbosity >= LogVerbosity.PROJECT_DEBUG:
-        project_level = logging.DEBUG
-    if verbosity >= LogVerbosity.GLOBAL_DEBUG:
-        root_level = logging.DEBUG
-
     logging.getLogger().setLevel(root_level)
     _setup_handler()
 

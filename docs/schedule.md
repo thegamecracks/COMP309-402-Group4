@@ -55,7 +55,7 @@ for it, not merely exist.
 
 ## G4: deployment working
 
-- API scores held-out test rows through `POST /decisions` and `/decisions/all`; the client in
+- API scores held-out test rows through `POST /api/decisions` and `/api/decisions/all`; the client in
   `packages/frontend/` lets a user pick a candidate or compare all, and builds from a clean
   checkout.
 - `docs/build/api.md` matches what the app actually does.

@@ -64,7 +64,7 @@ notebook, figure script, or API handler applies a transform outside it.
   hand-transformed matrix goes into a search.
 - **One object scores and serves.** Stage 6 scores each pickled bundle's pipeline rather than
   retraining, and the API calls the same objects. If a number in `models/` and a response from
-  `POST /decisions` disagree for the same row, something bypassed the pipeline.
+  `POST /api/decisions` disagree for the same row, something bypassed the pipeline.
 - **Stable step names.** `pipeline.named_steps` names (`clean`, `encode`, `balance`, `model`) are
   what the docs, an iteration answer, and `metrics.json` cite, so a step can be discussed without a
   code listing.

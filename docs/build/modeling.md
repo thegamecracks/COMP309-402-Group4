@@ -89,7 +89,7 @@ later iteration, not a reason to re-run the locked test set.
 
 Use N training collisions per node. Group stage 4's `train.*` by the exact
 `(LAT_WGS84, LONG_WGS84)` pair and keep pairs whose counts are at least N. Include these pairs in
-the model bundle for [`GET /nodes`](api.md#endpoints). The frontend snaps a pin to the nearest
+the model bundle for [`GET /api/nodes`](api.md#endpoints). The frontend snaps a pin to the nearest
 returned node using geographic distance.
 
 The measurement uses every row in stage 4's `train.*`

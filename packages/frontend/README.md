@@ -36,7 +36,7 @@ to override either mode; the build defaults to relative paths because the FastAP
 bundle from its own origin (see `docs/build/api.md`).
 
 The decision and model-list calls come from the generated client in `src/api/`; `src/lib/api.ts` is
-the speculative hand-written client for the `/nodes` response and the pending `/models` envelope,
+the speculative hand-written client for the `/api/nodes` response and the pending `/api/models` envelope,
 because those routes are not in the API's OpenAPI document yet.
 
 ## Vendored Orval

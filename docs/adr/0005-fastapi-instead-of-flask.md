@@ -7,7 +7,7 @@ of binding `5000`.
 The brief names Flask, and deployment is the heaviest graded item (25%, `../brief/assignment.md`),
 so the framework is not a detail to swap quietly. We serve the model from FastAPI anyway: the wire
 contract in `../build/api.md` is already a set of typed request and response shapes, and FastAPI
-derives the validation, the JSON Schema behind `GET /models?schemas=1`, and the OpenAPI document
+derives the validation, the JSON Schema behind `GET /api/models?schemas=1`, and the OpenAPI document
 from those shapes, instead of each route hand-checking a dict and the doc restating it. The routes
 stay synchronous, because `predict_proba` is CPU-bound and an `async def` route would block the
 event loop for every other request; what changes is where a shape is written — once, in the app's
@@ -45,7 +45,7 @@ models, rather than once per handler.
   already did (`../../packages/frontend/README.md`). **Revised 2026-12-09:** the first version
   bound `127.0.0.1:5000` to sit beside Flask's own default; with Flask gone there is nothing to
   sit beside, so the framework's default is the one to keep.
-- **`../build/api.md` stays the written contract.** `/openapi.json` and `/docs` are generated and
+- **`../build/api.md` stays the written contract.** `/api/openapi.json` and `/api/docs` are generated and
   convenient for `curl` and Postman, but the endpoint table, the envelopes, and the demo path are
   prose a reader can diff in review, so a change lands in both and this doc is the one reviewed.
 - **The dependency list moves.** `flask` leaves `packages/api/pyproject.toml`; `fastapi[standard]`,

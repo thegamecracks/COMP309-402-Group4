@@ -14,7 +14,7 @@ from typing import Final, cast
 import imblearn
 import pandas as pd
 import sklearn
-from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir
+from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
 from comp309.predictor.snap import choose_threshold, measure_counts
@@ -37,7 +37,6 @@ from threadpoolctl import threadpool_limits
 
 log = logging.getLogger(__name__)
 
-MODELS_DIR: Final = Path("models")
 METRICS_FILE: Final = "metrics.json"
 CV_FOLDS: Final = 3
 SEARCH_ITERATIONS: Final = 3

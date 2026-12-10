@@ -14,7 +14,7 @@ import imblearn
 import numpy as np
 import pandas as pd
 import sklearn
-from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir
+from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
 from comp309.predictor.evaluation import (
     COMPARISON_FILE,
     EVALUATION_FILE,
@@ -60,7 +60,6 @@ from comp309.predictor.stages.split import (
 from comp309.predictor.stages.train import (
     BLAS_THREADS,
     METRICS_FILE,
-    MODELS_DIR,
     N_JOBS,
     THREAD_ENVIRONMENT,
 )

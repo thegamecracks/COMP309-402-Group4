@@ -19,6 +19,9 @@ import pandas as pd
 PROCESSED_DIR: Final = Path("data", "processed")
 """Stage output, ignored by git and rebuilt by ``--all`` (`docs/build/pipeline.md`)."""
 
+MODELS_DIR: Final = Path("models")
+"""The fitted bundles and derived documents; committed (C4, `docs/build/layout.md`)."""
+
 
 @contextmanager
 def staging_dir(out_dir: Path) -> Generator[Path]:

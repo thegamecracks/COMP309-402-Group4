@@ -93,7 +93,12 @@ notebook, figure script, or API handler applies a transform outside it.
 
 ## Conventions
 
-- Fixed `random_state` on every split and model; record the value next to the scores.
+- Fixed `random_state` on every split and model; record the value next to the scores, together
+  with the worker and thread counts they were measured under. Stage 5 fits the candidates on one
+  process per core with one linear-algebra thread each, and `metrics.json`'s `execution` block is
+  what makes two runs comparable ([ADR 0006](../adr/0006-fitted-artifacts-are-not-byte-stable.md)).
+  The data artifacts stages 1–4 write are byte-identical on a rerun; the fitted artifacts under
+  `models/` are only deterministic.
 - The test set is locked the moment stage 4 writes it. Touch it in stage 6 only, and only for
   final scoring — no tuning against it.
 - Stage 5 fits each candidate's Pipeline on `train.*` and pickles one `ModelBundle` per candidate

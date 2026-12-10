@@ -69,8 +69,8 @@ the cyclic time encoding, so both samplers see a numeric matrix.
 
 `RandomizedSearchCV` with three stratified folds tunes the estimator on `train.*`. Average
 precision selects the parameters, and `class_weight` stays fixed per candidate. Stage 5 records
-the mean validation scores, fitted estimator parameters, and seed in `models/metrics.json`.
-Stage 6 uses the locked `test.*` for final scoring.
+the mean validation scores, fitted estimator parameters, seed, and the worker and thread counts it
+ran under in `models/metrics.json`. Stage 6 uses the locked `test.*` for final scoring.
 
 ## Evaluation protocol
 

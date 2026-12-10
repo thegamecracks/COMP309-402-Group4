@@ -122,9 +122,9 @@ The client uses this to show where the matrix agrees and where it does not.
 
 ## Serialization
 
-Stage 6 pickles each candidate; every bundle is served and the winner is also copied to
-`models/best.pkl`. `pickle` is version-sensitive across scikit-learn and `imbalanced-learn`
-releases, so `uv.lock` pins the versions the pickle was written with and the demo runs inside that
+Stage 5 pickles each candidate. Stage 6 scores the bundles, lists the served candidates in the
+manifest, and copies the winner to `models/best.pkl`. `pickle` is version-sensitive across
+scikit-learn and `imbalanced-learn` releases, so `uv.lock` pins the versions and the demo runs inside that
 environment. A `Pipeline` is pickled with its step classes by reference, so every custom
 transformer lives in an importable module of `comp309.predictor` (`pipeline.md`); a class defined
 in a stage script or notebook would fail to unpickle here. A sampler is inert at predict time, so

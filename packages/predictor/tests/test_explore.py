@@ -10,7 +10,6 @@ import pandas as pd
 import pytest
 from comp309.predictor.stages import STAGES, explore as explore_module
 from comp309.predictor.stages.explore import (
-    MONTH_ORDER,
     CramersVStats,
     ExplorationStats,
     KeptStats,
@@ -26,6 +25,7 @@ from comp309.predictor.stages.explore import (
     render_field_table_md,
     v_matrix,
 )
+from comp309.predictor.transformers import MONTHS
 from pydantic import ValidationError
 
 FIGURE_FILES = (
@@ -192,7 +192,7 @@ def test_column_missing_assigns_sentinels_to_their_columns() -> None:
 
 def test_rate_table_orders_categories_and_drops_absent_ones() -> None:
     """Follow the calendar order passed in, and leave out categories the frame never holds."""
-    table = rate_table(kept_frame(_raw()), "OCC_MONTH", order=MONTH_ORDER)
+    table = rate_table(kept_frame(_raw()), "OCC_MONTH", order=MONTHS)
 
     assert table.index.tolist() == ["January", "February", "June"]
     assert table.loc["January", "size"] == 2

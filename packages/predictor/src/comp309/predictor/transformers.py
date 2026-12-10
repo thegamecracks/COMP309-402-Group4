@@ -8,11 +8,15 @@ Nothing here learns a statistic. Imputing, encoding, and scaling belong to the
 ``Pipeline`` that stage 5 fits, after stage 4 has written the split.
 """
 
+from collections.abc import Sequence
 from typing import Final, Self
 
+import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from comp309.predictor.label import PARTICIPANTS
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.utils.validation import validate_data
 
 DATE_FORMAT: Final = "%m/%d/%Y %I:%M:%S %p"
 """`dataset.md` §3.4: a bare ``to_datetime`` guesses on this column."""
@@ -23,6 +27,25 @@ TEXT_COLUMNS: Final = ("DIVISION", "HOOD_158", "NEIGHBOURHOOD_158", *PARTICIPANT
 
 UNKNOWN_TOKENS: Final = {"n/r": "N/R", "nsa": "NSA"}
 """Placeholder spellings, lowercased for comparison, mapped to their canonical form."""
+
+WEEKDAYS: Final = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+"""The ordinal weekday categories `CyclicTimeEncoder` expects."""
+
+MONTHS: Final = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+"""The ordinal month categories `CyclicTimeEncoder` expects."""
 
 
 class CollisionCleaner(BaseEstimator, TransformerMixin):
@@ -54,6 +77,31 @@ class CollisionCleaner(BaseEstimator, TransformerMixin):
             if column in frame:
                 frame[column] = _canonical_unknowns(frame[column])
         return frame
+
+
+class CyclicTimeEncoder(TransformerMixin, BaseEstimator):
+    """Encode ordinal hour, weekday, and month values as sine and cosine pairs."""
+
+    def fit(self, X: npt.ArrayLike, y: object = None) -> Self:  # noqa: N803 - sklearn's API
+        """Validate the three ordinal time columns."""
+        values = validate_data(self, X, dtype=np.float64)
+        if values.shape[1] != 3:
+            raise ValueError("cyclic time encoding needs hour, weekday, and month in that order")
+        return self
+
+    def transform(self, X: npt.ArrayLike) -> npt.NDArray[np.float64]:  # noqa: N803 - sklearn's API
+        """Preserve the hour, weekday, and month cycles across their boundaries."""
+        values = validate_data(self, X, dtype=np.float64, reset=False)
+        angles = values * (2 * np.pi / np.array([24, 7, 12]))
+        return np.stack((np.sin(angles), np.cos(angles)), axis=-1).reshape(-1, 6)
+
+    def get_feature_names_out(
+        self,
+        input_features: Sequence[str] | None = None,
+    ) -> npt.NDArray[np.str_]:
+        """Name each encoded column for stage 6's feature-importance report."""
+        names = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH") if input_features is None else input_features
+        return np.array([f"{name}_{wave}" for name in names for wave in ("sin", "cos")])
 
 
 def _occurrence_date(series: pd.Series) -> pd.Series:

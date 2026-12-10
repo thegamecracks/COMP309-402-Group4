@@ -1,8 +1,10 @@
 """Artifact locations and the deterministic writer the stages share.
 
-Stages address their output relative to the repository root (``docs/build/layout.md``)
-and a rerun must reproduce it byte for byte (C5), so both rules live here rather
-than in whichever stage module happened to need them first.
+Stages address their output relative to the repository root (``docs/build/layout.md``),
+and a rerun of a data artifact must reproduce it byte for byte (C5), so both rules live
+here rather than in whichever stage module happened to need them first. Fitted artifacts
+under ``models/`` pass through this writer too, but only their scores are deterministic
+(``docs/adr/0006-fitted-artifacts-are-not-byte-stable.md``).
 """
 
 import gzip

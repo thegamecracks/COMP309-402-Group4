@@ -17,11 +17,13 @@ from typing import Final
 import pandas as pd
 from comp309.predictor.artifacts import MODELS_DIR
 from comp309.predictor.evaluation import (
+    DECISION_THRESHOLD,
     MANIFEST_FILE,
     Manifest,
     ManifestModel,
     positive_probabilities,
 )
+from comp309.predictor.label import POSITIVE_NAMES
 from comp309.predictor.model import ModelBundle, Node
 
 log = logging.getLogger(__name__)
@@ -61,6 +63,11 @@ class ServedModel:
         """
         frame = pd.DataFrame([{name: row[name] for name in self.bundle.features}])
         return float(positive_probabilities(self.bundle.pipeline, frame)[0])
+
+    def decision(self, probability: float) -> str:
+        """Name the decision at the served threshold, using the label's own vocabulary."""
+        positive = POSITIVE_NAMES[self.label]
+        return positive if probability >= DECISION_THRESHOLD else f"not {positive}"
 
 
 @dataclass(frozen=True)
@@ -147,8 +154,43 @@ def load_registry(models_dir: Path = MODELS_DIR) -> Registry | None:
     bundles = load_bundles((model.id for model in manifest.models), models_dir)
     models = tuple(ServedModel(model, bundles[model.id]) for model in manifest.models)
     _require_one_matrix(models)
+    _require_decision_names(models)
     log.debug("loaded %s bundles from %s/", len(models), models_dir)
     return Registry(manifest=manifest, models=models)
+
+
+def validate_row(bundle: ModelBundle, row: Mapping[str, object]) -> dict[str, str]:
+    """Return the reasons this bundle cannot score the row, keyed by field.
+
+    An empty result means the row is servable. The rules come from the bundle rather
+    than a copy of them, so a retrain moves the accepted values with the model
+    (`docs/build/api.md`): a category must be one the encoder was fitted on, and a
+    coordinate must sit inside the training bounding box (ADR 0003), so a point the
+    model never saw a neighbour of is refused rather than extrapolated.
+    """
+    errors: dict[str, str] = {}
+    for name in bundle.features:
+        if row.get(name) is None:
+            errors[name] = "required"
+
+    for name, accepted in bundle.categories.items():
+        if name in errors:
+            continue
+        if row[name] not in accepted:
+            listed = ", ".join(str(value) for value in accepted)
+            errors[name] = f"must be one of {listed}"
+
+    for name, (low, high) in bundle.bounds.items():
+        if name in errors:
+            continue
+        value = row[name]
+        # ``bool`` is an ``int``, and a JSON ``true`` must not become a coordinate.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            errors[name] = "must be a number"
+            continue
+        if not low <= value <= high:
+            errors[name] = f"must be within {low:.6f} and {high:.6f}"
+    return errors
 
 
 def _require_one_matrix(models: Sequence[ServedModel]) -> None:
@@ -163,3 +205,14 @@ def _require_one_matrix(models: Sequence[ServedModel]) -> None:
                     f"{model.id}.pkl disagrees with {first.id}.pkl on {field}; "
                     "the directory holds bundles from more than one fit.",
                 )
+
+
+def _require_decision_names(models: Sequence[ServedModel]) -> None:
+    """Refuse a manifest label the decision vocabulary cannot name."""
+    for model in models:
+        if model.label not in POSITIVE_NAMES:
+            known = ", ".join(sorted(POSITIVE_NAMES))
+            raise RegistryError(
+                f"{model.id} names label {model.label!r}, which has no decision name; "
+                f"known labels are {known}.",
+            )

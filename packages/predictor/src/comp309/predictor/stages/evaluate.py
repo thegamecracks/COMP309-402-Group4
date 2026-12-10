@@ -46,7 +46,7 @@ from comp309.predictor.evaluation import (
     roc_curve,
     threshold_scores,
 )
-from comp309.predictor.label import LABEL, SECONDARY_LABEL
+from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.serving import load_bundles
 from comp309.predictor.stages.features import FEATURE_COLUMNS
@@ -75,8 +75,6 @@ BOOTSTRAP_DRAWS: Final = 1000
 """Resamples per candidate; enough for a 95% interval to resolve the candidates that matter."""
 
 LABELS: Final = (LABEL, SECONDARY_LABEL)
-POSITIVE_NAMES: Final = {LABEL: "VRU", SECONDARY_LABEL: "BICYCLE"}
-"""The class names `docs/build/api.md` returns in a decision."""
 
 
 def run() -> None:

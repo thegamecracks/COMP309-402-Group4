@@ -24,6 +24,9 @@ LABEL: Final = "VRU"
 SECONDARY_LABEL: Final = "BICYCLE_LABEL"
 """The secondary label of `dataset.md` §3.2, modelled beside the primary one."""
 
+POSITIVE_NAMES: Final = {LABEL: "VRU", SECONDARY_LABEL: "BICYCLE"}
+"""The positive class name per label, as `docs/build/api.md` reports a decision."""
+
 NOT_REPORTED: Final = "N/R"
 LOCATION_SENTINEL: Final = "NSA"
 

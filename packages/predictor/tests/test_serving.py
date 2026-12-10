@@ -17,7 +17,13 @@ from comp309.predictor.evaluation import (
     ModelMetrics,
 )
 from comp309.predictor.model import Bounds, CategoryValue, ModelBundle
-from comp309.predictor.serving import Registry, RegistryError, ServedModel, load_registry
+from comp309.predictor.serving import (
+    Registry,
+    RegistryError,
+    ServedModel,
+    load_registry,
+    validate_row,
+)
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -155,6 +161,99 @@ def test_registry_scores_a_row_through_the_fitted_pipeline(tmp_path: Path) -> No
     negative = model.probability({**row, "OCC_HOUR": 0})
 
     assert 0.0 <= negative < 0.5 < positive <= 1.0
+
+
+def test_validation_accepts_a_row_inside_every_rule() -> None:
+    """A row the bundle was trained to score needs no correction."""
+    row = {
+        "OCC_HOUR": 0,
+        "OCC_DOW": "Tuesday",
+        "OCC_MONTH": "January",
+        "LAT_WGS84": 43.5,
+        "LONG_WGS84": -79.4,
+    }
+
+    assert validate_row(_bundle(), row) == {}
+
+
+def test_validation_reports_each_missing_field_by_name() -> None:
+    """A caller learns every field it omitted, not just the first one."""
+    errors = validate_row(_bundle(), {"OCC_HOUR": 0})
+
+    assert errors == {
+        "OCC_DOW": "required",
+        "OCC_MONTH": "required",
+        "LAT_WGS84": "required",
+        "LONG_WGS84": "required",
+    }
+
+
+def test_validation_names_the_categories_the_encoder_was_fitted_on() -> None:
+    """An unknown category is refused with the accepted values, not a generic message."""
+    row = {
+        "OCC_HOUR": 0,
+        "OCC_DOW": "Funday",
+        "OCC_MONTH": "January",
+        "LAT_WGS84": 43.6,
+        "LONG_WGS84": -79.5,
+    }
+
+    errors = validate_row(_bundle(), row)
+
+    assert errors == {"OCC_DOW": "must be one of Monday, Tuesday"}
+
+
+def test_validation_rejects_a_point_outside_the_training_box() -> None:
+    """ADR 0003: a coordinate the model never saw a neighbour of is refused, not extrapolated."""
+    row = {
+        "OCC_HOUR": 0,
+        "OCC_DOW": "Monday",
+        "OCC_MONTH": "January",
+        "LAT_WGS84": 50.0,
+        "LONG_WGS84": -79.5,
+    }
+
+    errors = validate_row(_bundle(), row)
+
+    assert errors == {"LAT_WGS84": "must be within 43.500000 and 43.700000"}
+
+
+def test_validation_rejects_a_boolean_coordinate() -> None:
+    """JSON ``true`` is an int to Python, and an hour of 1 is not what the caller sent."""
+    row = {
+        "OCC_HOUR": 0,
+        "OCC_DOW": "Monday",
+        "OCC_MONTH": "January",
+        "LAT_WGS84": True,
+        "LONG_WGS84": -79.5,
+    }
+
+    assert validate_row(_bundle(), row) == {"LAT_WGS84": "must be a number"}
+
+
+def test_decision_names_the_positive_class_at_the_threshold() -> None:
+    """The served threshold decides the name, and the label's vocabulary names it."""
+    model = ServedModel(_manifest().models[0], _bundle())
+
+    assert model.decision(0.5) == "VRU"
+    assert model.decision(0.4999) == "not VRU"
+
+
+def test_decision_names_the_cyclist_label_as_bicycle() -> None:
+    """The manifest label is ``BICYCLE_LABEL``; the decision the client shows is ``BICYCLE``."""
+    model = ServedModel(_manifest(label="BICYCLE_LABEL").models[0], _bundle())
+
+    assert model.decision(0.9) == "BICYCLE"
+    assert model.decision(0.1) == "not BICYCLE"
+
+
+def test_registry_refuses_a_label_without_a_decision_name(tmp_path: Path) -> None:
+    """A new label must be given a decision name rather than leaking its column name."""
+    manifest = _manifest(label="PEDESTRIAN")
+    _publish(tmp_path, manifest=manifest)
+
+    with pytest.raises(RegistryError, match="PEDESTRIAN"):
+        load_registry(tmp_path)
 
 
 def test_registry_is_absent_before_the_manifest_exists(tmp_path: Path) -> None:

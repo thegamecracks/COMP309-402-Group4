@@ -12,18 +12,6 @@ dev = [
     "ty>=0.0.110",
 ]
 
-[tool.uv]
-exclude-newer = "3 days"
-
-[tool.uv.sources]
-comp309-api = { workspace = true }
-comp309-lib = { workspace = true }
-comp309-predictor = { workspace = true }
-
-[tool.uv.workspace]
-members = ["packages/*"]
-exclude = ["packages/frontend"]
-
 [tool.pytest]
 testpaths = ["packages/*/tests"]
 
@@ -87,3 +75,15 @@ combine-as-imports = true
 "scripts/*" = ["INP001"]
 # pytest discovers test modules by path; tests/ is not an importable package.
 "packages/*/tests/*" = ["INP001"]
+
+[tool.uv]
+exclude-newer = "3 days"
+
+[tool.uv.sources]
+comp309-api = { workspace = true }
+comp309-lib = { workspace = true }
+comp309-predictor = { workspace = true }
+
+[tool.uv.workspace]
+members = ["packages/*"]
+exclude = ["packages/frontend"]

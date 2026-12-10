@@ -7,14 +7,10 @@ from tempfile import TemporaryDirectory
 from typing import Final
 
 import pandas as pd
+from comp309.predictor.artifacts import PROCESSED_DIR, write_gzip_csv
 from comp309.predictor.label import LABEL
-from comp309.predictor.stages.clean import NATURAL_KEY, PROCESSED_DIR
-from comp309.predictor.stages.features import (
-    FEATURE_COLUMNS,
-    FEATURES_FILE,
-    SPLIT_COLUMNS,
-    write_gzip_csv,
-)
+from comp309.predictor.stages.clean import NATURAL_KEY
+from comp309.predictor.stages.features import FEATURE_COLUMNS, FEATURES_FILE, SPLIT_COLUMNS
 from sklearn.model_selection import StratifiedShuffleSplit
 
 TRAIN_FILE: Final = "train.csv.gz"

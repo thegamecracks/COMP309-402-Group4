@@ -13,7 +13,8 @@ from tempfile import TemporaryDirectory
 from typing import Final
 
 import pandas as pd
-from comp309.predictor.stages.clean import CLEAN_FILE, PROCESSED_DIR
+from comp309.predictor.artifacts import PROCESSED_DIR, write_gzip_csv
+from comp309.predictor.stages.clean import CLEAN_FILE
 
 COORDINATE_COLUMNS: Final = ("LAT_WGS84", "LONG_WGS84")
 """The exact pair the snap nodes group by; both are model inputs."""
@@ -48,12 +49,7 @@ def run() -> None:
     with TemporaryDirectory(dir=PROCESSED_DIR) as directory:
         temporary_file = Path(directory) / FEATURES_FILE
         temporary_nodes = Path(directory) / SNAP_NODES_FILE
-        features.to_csv(
-            temporary_file,
-            index=False,
-            lineterminator="\n",
-            compression={"method": "gzip", "mtime": 0},
-        )
+        write_gzip_csv(features, temporary_file)
         temporary_nodes.write_text(json.dumps(nodes, allow_nan=False) + "\n", encoding="utf-8")
         temporary_file.replace(destination)
         temporary_nodes.replace(node_destination)

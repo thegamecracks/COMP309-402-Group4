@@ -15,12 +15,12 @@ first would keep whichever row came first, so an unusable first row would cost
 us a usable second one and the frame would silently lose a labelled collision.
 """
 
-import gzip
 from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Final, Self
 
 import pandas as pd
+from comp309.predictor.artifacts import PROCESSED_DIR, write_gzip_csv
 from comp309.predictor.data import load_raw
 from comp309.predictor.label import (
     LABEL,
@@ -32,9 +32,6 @@ from comp309.predictor.label import (
 )
 from comp309.predictor.transformers import TEXT_COLUMNS, CollisionCleaner, canonical_values
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-PROCESSED_DIR: Final = Path("data", "processed")
-"""Stage output, ignored by git and rebuilt by ``--all`` (`docs/build/pipeline.md`)."""
 
 CLEAN_FILE: Final = "clean.csv.gz"
 STATS_FILE: Final = "clean_stats.json"
@@ -297,27 +294,10 @@ def write(frame: pd.DataFrame, stats: CleanStats, out_dir: Path) -> list[Path]:
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     frame_path = out_dir / CLEAN_FILE
-    _write_gzip_csv(frame, frame_path)
+    write_gzip_csv(frame, frame_path)
     stats_path = out_dir / STATS_FILE
     stats_path.write_text(stats.model_dump_json(indent=2) + "\n")
     return [frame_path, stats_path]
-
-
-def _write_gzip_csv(frame: pd.DataFrame, path: Path) -> None:
-    """Write gzip with a fixed mtime and no embedded name, so reruns are identical.
-
-    ``data/raw/`` uses ``gzip -9 -n`` for the same reason (`dataset.md` §1); an
-    archive that stores the time it was written cannot be compared byte for byte.
-
-    Level 3 rather than 9: the level does not affect reproducibility, and
-    compressing the 700k-row frame at 9 costs 7.7s to save 3 MiB of a 15 MiB
-    file, against 3.5s at 3.
-    """
-    with (
-        path.open("wb") as handle,
-        gzip.GzipFile(filename="", mode="wb", fileobj=handle, compresslevel=3, mtime=0) as archive,
-    ):
-        frame.to_csv(archive, index=False, date_format="%Y-%m-%d", lineterminator="\n")
 
 
 def _duplicate_mask(frame: pd.DataFrame) -> pd.Series:

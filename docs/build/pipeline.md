@@ -19,7 +19,7 @@ data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see datas
   → 6 evaluate    test.* through every bundle → figures/evaluate/<candidate>/{confusion,roc}.png ,
                   figures/evaluate/roc-<label>.png , models/comparison.md ,
                   models/manifest.json , models/evaluation.json
-  → 7 serve       comp309.api loads every bundle and the manifest (api.md)
+  → 7 serve       comp309.predictor.serving loads the manifest and every bundle; comp309.api serves them (api.md)
 ```
 
 Stages 2–3 write snapshots for exploration and the feature-selection evidence; stage 4 splits the
@@ -111,6 +111,11 @@ notebook, figure script, or API handler applies a transform outside it.
   the validation data is derived from the model rather than kept in a file beside it. Every
   candidate plus the manifest is served, and none of them is the default
   ([ADR 0007](../adr/0007-serve-every-candidate.md)).
+- Serving loads through the predictor. `comp309.predictor.serving.load_registry` is the one
+  definition of a servable directory: the manifest names a bundle per candidate, nothing else sits
+  in `models/`, and every bundle was fitted on the same matrix. A `ServedModel` pairs a manifest
+  row with its bundle and is what answers a request, and `validate_row` is the one place the
+  accepted values are applied. The API holds no loader and no transform of its own.
 - Stage 6 writes two artifacts and no third copy of a winner. `models/evaluation.json` is its own
   record of every candidate — the controls included, with confusion counts, bootstrap intervals,
   degenerate pairs, and feature importances — and `models/manifest.json` is the served subset

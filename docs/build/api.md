@@ -10,20 +10,25 @@ The app is FastAPI rather than the Flask the brief names; `../adr/0005-fastapi-i
 has the trade-off and what it costs the graded deployment item. Nothing below the framework line
 changes with it: the endpoints, the envelopes, and the demo path are the contract.
 
-- `packages/api/src/comp309/api/app.py` — FastAPI app; loads `models/manifest.json` and every
-  `models/<candidate>.pkl` **once** at startup, not per request. Each file unpickles into a
-  `ModelBundle` (`pipeline.md`) whose `pipeline` is the fitted `imblearn.pipeline.Pipeline` (or
-  scikit-learn's, for a candidate without a sampler).
+- `packages/api/src/comp309/api/app.py` — FastAPI app; `create_app(models_dir=...)` takes the
+  directory it serves from and loads `models/manifest.json` and every `models/<candidate>.pkl` in
+  its lifespan, **once** at startup rather than per request, into `app.state.registry`. Each file
+  unpickles into a `ModelBundle` (`pipeline.md`) whose `pipeline` is the fitted
+  `imblearn.pipeline.Pipeline` (or scikit-learn's, for a candidate without a sampler).
 - `packages/api/src/comp309/api/routers/` — one module per domain, each owning the pydantic models
   for the requests and responses it serves. The OpenAPI document and `/api/docs` are generated from
   those models, and `packages/frontend/src/lib/contract.ts` is the hand-written counterpart for the
   routes the generated client does not cover yet, so a change lands in both. The registry's models
   come from `comp309.predictor.evaluation` rather than being restated here, because the manifest
   they describe is written by the predictor and the wire shape must not drift from it.
-- `packages/api/src/comp309/api/registry.py` — loads `models/manifest.json` once per process and
-  hands the same `Manifest` to `GET /api/models` and `GET /api/health`. The models come from
-  `comp309.predictor.evaluation`, so the route's response model and the artifact it reads are one
-  definition.
+- `packages/api/src/comp309/api/registry.py` — the accessor over `app.state.registry`, and the
+  `503` an unbuilt checkout gets from every route that needs a model. Loading lives in
+  `comp309.predictor.serving`, so what counts as a servable directory is one definition.
+- `comp309.predictor.serving` — the seam the app loads through. `load_registry` returns a
+  `Registry` of `ServedModel`s, each pairing a manifest row with its bundle and answering
+  `probability` and `decision`; `validate_row` returns the reasons a bundle cannot score a row.
+  The models come from `comp309.predictor.evaluation`, so the route's response model and the
+  artifact it reads are one definition.
 - `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the FastAPI app
   with `uvicorn` on `127.0.0.1:8000`, uvicorn's default, so the client's dev server calls it
   without an override (ADR 0005).
@@ -48,8 +53,9 @@ restated on the serving side.
 | `POST` | `/api/decisions/all` | Every served candidate's decision for the same row                                        |
 
 FastAPI also serves the OpenAPI description at `GET /api/openapi.json` and an interactive page at
-`GET /api/docs`. Both are generated from `schemas.py`, so they are not rows in the table above; this
-file remains the written contract and the one a change is reviewed against (ADR 0005).
+`GET /api/docs`. Both are generated from the routers' pydantic models, so they are not rows in the
+table above; this file remains the written contract and the one a change is reviewed against
+(ADR 0005).
 
 `GET /api/models` returns:
 
@@ -129,9 +135,10 @@ best-scoring candidate reads the first entry of its label's group in `GET /api/m
 
 `decision` is the positive class name (`VRU` or `BICYCLE`) when the probability is at least 0.5,
 otherwise the negative class (`not VRU` or `not BICYCLE`). `probability` is the model's confidence
-in that decision. `POST /api/decisions` builds a one-row frame in the bundle's `features` order and
-calls the pipeline's `predict_proba`; both values come straight from it, and the app contains no
-transform code.
+in that decision, unrounded, so the value a `curl` shows is the value the pipeline returned.
+`ServedModel.probability` builds a one-row frame in the bundle's `features` order and reads the
+positive class's `predict_proba` column; `ServedModel.decision` names it at the threshold. The app
+contains no transform code.
 
 `POST /api/decisions/all` takes the same feature object without `model` and returns every served
 candidate:
@@ -142,31 +149,46 @@ candidate:
 }
 ```
 
-The client uses this to show where the matrix agrees and where it does not.
+The client uses this to show where the matrix agrees and where it does not. The row is validated
+once, against the first candidate's bundle, because the registry refuses a directory whose bundles
+disagree about the accepted values.
+
+`GET /api/nodes` returns the bundle's snap nodes, named so a client cannot transpose the pair:
+
+```json
+{ "nodes": [{ "lat": 43.586487, "lng": -79.540454 }] }
+```
 
 ## Validation
 
-- Missing required feature → `400` with `{"errors": {"<feature>": "required"}}`.
-- Unknown `model` id → `400` naming the accepted ids from the manifest.
-- Value outside the trained bounds, or not one of the trained categories → `400` naming the field
-  and what it accepts: the numeric range, or the accepted values.
-- The coordinates are validated against the trained bounding box, so a point the model never saw
-  a neighbour of is rejected rather than extrapolated (ADR 0003).
+- The request's shape is FastAPI's: a missing, mistyped, boolean, or unknown field is `422` with
+  the body the request model generates (`{"detail": [{"loc", "msg", "type"}]}`). Extra fields
+  are refused rather than ignored, because a post-occurrence field must not be accepted just
+  because the body carries it (A3).
+- The model's rules are the bundle's, and they are a `400` with `{"detail": "<field>: <reason>"}`:
+  - Unknown `model` id → `400` naming the accepted ids from the manifest.
+  - Value outside the trained bounds, or not one of the trained categories → `400` naming the
+    field and what it accepts: the numeric range, or the accepted values.
+  - The coordinates are validated against the trained bounding box, so a point the model never saw
+    a neighbour of is rejected rather than extrapolated (ADR 0003).
 - Validation rules come from the `ModelBundle` the app loads (`pipeline.md`), so the API's
   accepted values are the model's own — no sidecar file to fall out of step with a retrain.
-- FastAPI's own request checks (a body that is not JSON, a value of the wrong type) return `400`
-  in the same `{"errors": ...}` shape rather than FastAPI's default `422`.
-- A missing `models/manifest.json` returns `503` from `GET /api/models` and `{"models": 0}` from
-  `GET /api/health`, so an unevaluated checkout is a visible deployment state rather than a crash.
-- Any unexpected exception returns `500` with a message and no stack trace.
+- A missing `models/manifest.json` returns `503` from every route that needs a model and
+  `{"models": 0}` from `GET /api/health`, so an unevaluated checkout is a visible deployment state
+  rather than a crash.
+- A manifest that names a bundle the directory does not hold, or a bundle that will not unpickle,
+  stops startup: the app would otherwise serve part of the matrix as if it were the whole one.
+- Any unexpected exception returns FastAPI's default `500` with a message and no stack trace.
 
 ## Serialization
 
 Stage 5 pickles each candidate. Stage 6 scores every bundle on the locked test set and writes two
 files: `models/evaluation.json`, its own record of all eighteen candidates, and
-`models/manifest.json`, the served subset in the shape above. `pickle` is version-sensitive across
-scikit-learn and `imbalanced-learn` releases, so `uv.lock` pins the versions and the demo runs inside that
-environment. A `Pipeline` is pickled with its step classes by reference, so every custom
+`models/manifest.json`, the served subset in the shape above. The app loads both through
+`comp309.predictor.serving.load_registry`, the same rule stage 6 loads by, so the served subset and
+the directory it lives in cannot disagree without the load failing. `pickle` is version-sensitive
+across scikit-learn and `imbalanced-learn` releases, so `uv.lock` pins the versions and the demo
+runs inside that environment. A `Pipeline` is pickled with its step classes by reference, so every custom
 transformer lives in an importable module of `comp309.predictor` (`pipeline.md`); a class defined
 in a stage script or notebook would fail to unpickle here. A sampler is inert at predict time, so
 an `imbalanced-learn` pickle still scores a single row without resampling it.

@@ -12,10 +12,13 @@ import sys
 from enum import IntEnum
 from functools import cache
 from pathlib import Path
-from typing import ClassVar, TextIO
+from typing import ClassVar, Final, TextIO
 
 from rich.console import Console
 from rich.logging import RichHandler
+
+PROJECT_PACKAGE: Final = __name__.partition(".")[0]
+"""The log namespace every ``comp309`` distribution shares, such as ``comp309.predictor``."""
 
 
 class LogVerbosity(IntEnum):
@@ -85,7 +88,9 @@ def setup_logging(*, verbosity: LogVerbosity) -> None:
     logger.setLevel(root_level)
     logger.addHandler(handler)
 
-    logging.getLogger(__package__).setLevel(project_level)
+    # This module lives in ``comp309.lib``, but the project spans every ``comp309``
+    # subpackage, so the level has to reach the predictor and the API too.
+    logging.getLogger(PROJECT_PACKAGE).setLevel(project_level)
 
     # Override uvicorn's default loggers (https://uvicorn.dev/concepts/logging/)
     for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):

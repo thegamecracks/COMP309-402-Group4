@@ -1,6 +1,8 @@
 """Handle logging configuration.
 
-Derived from the discord.utils module in discord.py 2.7.1.
+Derived from QuickTicket and the discord.utils module in discord.py 2.7.1.
+
+https://github.com/thegamecracks/quickticket/blob/d7a8623ced3c1d57f6706d33007ee8b05417ff4f/backend/src/quickticket/logging.py
 
 """
 

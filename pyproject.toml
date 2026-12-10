@@ -17,6 +17,7 @@ exclude-newer = "3 days"
 
 [tool.uv.sources]
 comp309-api = { workspace = true }
+comp309-lib = { workspace = true }
 comp309-predictor = { workspace = true }
 
 [tool.uv.workspace]

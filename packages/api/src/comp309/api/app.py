@@ -4,8 +4,8 @@ import importlib.metadata
 import logging
 from pathlib import Path
 
-from comp309.api.logging import LogVerbosity, setup_logging
 from comp309.api.routers import decisions, metrics, models
+from comp309.lib.logging import LogVerbosity, setup_logging
 from fastapi import APIRouter, FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware

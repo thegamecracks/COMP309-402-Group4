@@ -1,6 +1,8 @@
 """Stage 4 preserves label proportions and locks the partition."""
 
 import json
+import logging
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -23,11 +25,11 @@ DOCUMENTED_METHOD = "StratifiedShuffleSplit"
 """`dataset.md` §3.8 and ADR 0004 fix the splitter, not only its seed."""
 
 
-def _split_small_frame(
+def _prepare_features(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[pd.DataFrame, Path]:
-    """Run a 50-row frame through stages 3 and 4 and return it with its matrix path."""
+    """Run a 50-row frame through stage 3 and return it with its matrix path."""
     monkeypatch.setattr(features, "PROCESSED_DIR", tmp_path)
     monkeypatch.setattr(split, "PROCESSED_DIR", tmp_path)
     rows = [
@@ -43,8 +45,66 @@ def _split_small_frame(
     frame = pd.DataFrame(rows)
     frame.to_csv(tmp_path / CLEAN_FILE, index=False)
     features.run()
-    split.run()
     return frame, tmp_path / FEATURES_FILE
+
+
+def _split_small_frame(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[pd.DataFrame, Path]:
+    """Run the 50-row frame through stages 3 and 4 and return it with its matrix path."""
+    frame, source = _prepare_features(tmp_path, monkeypatch)
+    split.run()
+    return frame, source
+
+
+def test_a_first_run_reports_the_split_and_publishes_both_partitions(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Show the parameters being locked, the digests being locked, and each publish."""
+    _prepare_features(tmp_path, monkeypatch)
+    caplog.clear()
+
+    with caplog.at_level(logging.DEBUG, logger="comp309.predictor.stages.split"):
+        split.run()
+
+    lock = tmp_path / split.SPLIT_STATS_FILE
+    stats = split.SplitStats.model_validate_json(lock.read_text(encoding="utf-8"))
+    digests = ", ".join(f"{name} {digest[:12]}" for name, digest in stats.sha256.items())
+    assert caplog.messages[:6] == [
+        f"split: reading {tmp_path / FEATURES_FILE}",
+        "split: 90% train / 10% test, stratified on VRU, random_state 42",
+        f"split: sha256 {digests}",
+        f"split: wrote {lock}",
+        f"split: published {tmp_path / split.TRAIN_FILE}",
+        f"split: published {tmp_path / split.TEST_FILE}",
+    ]
+    assert re.fullmatch(
+        rf"split: 45 train rows, 5 test rows; {re.escape(str(lock))} in \d+\.\ds",
+        caplog.messages[6],
+    )
+
+
+def test_a_rerun_reports_the_lock_as_verified_and_keeps_the_partitions(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Tell a run that adopted an intact split apart from one that wrote a new one."""
+    _split_small_frame(tmp_path, monkeypatch)
+    caplog.clear()
+
+    with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.split"):
+        split.run()
+
+    assert caplog.messages[:4] == [
+        f"split: reading {tmp_path / FEATURES_FILE}",
+        f"split: verified the lock in {tmp_path / split.SPLIT_STATS_FILE}",
+        f"split: kept {tmp_path / split.TRAIN_FILE}, which already matches the lock",
+        f"split: kept {tmp_path / split.TEST_FILE}, which already matches the lock",
+    ]
 
 
 def test_split_preserves_strata_and_locks_membership(

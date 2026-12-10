@@ -3,6 +3,7 @@
 import logging
 from hashlib import file_digest
 from pathlib import Path
+from time import perf_counter
 from typing import Annotated, Final, Self
 
 import pandas as pd
@@ -129,12 +130,14 @@ class SplitStats(_StatsModel):
 
 def run() -> None:
     """Split the stage 3 feature frame and lock the partition statistics."""
+    started = perf_counter()
     source = PROCESSED_DIR / FEATURES_FILE
     if not source.is_file():
         raise FileNotFoundError(
             f"{source} is missing. Run `uv run comp309-predictor features` first.",
         )
 
+    log.info("split: reading %s", source)
     frame = pd.read_csv(source, dtype=str, keep_default_na=False)
     missing = {*FEATURE_COLUMNS, *SPLIT_COLUMNS} - set(frame.columns)
     if missing:
@@ -148,6 +151,13 @@ def run() -> None:
         test_size=TEST_FRACTION,
         random_state=RANDOM_STATE,
     )
+    log.debug(
+        "split: %.0f%% train / %.0f%% test, stratified on %s, random_state %s",
+        (1 - TEST_FRACTION) * 100,
+        TEST_FRACTION * 100,
+        ", ".join(STRATIFY_COLUMNS),
+        RANDOM_STATE,
+    )
     train_indices, test_indices = next(splitter.split(frame, frame.loc[:, list(STRATIFY_COLUMNS)]))
     train, test = frame.iloc[train_indices], frame.iloc[test_indices]
 
@@ -155,6 +165,12 @@ def run() -> None:
         write_gzip_csv(train, temporary / TRAIN_FILE)
         write_gzip_csv(test, temporary / TEST_FILE)
         checksums = {filename: _digest(temporary / filename) for filename in PARTITION_FILES}
+        # The lock records the full digests; the first characters are enough to tell two
+        # runs' bytes apart by eye.
+        log.debug(
+            "split: sha256 %s",
+            ", ".join(f"{name} {digest[:12]}" for name, digest in checksums.items()),
+        )
         stats = SplitStats(
             method=type(splitter).__name__,
             n_splits=splitter.n_splits,
@@ -175,6 +191,7 @@ def run() -> None:
 
         if lock.exists():
             _compare_lock(lock, stats)
+            log.info("split: verified the lock in %s", lock)
         else:
             if any((PROCESSED_DIR / name).exists() for name in PARTITION_FILES):
                 raise RuntimeError(f"Existing partitions have no split stats in {lock}.")
@@ -182,18 +199,23 @@ def run() -> None:
             # Record the expected outputs before publishing either partition so a rerun
             # can complete an interrupted write without replacing the held-out file.
             (temporary / SPLIT_STATS_FILE).rename(lock)
+            log.info("split: wrote %s", lock)
 
         published = [PROCESSED_DIR / filename for filename in PARTITION_FILES]
         _check_partitions(published, stats, lock)
         for path in published:
-            if not path.exists():
+            if path.exists():
+                log.info("split: kept %s, which already matches the lock", path)
+            else:
                 (temporary / path.name).rename(path)
+                log.info("split: published %s", path)
 
     log.info(
-        "split: %s train rows, %s test rows; %s",
+        "split: %s train rows, %s test rows; %s in %.1fs",
         f"{len(train):,}",
         f"{len(test):,}",
         lock,
+        perf_counter() - started,
     )
 
 

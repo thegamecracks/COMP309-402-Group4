@@ -2,7 +2,7 @@
 
 Status: **protocol fixed 2026-12-09** — [ADR 0004](../adr/0004-stratified-split-and-model-matrix.md)
 fixes the stratified split and the candidate matrix. Stage 6 writes the measured comparison to
-`models/comparison.md`; this page records the protocol and summarizes the winner.
+`models/comparison.md`; this page records the protocol and reads what that table measured.
 
 The target is vulnerable road user (VRU) involvement in a reported collision. On rows kept by
 [cleaning](../data/cleaning.md), a collision is positive when `BICYCLE` or `PEDESTRIAN` is `YES`.
@@ -75,13 +75,14 @@ count, the library versions, seed, and the worker and thread counts it ran under
 `models/metrics.json`. Stage 6 uses the locked `test.*` for final scoring.
 
 Two properties of this matrix need care when reading `metrics.json`. Resampling can make
-`class_weight` redundant: every SMOTE pair fits the same coefficients or tree and publishes
-identical validation scores with and without `class_weight="balanced"`, and the ADASYN pairs
-differ only in the last digits. Stage 6 should flag such a degenerate pair instead of reporting it
-as an independent result. Also, stage 5's precision, recall, and F1 use the default 0.5 probability
-threshold. Both controls score zero there, yet their average precision is in the same range as the
-served candidates, so the zero is a threshold effect, not evidence that the control carries no
-signal.
+`class_weight` redundant: SMOTE balances the classes exactly, so `class_weight="balanced"` computes
+unit weights and the pair fits the same function — its test predictions are bit-identical. ADASYN
+rounds its per-point sample counts, so it overshoots the majority class by a few rows and leaves a
+small reweighting: the pair's scores agree to the reported precision while its predictions do not.
+Stage 6 flags both tiers in `comparison.md` instead of reporting either as an independent result.
+Also, stage 5's precision, recall, and F1 use the default 0.5 probability threshold. Both controls
+score zero there, yet their average precision is in the same range as the served candidates, so the
+zero is a threshold effect, not evidence that the control carries no signal.
 
 ## Evaluation protocol
 
@@ -96,6 +97,40 @@ the matrix, so the feature-selection evidence is a measured table rather than a 
 Stage 6 names a recommendation per label from that table rather than copying a winner to a
 pickle. Average precision is comparable only within a label, because the two labels have different
 positive rates, so the recommendation is per label and never a single winner across both.
+
+## Reading the comparison
+
+`models/comparison.md` carries the numbers; this section records what they mean, because the
+result is not the one a reader expects from a matrix this size.
+
+**The ranking is weak, and that is a finding rather than a defect.** Average precision sits only a
+little above each label's positive rate, and the vulnerable-road-user ranking is close to chance
+while the cyclist ranking separates better. The five inputs never observe who was in the collision:
+the label is a property of the participants, and the hour, weekday, month, and intersection are
+only proxies for where and when those participants were likely to be present. Coordinates carry
+most of what signal there is, which is why the trees lean on them and why the cyclist label — more
+spatially concentrated than pedestrians — scores better. A later iteration that wants a stronger
+model needs an input that observes the collision itself, and A3 rules those out because they do not
+exist at prediction time.
+
+**Resampling bought no measurable ranking gain.** The one-hot encoding control outscores every
+resampled logistic candidate on the locked test set, and the degenerate pairs section shows why the
+balanced and unweighted variants of a resampled candidate are the same result twice. What SMOTE and
+ADASYN change is the operating point: they move mass into the positive class, so a resampled
+candidate clears the served threshold far more often than the control does. That is a recall gain at
+a precision cost, not a better ranking, and the report shows both so the trade is visible.
+
+**The tuning held up.** Each candidate's test score is close to the cross-validated score it was
+selected on, so the search did not buy its ranking by overfitting `train.*`. The intervals are what
+the ranking has to be read against: the leading candidates for each label are separated from each
+other by less than the width of their own intervals, so "best" means "first of a group the test set
+cannot order".
+
+**Feature importance answers the review question, with a caveat.** No input is irrelevant in every
+model, but the weekday share is small in both tree models and the month share is small in the
+vulnerable-road-user trees, so a later iteration could drop each and measure the loss. The shares are comparable within an encoding and not across one,
+because one-hot spends many columns where the cyclic encoding spends two; the report says so where
+the table appears.
 
 ## Feature importance
 

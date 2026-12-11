@@ -141,6 +141,9 @@ notebook, figure script, or API handler applies a transform outside it.
   after unpickling.
 - Every artifact path above is the single source of truth for where a thing lives; docs and code
   point at these paths rather than describing them again.
+- A stage's entry point takes the roots it reads and writes, keyword-only and defaulting to the
+  constants in `comp309.predictor.artifacts`. The CLI calls every stage with no arguments; a test
+  passes a temporary directory. The argument is the seam — patching a module constant is not.
 - Stages report through a module logger, `log = logging.getLogger(__name__)`, at `INFO`, and at
   `DEBUG` for the detail behind a number. The CLI calls
   `setup_logging(root_level=logging.INFO, project_level=logging.DEBUG)` once, so a stage's detail

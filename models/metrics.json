@@ -1,6 +1,6 @@
 {
   "train_rows": 629838,
-  "train_sha256": "d318d0284ada4601170eaec8f475ea262791fc189172085a7de6ba84d2c2d47f",
+  "train_sha256": "819e2fd0da2e27507da57d525c3444aabbde345346ff5ed5a46e18c7fe7f8f32",
   "random_state": 42,
   "versions": {
     "scikit_learn": "1.9.1",
@@ -17,11 +17,11 @@
   },
   "candidates": [
     {
-      "id": "vru-logistic_regression-smote-unweighted",
-      "artifact": "vru-logistic_regression-smote-unweighted.pkl",
+      "id": "vru-logistic_regression-smote",
+      "artifact": "vru-logistic_regression-smote.pkl",
       "label": "VRU",
       "algorithm": "logistic_regression",
-      "balance": "smote",
+      "tier": "smote",
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
@@ -58,52 +58,11 @@
       }
     },
     {
-      "id": "vru-logistic_regression-smote-balanced",
-      "artifact": "vru-logistic_regression-smote-balanced.pkl",
+      "id": "vru-logistic_regression-adasyn",
+      "artifact": "vru-logistic_regression-adasyn.pkl",
       "label": "VRU",
       "algorithm": "logistic_regression",
-      "balance": "smote",
-      "class_weight": "balanced",
-      "encoding": "cyclic",
-      "random_state": 42,
-      "search_space": {
-        "model__C": [0.1, 1.0, 10.0]
-      },
-      "search_iterations": 3,
-      "parameters": {
-        "C": 1.0,
-        "class_weight": "balanced",
-        "dual": false,
-        "fit_intercept": true,
-        "intercept_scaling": 1,
-        "l1_ratio": 0.0,
-        "max_iter": 300,
-        "n_jobs": null,
-        "penalty": "deprecated",
-        "random_state": 42,
-        "solver": "lbfgs",
-        "tol": 0.0001,
-        "verbose": 0,
-        "warm_start": false
-      },
-      "sampling": {
-        "strategy": "auto",
-        "neighbors": 5
-      },
-      "cv_scores": {
-        "average_precision": 0.06560944593724183,
-        "roc_auc": 0.6039148944278727,
-        "precision": 0.061385206128831554,
-        "recall": 0.5852397462854454,
-        "f1": 0.1111155121935538
-      }
-    },
-    {
-      "id": "vru-logistic_regression-adasyn-unweighted",
-      "artifact": "vru-logistic_regression-adasyn-unweighted.pkl",
-      "label": "VRU",
-      "algorithm": "logistic_regression",
-      "balance": "adasyn",
+      "tier": "adasyn",
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
@@ -140,11 +99,11 @@
       }
     },
     {
-      "id": "vru-logistic_regression-adasyn-balanced",
-      "artifact": "vru-logistic_regression-adasyn-balanced.pkl",
+      "id": "vru-logistic_regression-weighted",
+      "artifact": "vru-logistic_regression-weighted.pkl",
       "label": "VRU",
       "algorithm": "logistic_regression",
-      "balance": "adasyn",
+      "tier": "weighted",
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
@@ -153,7 +112,7 @@
       },
       "search_iterations": 3,
       "parameters": {
-        "C": 10.0,
+        "C": 0.1,
         "class_weight": "balanced",
         "dual": false,
         "fit_intercept": true,
@@ -168,24 +127,59 @@
         "verbose": 0,
         "warm_start": false
       },
-      "sampling": {
-        "strategy": "auto",
-        "neighbors": 5
-      },
+      "sampling": null,
       "cv_scores": {
-        "average_precision": 0.06559263993464058,
-        "roc_auc": 0.60396492497247,
-        "precision": 0.061187328361369725,
-        "recall": 0.5884727296764204,
-        "f1": 0.11084880388431236
+        "average_precision": 0.06537228098009473,
+        "roc_auc": 0.6039890418547487,
+        "precision": 0.061465377763467104,
+        "recall": 0.585239753536604,
+        "f1": 0.11124682595964319
       }
     },
     {
-      "id": "vru-decision_tree-smote-unweighted",
-      "artifact": "vru-decision_tree-smote-unweighted.pkl",
+      "id": "vru-logistic_regression-none-cyclic",
+      "artifact": "vru-logistic_regression-none-cyclic.pkl",
+      "label": "VRU",
+      "algorithm": "logistic_regression",
+      "tier": "none",
+      "class_weight": null,
+      "encoding": "cyclic",
+      "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
+      "parameters": {
+        "C": 10.0,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": 0.0,
+        "max_iter": 300,
+        "n_jobs": null,
+        "penalty": "deprecated",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "sampling": null,
+      "cv_scores": {
+        "average_precision": 0.06560606939401155,
+        "roc_auc": 0.6039898971965738,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    {
+      "id": "vru-decision_tree-smote",
+      "artifact": "vru-decision_tree-smote.pkl",
       "label": "VRU",
       "algorithm": "decision_tree",
-      "balance": "smote",
+      "tier": "smote",
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
@@ -222,52 +216,11 @@
       }
     },
     {
-      "id": "vru-decision_tree-smote-balanced",
-      "artifact": "vru-decision_tree-smote-balanced.pkl",
+      "id": "vru-decision_tree-adasyn",
+      "artifact": "vru-decision_tree-adasyn.pkl",
       "label": "VRU",
       "algorithm": "decision_tree",
-      "balance": "smote",
-      "class_weight": "balanced",
-      "encoding": "cyclic",
-      "random_state": 42,
-      "search_space": {
-        "model__max_depth": [6, 10, 14],
-        "model__min_samples_leaf": [50, 100, 200]
-      },
-      "search_iterations": 3,
-      "parameters": {
-        "ccp_alpha": 0.0,
-        "class_weight": "balanced",
-        "criterion": "gini",
-        "max_depth": 10,
-        "max_features": null,
-        "max_leaf_nodes": null,
-        "min_impurity_decrease": 0.0,
-        "min_samples_leaf": 200,
-        "min_samples_split": 2,
-        "min_weight_fraction_leaf": 0.0,
-        "monotonic_cst": null,
-        "random_state": 42,
-        "splitter": "best"
-      },
-      "sampling": {
-        "strategy": "auto",
-        "neighbors": 5
-      },
-      "cv_scores": {
-        "average_precision": 0.07300096146225675,
-        "roc_auc": 0.616132939179581,
-        "precision": 0.06794042639552482,
-        "recall": 0.5220405705507337,
-        "f1": 0.12022667037859534
-      }
-    },
-    {
-      "id": "vru-decision_tree-adasyn-unweighted",
-      "artifact": "vru-decision_tree-adasyn-unweighted.pkl",
-      "label": "VRU",
-      "algorithm": "decision_tree",
-      "balance": "adasyn",
+      "tier": "adasyn",
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
@@ -304,11 +257,11 @@
       }
     },
     {
-      "id": "vru-decision_tree-adasyn-balanced",
-      "artifact": "vru-decision_tree-adasyn-balanced.pkl",
+      "id": "vru-decision_tree-weighted",
+      "artifact": "vru-decision_tree-weighted.pkl",
       "label": "VRU",
       "algorithm": "decision_tree",
-      "balance": "adasyn",
+      "tier": "weighted",
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
@@ -332,24 +285,59 @@
         "random_state": 42,
         "splitter": "best"
       },
-      "sampling": {
-        "strategy": "auto",
-        "neighbors": 5
-      },
+      "sampling": null,
       "cv_scores": {
-        "average_precision": 0.07191866941049155,
-        "roc_auc": 0.6156432380692658,
-        "precision": 0.06838881518069692,
-        "recall": 0.5298617607242713,
-        "f1": 0.12111160753748103
+        "average_precision": 0.07914880811524284,
+        "roc_auc": 0.636185283286495,
+        "precision": 0.06887236606288731,
+        "recall": 0.5745669474010681,
+        "f1": 0.12299269711516964
       }
     },
     {
-      "id": "bicycle_label-logistic_regression-smote-unweighted",
-      "artifact": "bicycle_label-logistic_regression-smote-unweighted.pkl",
-      "label": "BICYCLE_LABEL",
+      "id": "vru-decision_tree-none-cyclic",
+      "artifact": "vru-decision_tree-none-cyclic.pkl",
+      "label": "VRU",
+      "algorithm": "decision_tree",
+      "tier": "none",
+      "class_weight": null,
+      "encoding": "cyclic",
+      "random_state": 42,
+      "search_space": {
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
+      },
+      "search_iterations": 3,
+      "parameters": {
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": 10,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 200,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "random_state": 42,
+        "splitter": "best"
+      },
+      "sampling": null,
+      "cv_scores": {
+        "average_precision": 0.07997218428093979,
+        "roc_auc": 0.6382345768112213,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    {
+      "id": "bicycle-logistic_regression-smote",
+      "artifact": "bicycle-logistic_regression-smote.pkl",
+      "label": "BICYCLE",
       "algorithm": "logistic_regression",
-      "balance": "smote",
+      "tier": "smote",
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
@@ -386,52 +374,11 @@
       }
     },
     {
-      "id": "bicycle_label-logistic_regression-smote-balanced",
-      "artifact": "bicycle_label-logistic_regression-smote-balanced.pkl",
-      "label": "BICYCLE_LABEL",
+      "id": "bicycle-logistic_regression-adasyn",
+      "artifact": "bicycle-logistic_regression-adasyn.pkl",
+      "label": "BICYCLE",
       "algorithm": "logistic_regression",
-      "balance": "smote",
-      "class_weight": "balanced",
-      "encoding": "cyclic",
-      "random_state": 42,
-      "search_space": {
-        "model__C": [0.1, 1.0, 10.0]
-      },
-      "search_iterations": 3,
-      "parameters": {
-        "C": 10.0,
-        "class_weight": "balanced",
-        "dual": false,
-        "fit_intercept": true,
-        "intercept_scaling": 1,
-        "l1_ratio": 0.0,
-        "max_iter": 300,
-        "n_jobs": null,
-        "penalty": "deprecated",
-        "random_state": 42,
-        "solver": "lbfgs",
-        "tol": 0.0001,
-        "verbose": 0,
-        "warm_start": false
-      },
-      "sampling": {
-        "strategy": "auto",
-        "neighbors": 5
-      },
-      "cv_scores": {
-        "average_precision": 0.041008765086707484,
-        "roc_auc": 0.7238963643880232,
-        "precision": 0.03530788503936944,
-        "recall": 0.6713153252932972,
-        "f1": 0.06708720526132213
-      }
-    },
-    {
-      "id": "bicycle_label-logistic_regression-adasyn-unweighted",
-      "artifact": "bicycle_label-logistic_regression-adasyn-unweighted.pkl",
-      "label": "BICYCLE_LABEL",
-      "algorithm": "logistic_regression",
-      "balance": "adasyn",
+      "tier": "adasyn",
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
@@ -468,11 +415,11 @@
       }
     },
     {
-      "id": "bicycle_label-logistic_regression-adasyn-balanced",
-      "artifact": "bicycle_label-logistic_regression-adasyn-balanced.pkl",
-      "label": "BICYCLE_LABEL",
+      "id": "bicycle-logistic_regression-weighted",
+      "artifact": "bicycle-logistic_regression-weighted.pkl",
+      "label": "BICYCLE",
       "algorithm": "logistic_regression",
-      "balance": "adasyn",
+      "tier": "weighted",
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
@@ -496,24 +443,59 @@
         "verbose": 0,
         "warm_start": false
       },
-      "sampling": {
-        "strategy": "auto",
-        "neighbors": 5
-      },
+      "sampling": null,
       "cv_scores": {
-        "average_precision": 0.040985120026568386,
-        "roc_auc": 0.7238167686303484,
-        "precision": 0.035071280761364225,
-        "recall": 0.6735815534954103,
-        "f1": 0.06667107841684179
+        "average_precision": 0.040955196925137854,
+        "roc_auc": 0.7240265053576668,
+        "precision": 0.03511062444653023,
+        "recall": 0.6754991066626558,
+        "f1": 0.06675157055368931
       }
     },
     {
-      "id": "bicycle_label-decision_tree-smote-unweighted",
-      "artifact": "bicycle_label-decision_tree-smote-unweighted.pkl",
-      "label": "BICYCLE_LABEL",
+      "id": "bicycle-logistic_regression-none-cyclic",
+      "artifact": "bicycle-logistic_regression-none-cyclic.pkl",
+      "label": "BICYCLE",
+      "algorithm": "logistic_regression",
+      "tier": "none",
+      "class_weight": null,
+      "encoding": "cyclic",
+      "random_state": 42,
+      "search_space": {
+        "model__C": [0.1, 1.0, 10.0]
+      },
+      "search_iterations": 3,
+      "parameters": {
+        "C": 10.0,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": 0.0,
+        "max_iter": 300,
+        "n_jobs": null,
+        "penalty": "deprecated",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "sampling": null,
+      "cv_scores": {
+        "average_precision": 0.04120944431662307,
+        "roc_auc": 0.7243614718816725,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    {
+      "id": "bicycle-decision_tree-smote",
+      "artifact": "bicycle-decision_tree-smote.pkl",
+      "label": "BICYCLE",
       "algorithm": "decision_tree",
-      "balance": "smote",
+      "tier": "smote",
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
@@ -550,52 +532,11 @@
       }
     },
     {
-      "id": "bicycle_label-decision_tree-smote-balanced",
-      "artifact": "bicycle_label-decision_tree-smote-balanced.pkl",
-      "label": "BICYCLE_LABEL",
+      "id": "bicycle-decision_tree-adasyn",
+      "artifact": "bicycle-decision_tree-adasyn.pkl",
+      "label": "BICYCLE",
       "algorithm": "decision_tree",
-      "balance": "smote",
-      "class_weight": "balanced",
-      "encoding": "cyclic",
-      "random_state": 42,
-      "search_space": {
-        "model__max_depth": [6, 10, 14],
-        "model__min_samples_leaf": [50, 100, 200]
-      },
-      "search_iterations": 3,
-      "parameters": {
-        "ccp_alpha": 0.0,
-        "class_weight": "balanced",
-        "criterion": "gini",
-        "max_depth": 10,
-        "max_features": null,
-        "max_leaf_nodes": null,
-        "min_impurity_decrease": 0.0,
-        "min_samples_leaf": 200,
-        "min_samples_split": 2,
-        "min_weight_fraction_leaf": 0.0,
-        "monotonic_cst": null,
-        "random_state": 42,
-        "splitter": "best"
-      },
-      "sampling": {
-        "strategy": "auto",
-        "neighbors": 5
-      },
-      "cv_scores": {
-        "average_precision": 0.052511928620173585,
-        "roc_auc": 0.7361976973905056,
-        "precision": 0.04140375841139063,
-        "recall": 0.61692769436924,
-        "f1": 0.07759862497522947
-      }
-    },
-    {
-      "id": "bicycle_label-decision_tree-adasyn-unweighted",
-      "artifact": "bicycle_label-decision_tree-adasyn-unweighted.pkl",
-      "label": "BICYCLE_LABEL",
-      "algorithm": "decision_tree",
-      "balance": "adasyn",
+      "tier": "adasyn",
       "class_weight": null,
       "encoding": "cyclic",
       "random_state": 42,
@@ -632,11 +573,11 @@
       }
     },
     {
-      "id": "bicycle_label-decision_tree-adasyn-balanced",
-      "artifact": "bicycle_label-decision_tree-adasyn-balanced.pkl",
-      "label": "BICYCLE_LABEL",
+      "id": "bicycle-decision_tree-weighted",
+      "artifact": "bicycle-decision_tree-weighted.pkl",
+      "label": "BICYCLE",
       "algorithm": "decision_tree",
-      "balance": "adasyn",
+      "tier": "weighted",
       "class_weight": "balanced",
       "encoding": "cyclic",
       "random_state": 42,
@@ -660,71 +601,68 @@
         "random_state": 42,
         "splitter": "best"
       },
-      "sampling": {
-        "strategy": "auto",
-        "neighbors": 5
-      },
+      "sampling": null,
       "cv_scores": {
-        "average_precision": 0.05146830169350516,
-        "roc_auc": 0.7359018033481969,
-        "precision": 0.040012028741619944,
-        "recall": 0.6300880347489995,
-        "f1": 0.07524494026715128
+        "average_precision": 0.05574037575280294,
+        "roc_auc": 0.7485419670421999,
+        "precision": 0.039426406953836195,
+        "recall": 0.6711411017219532,
+        "f1": 0.0744752575476556
       }
     },
     {
-      "id": "vru-logistic_regression-control-onehot",
-      "artifact": "vru-logistic_regression-control-onehot.pkl",
-      "label": "VRU",
-      "algorithm": "logistic_regression",
-      "balance": "passthrough",
+      "id": "bicycle-decision_tree-none-cyclic",
+      "artifact": "bicycle-decision_tree-none-cyclic.pkl",
+      "label": "BICYCLE",
+      "algorithm": "decision_tree",
+      "tier": "none",
       "class_weight": null,
-      "encoding": "onehot",
+      "encoding": "cyclic",
       "random_state": 42,
       "search_space": {
-        "model__C": [1.0]
+        "model__max_depth": [6, 10, 14],
+        "model__min_samples_leaf": [50, 100, 200]
       },
-      "search_iterations": 1,
+      "search_iterations": 3,
       "parameters": {
-        "C": 1.0,
+        "ccp_alpha": 0.0,
         "class_weight": null,
-        "dual": false,
-        "fit_intercept": true,
-        "intercept_scaling": 1,
-        "l1_ratio": 0.0,
-        "max_iter": 300,
-        "n_jobs": null,
-        "penalty": "deprecated",
+        "criterion": "gini",
+        "max_depth": 10,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 200,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
         "random_state": 42,
-        "solver": "lbfgs",
-        "tol": 0.0001,
-        "verbose": 0,
-        "warm_start": false
+        "splitter": "best"
       },
       "sampling": null,
       "cv_scores": {
-        "average_precision": 0.06719046954717435,
-        "roc_auc": 0.6132114566293083,
+        "average_precision": 0.05697349283537247,
+        "roc_auc": 0.7490608897465597,
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0
       }
     },
     {
-      "id": "vru-logistic_regression-control-cyclic",
-      "artifact": "vru-logistic_regression-control-cyclic.pkl",
+      "id": "vru-logistic_regression-none-onehot",
+      "artifact": "vru-logistic_regression-none-onehot.pkl",
       "label": "VRU",
       "algorithm": "logistic_regression",
-      "balance": "passthrough",
+      "tier": "none",
       "class_weight": null,
-      "encoding": "cyclic",
+      "encoding": "onehot",
       "random_state": 42,
       "search_space": {
-        "model__C": [1.0]
+        "model__C": [0.1, 1.0, 10.0]
       },
-      "search_iterations": 1,
+      "search_iterations": 3,
       "parameters": {
-        "C": 1.0,
+        "C": 0.1,
         "class_weight": null,
         "dual": false,
         "fit_intercept": true,
@@ -741,8 +679,8 @@
       },
       "sampling": null,
       "cv_scores": {
-        "average_precision": 0.0656060217597643,
-        "roc_auc": 0.6039900141440561,
+        "average_precision": 0.06720741839710269,
+        "roc_auc": 0.6132490147235978,
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0

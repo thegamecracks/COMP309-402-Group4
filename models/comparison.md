@@ -2,15 +2,19 @@
 
 # Model comparison
 
-Measured on the locked test partition: 69,983 rows, sha256 `a28869814b1018db7c57125f38fd9bce9f621286289c91210712b732cec4d060`, VRU 3,196 positive (4.5668%), BICYCLE_LABEL 1,314 positive (1.8776%). Intervals are 95% percentile intervals from 1,000 stratified paired bootstrap draws seeded at 42. Fitted with scikit-learn 1.9.1 and imbalanced-learn 0.14.2.
+Measured on the locked test partition: 69,983 rows, sha256 `ffd26f3d7d1f13f89658446b3484f6b49e52171bb62842291bea7232679985fc`, VRU 3,196 positive (4.5668%), BICYCLE 1,314 positive (1.8776%). Intervals are 95% percentile intervals from 1,000 stratified paired bootstrap draws seeded at 42. Fitted with scikit-learn 1.9.1 and imbalanced-learn 0.14.2.
 
 ## Recommendation
 
-For VRU, the highest test average precision is `vru-decision_tree-smote-unweighted` at 0.0743 (0.0710 to 0.0778). Its interval overlaps 4 other candidates — `vru-decision_tree-smote-balanced`, `vru-decision_tree-adasyn-balanced`, `vru-decision_tree-adasyn-unweighted`, `vru-logistic_regression-control-onehot` — so the locked test set cannot separate them.
+For VRU, the highest test average precision is `vru-decision_tree-weighted` at 0.0802 (0.0768 to 0.0846). Its interval overlaps 2 other candidates — `vru-decision_tree-none-cyclic`, `vru-decision_tree-smote` — so the locked test set cannot separate them.
 
-For BICYCLE_LABEL, the highest test average precision is `bicycle_label-decision_tree-smote-unweighted` at 0.0524 (0.0485 to 0.0569). Its interval overlaps 3 other candidates — `bicycle_label-decision_tree-smote-balanced`, `bicycle_label-decision_tree-adasyn-balanced`, `bicycle_label-decision_tree-adasyn-unweighted` — so the locked test set cannot separate them.
+For BICYCLE, the highest test average precision is `bicycle-decision_tree-none-cyclic` at 0.0602 (0.0548 to 0.0676). Its interval overlaps 3 other candidates — `bicycle-decision_tree-weighted`, `bicycle-decision_tree-smote`, `bicycle-decision_tree-adasyn` — so the locked test set cannot separate them.
 
 ## Matrix
+
+Each candidate is named for its tier: `smote` and `adasyn` resample, `weighted` sets
+`class_weight` on the estimator without resampling, and `none` does neither. Weights
+are never paired with a sampler.
 
 Average precision and ROC AUC are threshold-free; precision, recall, and F1 use
 the 0.5 threshold `POST /api/decisions` serves. `Gap` is the test
@@ -19,68 +23,63 @@ that did not survive the locked set.
 
 ### VRU
 
-| Candidate                                   | CV AP  | Test AP | 95% interval     | Gap     | ROC AUC | Precision | Recall | F1     | TP    | FP     | TN     | FN    |
-| ------------------------------------------- | ------ | ------- | ---------------- | ------- | ------- | --------- | ------ | ------ | ----- | ------ | ------ | ----- |
-| `vru-decision_tree-smote-unweighted`        | 0.0730 | 0.0743  | 0.0710 to 0.0778 | +0.0013 | 0.6210  | 0.0679    | 0.5347 | 0.1204 | 1,709 | 23,478 | 43,309 | 1,487 |
-| `vru-decision_tree-smote-balanced`          | 0.0730 | 0.0743  | 0.0710 to 0.0778 | +0.0013 | 0.6210  | 0.0679    | 0.5347 | 0.1204 | 1,709 | 23,478 | 43,309 | 1,487 |
-| `vru-decision_tree-adasyn-balanced`         | 0.0719 | 0.0730  | 0.0698 to 0.0765 | +0.0011 | 0.6168  | 0.0651    | 0.5391 | 0.1162 | 1,723 | 24,729 | 42,058 | 1,473 |
-| `vru-decision_tree-adasyn-unweighted`       | 0.0719 | 0.0730  | 0.0698 to 0.0765 | +0.0011 | 0.6168  | 0.0653    | 0.5469 | 0.1166 | 1,748 | 25,032 | 41,755 | 1,448 |
-| `vru-logistic_regression-control-onehot`    | 0.0672 | 0.0685  | 0.0659 to 0.0721 | +0.0013 | 0.6184  | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
-| `vru-logistic_regression-control-cyclic`    | 0.0656 | 0.0657  | 0.0631 to 0.0693 | +0.0001 | 0.6051  | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
-| `vru-logistic_regression-smote-unweighted`  | 0.0656 | 0.0656  | 0.0631 to 0.0692 | +0.0000 | 0.6050  | 0.0613    | 0.5904 | 0.1111 | 1,887 | 28,880 | 37,907 | 1,309 |
-| `vru-logistic_regression-smote-balanced`    | 0.0656 | 0.0656  | 0.0631 to 0.0692 | +0.0000 | 0.6050  | 0.0613    | 0.5904 | 0.1111 | 1,887 | 28,880 | 37,907 | 1,309 |
-| `vru-logistic_regression-adasyn-unweighted` | 0.0656 | 0.0656  | 0.0631 to 0.0692 | -0.0000 | 0.6050  | 0.0608    | 0.6026 | 0.1104 | 1,926 | 29,774 | 37,013 | 1,270 |
-| `vru-logistic_regression-adasyn-balanced`   | 0.0656 | 0.0656  | 0.0631 to 0.0692 | -0.0000 | 0.6050  | 0.0612    | 0.5942 | 0.1109 | 1,899 | 29,143 | 37,644 | 1,297 |
+| Candidate                             | CV AP  | Test AP | 95% interval     | Gap     | ROC AUC | Precision | Recall | F1     | TP    | FP     | TN     | FN    |
+| ------------------------------------- | ------ | ------- | ---------------- | ------- | ------- | --------- | ------ | ------ | ----- | ------ | ------ | ----- |
+| `vru-decision_tree-weighted`          | 0.0791 | 0.0802  | 0.0768 to 0.0846 | +0.0011 | 0.6483  | 0.0721    | 0.5892 | 0.1284 | 1,883 | 24,241 | 42,546 | 1,313 |
+| `vru-decision_tree-none-cyclic`       | 0.0800 | 0.0794  | 0.0756 to 0.0840 | -0.0006 | 0.6394  | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
+| `vru-decision_tree-smote`             | 0.0730 | 0.0743  | 0.0710 to 0.0778 | +0.0013 | 0.6210  | 0.0679    | 0.5347 | 0.1204 | 1,709 | 23,478 | 43,309 | 1,487 |
+| `vru-decision_tree-adasyn`            | 0.0719 | 0.0730  | 0.0698 to 0.0765 | +0.0011 | 0.6168  | 0.0653    | 0.5469 | 0.1166 | 1,748 | 25,032 | 41,755 | 1,448 |
+| `vru-logistic_regression-none-onehot` | 0.0672 | 0.0685  | 0.0659 to 0.0721 | +0.0013 | 0.6184  | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
+| `vru-logistic_regression-none-cyclic` | 0.0656 | 0.0657  | 0.0631 to 0.0693 | +0.0001 | 0.6051  | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
+| `vru-logistic_regression-smote`       | 0.0656 | 0.0656  | 0.0631 to 0.0692 | +0.0000 | 0.6050  | 0.0613    | 0.5904 | 0.1111 | 1,887 | 28,880 | 37,907 | 1,309 |
+| `vru-logistic_regression-adasyn`      | 0.0656 | 0.0656  | 0.0631 to 0.0692 | -0.0000 | 0.6050  | 0.0608    | 0.6026 | 0.1104 | 1,926 | 29,774 | 37,013 | 1,270 |
+| `vru-logistic_regression-weighted`    | 0.0654 | 0.0654  | 0.0629 to 0.0690 | +0.0000 | 0.6049  | 0.0614    | 0.5879 | 0.1111 | 1,879 | 28,742 | 38,045 | 1,317 |
 
-### BICYCLE_LABEL
+### BICYCLE
 
-| Candidate                                             | CV AP  | Test AP | 95% interval     | Gap     | ROC AUC | Precision | Recall | F1     | TP  | FP     | TN     | FN  |
-| ----------------------------------------------------- | ------ | ------- | ---------------- | ------- | ------- | --------- | ------ | ------ | --- | ------ | ------ | --- |
-| `bicycle_label-decision_tree-smote-unweighted`        | 0.0525 | 0.0524  | 0.0485 to 0.0569 | -0.0001 | 0.7318  | 0.0459    | 0.5875 | 0.0852 | 772 | 16,036 | 52,633 | 542 |
-| `bicycle_label-decision_tree-smote-balanced`          | 0.0525 | 0.0524  | 0.0485 to 0.0569 | -0.0001 | 0.7318  | 0.0459    | 0.5875 | 0.0852 | 772 | 16,036 | 52,633 | 542 |
-| `bicycle_label-decision_tree-adasyn-balanced`         | 0.0515 | 0.0520  | 0.0481 to 0.0565 | +0.0006 | 0.7325  | 0.0448    | 0.6043 | 0.0834 | 794 | 16,944 | 51,725 | 520 |
-| `bicycle_label-decision_tree-adasyn-unweighted`       | 0.0515 | 0.0520  | 0.0481 to 0.0565 | +0.0005 | 0.7325  | 0.0448    | 0.6043 | 0.0834 | 794 | 16,944 | 51,725 | 520 |
-| `bicycle_label-logistic_regression-smote-unweighted`  | 0.0410 | 0.0419  | 0.0391 to 0.0451 | +0.0008 | 0.7226  | 0.0361    | 0.6697 | 0.0685 | 880 | 23,509 | 45,160 | 434 |
-| `bicycle_label-logistic_regression-smote-balanced`    | 0.0410 | 0.0419  | 0.0391 to 0.0451 | +0.0008 | 0.7226  | 0.0361    | 0.6697 | 0.0685 | 880 | 23,509 | 45,160 | 434 |
-| `bicycle_label-logistic_regression-adasyn-unweighted` | 0.0410 | 0.0418  | 0.0391 to 0.0450 | +0.0008 | 0.7226  | 0.0358    | 0.6705 | 0.0680 | 881 | 23,718 | 44,951 | 433 |
-| `bicycle_label-logistic_regression-adasyn-balanced`   | 0.0410 | 0.0418  | 0.0391 to 0.0450 | +0.0008 | 0.7226  | 0.0358    | 0.6712 | 0.0680 | 882 | 23,733 | 44,936 | 432 |
+| Candidate                                 | CV AP  | Test AP | 95% interval     | Gap     | ROC AUC | Precision | Recall | F1     | TP  | FP     | TN     | FN    |
+| ----------------------------------------- | ------ | ------- | ---------------- | ------- | ------- | --------- | ------ | ------ | --- | ------ | ------ | ----- |
+| `bicycle-decision_tree-none-cyclic`       | 0.0570 | 0.0602  | 0.0548 to 0.0676 | +0.0032 | 0.7508  | 0.0000    | 0.0000 | 0.0000 | 0   | 0      | 68,669 | 1,314 |
+| `bicycle-decision_tree-weighted`          | 0.0557 | 0.0555  | 0.0511 to 0.0609 | -0.0002 | 0.7524  | 0.0414    | 0.6963 | 0.0781 | 915 | 21,195 | 47,474 | 399   |
+| `bicycle-decision_tree-smote`             | 0.0525 | 0.0524  | 0.0485 to 0.0569 | -0.0001 | 0.7318  | 0.0459    | 0.5875 | 0.0852 | 772 | 16,036 | 52,633 | 542   |
+| `bicycle-decision_tree-adasyn`            | 0.0515 | 0.0520  | 0.0481 to 0.0565 | +0.0005 | 0.7325  | 0.0448    | 0.6043 | 0.0834 | 794 | 16,944 | 51,725 | 520   |
+| `bicycle-logistic_regression-none-cyclic` | 0.0412 | 0.0421  | 0.0393 to 0.0454 | +0.0009 | 0.7227  | 0.0000    | 0.0000 | 0.0000 | 0   | 0      | 68,669 | 1,314 |
+| `bicycle-logistic_regression-weighted`    | 0.0410 | 0.0419  | 0.0391 to 0.0452 | +0.0009 | 0.7227  | 0.0360    | 0.6750 | 0.0684 | 887 | 23,718 | 44,951 | 427   |
+| `bicycle-logistic_regression-smote`       | 0.0410 | 0.0419  | 0.0391 to 0.0451 | +0.0008 | 0.7226  | 0.0361    | 0.6697 | 0.0685 | 880 | 23,509 | 45,160 | 434   |
+| `bicycle-logistic_regression-adasyn`      | 0.0410 | 0.0418  | 0.0391 to 0.0450 | +0.0008 | 0.7226  | 0.0358    | 0.6705 | 0.0680 | 881 | 23,718 | 44,951 | 433   |
 
 ## Encoding ablation
 
-The two controls differ only in the time encoding, so the difference between them is
+The two candidates differ only in the time encoding, so the difference between them is
 the encoding's contribution and nothing else.
 
-| Candidate                                | Encoding | Test AP | 95% interval     | ROC AUC |
-| ---------------------------------------- | -------- | ------- | ---------------- | ------- |
-| `vru-logistic_regression-control-onehot` | onehot   | 0.0685  | 0.0659 to 0.0721 | 0.6184  |
-| `vru-logistic_regression-control-cyclic` | cyclic   | 0.0657  | 0.0631 to 0.0693 | 0.6051  |
+| Candidate                             | Encoding | Test AP | 95% interval     | ROC AUC |
+| ------------------------------------- | -------- | ------- | ---------------- | ------- |
+| `vru-logistic_regression-none-onehot` | onehot   | 0.0685  | 0.0659 to 0.0721 | 0.6184  |
+| `vru-logistic_regression-none-cyclic` | cyclic   | 0.0657  | 0.0631 to 0.0693 | 0.6051  |
 
 ## Degenerate pairs
 
-Resampling can make `class_weight` redundant, so a pair of candidates can fit the same
-function twice. A bit-identical prediction vector means the sampler balanced the classes
-exactly and the weight setting was a no-op; a difference interval that contains zero
-means the pair differs without differing measurably. Neither is an independent result.
+A pair of candidates can fit the same function twice when the factor they differ in
+turns out to be a no-op on the fitted rows. A bit-identical prediction vector means
+the two are the same result twice; a difference interval that contains zero means the
+pair differs without differing measurably. Neither is an independent result.
 
-| Candidate                                             | Tier              | With                                                                                                                               | Closest delta |
-| ----------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `bicycle_label-decision_tree-smote-balanced`          | identical         | `bicycle_label-decision_tree-smote-unweighted`                                                                                     | 0.00e+00      |
-| `bicycle_label-logistic_regression-smote-balanced`    | identical         | `bicycle_label-logistic_regression-smote-unweighted`                                                                               | 0.00e+00      |
-| `vru-decision_tree-smote-balanced`                    | identical         | `vru-decision_tree-smote-unweighted`                                                                                               | 0.00e+00      |
-| `vru-logistic_regression-smote-balanced`              | identical         | `vru-logistic_regression-smote-unweighted`                                                                                         | 0.00e+00      |
-| `bicycle_label-decision_tree-smote-unweighted`        | indistinguishable | `bicycle_label-decision_tree-adasyn-balanced`, `bicycle_label-decision_tree-adasyn-unweighted`                                     | 0.00e+00      |
-| `bicycle_label-decision_tree-adasyn-balanced`         | indistinguishable | `bicycle_label-decision_tree-adasyn-unweighted`, `bicycle_label-decision_tree-smote-unweighted`                                    | 9.90e-03      |
-| `bicycle_label-decision_tree-adasyn-unweighted`       | indistinguishable | `bicycle_label-decision_tree-adasyn-balanced`, `bicycle_label-decision_tree-smote-unweighted`                                      | 9.90e-03      |
-| `bicycle_label-logistic_regression-smote-unweighted`  | indistinguishable | `bicycle_label-logistic_regression-adasyn-balanced`, `bicycle_label-logistic_regression-adasyn-unweighted`                         | 0.00e+00      |
-| `bicycle_label-logistic_regression-adasyn-unweighted` | indistinguishable | `bicycle_label-logistic_regression-adasyn-balanced`, `bicycle_label-logistic_regression-smote-unweighted`                          | 1.51e-04      |
-| `bicycle_label-logistic_regression-adasyn-balanced`   | indistinguishable | `bicycle_label-logistic_regression-adasyn-unweighted`, `bicycle_label-logistic_regression-smote-unweighted`                        | 1.51e-04      |
-| `vru-decision_tree-smote-unweighted`                  | indistinguishable | `vru-decision_tree-adasyn-balanced`, `vru-decision_tree-adasyn-unweighted`                                                         | 0.00e+00      |
-| `vru-decision_tree-adasyn-balanced`                   | indistinguishable | `vru-decision_tree-adasyn-unweighted`, `vru-decision_tree-smote-unweighted`                                                        | 7.01e-02      |
-| `vru-decision_tree-adasyn-unweighted`                 | indistinguishable | `vru-decision_tree-adasyn-balanced`, `vru-decision_tree-smote-unweighted`                                                          | 7.01e-02      |
-| `vru-logistic_regression-control-cyclic`              | indistinguishable | `vru-logistic_regression-adasyn-balanced`, `vru-logistic_regression-adasyn-unweighted`, `vru-logistic_regression-smote-unweighted` | 6.01e-02      |
-| `vru-logistic_regression-smote-unweighted`            | indistinguishable | `vru-logistic_regression-adasyn-balanced`, `vru-logistic_regression-adasyn-unweighted`, `vru-logistic_regression-control-cyclic`   | 0.00e+00      |
-| `vru-logistic_regression-adasyn-unweighted`           | indistinguishable | `vru-logistic_regression-adasyn-balanced`, `vru-logistic_regression-control-cyclic`, `vru-logistic_regression-smote-unweighted`    | 2.63e-03      |
-| `vru-logistic_regression-adasyn-balanced`             | indistinguishable | `vru-logistic_regression-adasyn-unweighted`, `vru-logistic_regression-control-cyclic`, `vru-logistic_regression-smote-unweighted`  | 2.63e-03      |
+| Candidate                                 | Tier              | With                                                                                                                 | Closest delta |
+| ----------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `bicycle-decision_tree-smote`             | indistinguishable | `bicycle-decision_tree-adasyn`                                                                                       | 7.67e-01      |
+| `bicycle-decision_tree-adasyn`            | indistinguishable | `bicycle-decision_tree-smote`                                                                                        | 7.67e-01      |
+| `bicycle-logistic_regression-none-cyclic` | indistinguishable | `bicycle-logistic_regression-weighted`                                                                               | 1.55e-01      |
+| `bicycle-logistic_regression-weighted`    | indistinguishable | `bicycle-logistic_regression-adasyn`, `bicycle-logistic_regression-none-cyclic`, `bicycle-logistic_regression-smote` | 2.29e-02      |
+| `bicycle-logistic_regression-smote`       | indistinguishable | `bicycle-logistic_regression-adasyn`, `bicycle-logistic_regression-weighted`                                         | 9.89e-03      |
+| `bicycle-logistic_regression-adasyn`      | indistinguishable | `bicycle-logistic_regression-smote`, `bicycle-logistic_regression-weighted`                                          | 9.89e-03      |
+| `vru-decision_tree-weighted`              | indistinguishable | `vru-decision_tree-none-cyclic`                                                                                      | 6.96e-01      |
+| `vru-decision_tree-none-cyclic`           | indistinguishable | `vru-decision_tree-weighted`                                                                                         | 1.83e-01      |
+| `vru-decision_tree-smote`                 | indistinguishable | `vru-decision_tree-adasyn`                                                                                           | 7.14e-01      |
+| `vru-decision_tree-adasyn`                | indistinguishable | `vru-decision_tree-smote`                                                                                            | 7.08e-01      |
+| `vru-logistic_regression-none-cyclic`     | indistinguishable | `vru-logistic_regression-adasyn`, `vru-logistic_regression-smote`                                                    | 5.87e-02      |
+| `vru-logistic_regression-smote`           | indistinguishable | `vru-logistic_regression-adasyn`, `vru-logistic_regression-none-cyclic`                                              | 1.59e-02      |
+| `vru-logistic_regression-adasyn`          | indistinguishable | `vru-logistic_regression-none-cyclic`, `vru-logistic_regression-smote`                                               | 1.44e-02      |
 
 ## Feature importance
 
@@ -90,40 +89,39 @@ columns the encoder emits. An equal split across 5 inputs would be
 signal. A share under 5% is flagged as a candidate for removal
 in a later iteration.
 
-Shares are comparable within an encoding, not across one: the one-hot control spends
+Shares are comparable within an encoding, not across one: the one-hot candidate spends
 24 columns on the hour where the cyclic encoding spends two, so a coefficient sum
 cannot be read as the same quantity in both rows.
 
 ### VRU
 
-| Candidate                                   | OCC_HOUR | OCC_DOW | OCC_MONTH | LAT_WGS84 | LONG_WGS84 |
-| ------------------------------------------- | -------- | ------- | --------- | --------- | ---------- |
-| `vru-decision_tree-smote-unweighted`        | 10.5%    | 0.7% ⚠  | 4.7% ⚠    | 52.5%     | 31.6%      |
-| `vru-decision_tree-smote-balanced`          | 10.5%    | 0.7% ⚠  | 4.7% ⚠    | 52.5%     | 31.6%      |
-| `vru-decision_tree-adasyn-balanced`         | 9.5%     | 0.8% ⚠  | 4.6% ⚠    | 54.2%     | 30.9%      |
-| `vru-decision_tree-adasyn-unweighted`       | 9.5%     | 0.8% ⚠  | 4.6% ⚠    | 54.1%     | 31.0%      |
-| `vru-logistic_regression-control-onehot`    | 52.6%    | 21.9%   | 21.9%     | 2.7% ⚠    | 0.9% ⚠     |
-| `vru-logistic_regression-control-cyclic`    | 26.2%    | 10.1%   | 27.2%     | 26.7%     | 9.7%       |
-| `vru-logistic_regression-smote-unweighted`  | 26.3%    | 10.0%   | 27.6%     | 26.8%     | 9.3%       |
-| `vru-logistic_regression-smote-balanced`    | 26.3%    | 10.0%   | 27.6%     | 26.8%     | 9.3%       |
-| `vru-logistic_regression-adasyn-unweighted` | 26.4%    | 9.3%    | 28.0%     | 27.0%     | 9.3%       |
-| `vru-logistic_regression-adasyn-balanced`   | 26.4%    | 9.4%    | 28.0%     | 27.0%     | 9.3%       |
+| Candidate                             | OCC_HOUR | OCC_DOW | OCC_MONTH | LAT_WGS84 | LONG_WGS84 |
+| ------------------------------------- | -------- | ------- | --------- | --------- | ---------- |
+| `vru-decision_tree-weighted`          | 14.3%    | 3.3% ⚠  | 10.1%     | 46.1%     | 26.2%      |
+| `vru-decision_tree-none-cyclic`       | 12.3%    | 2.7% ⚠  | 10.7%     | 43.5%     | 30.7%      |
+| `vru-decision_tree-smote`             | 10.5%    | 0.7% ⚠  | 4.7% ⚠    | 52.5%     | 31.6%      |
+| `vru-decision_tree-adasyn`            | 9.5%     | 0.8% ⚠  | 4.6% ⚠    | 54.1%     | 31.0%      |
+| `vru-logistic_regression-none-onehot` | 53.2%    | 21.5%   | 21.6%     | 2.8% ⚠    | 1.0% ⚠     |
+| `vru-logistic_regression-none-cyclic` | 26.2%    | 10.1%   | 27.2%     | 26.7%     | 9.7%       |
+| `vru-logistic_regression-smote`       | 26.3%    | 10.0%   | 27.6%     | 26.8%     | 9.3%       |
+| `vru-logistic_regression-adasyn`      | 26.4%    | 9.3%    | 28.0%     | 27.0%     | 9.3%       |
+| `vru-logistic_regression-weighted`    | 27.0%    | 10.1%   | 27.8%     | 26.4%     | 8.7%       |
 
-### BICYCLE_LABEL
+### BICYCLE
 
-| Candidate                                             | OCC_HOUR | OCC_DOW | OCC_MONTH | LAT_WGS84 | LONG_WGS84 |
-| ----------------------------------------------------- | -------- | ------- | --------- | --------- | ---------- |
-| `bicycle_label-decision_tree-smote-unweighted`        | 4.2% ⚠   | 0.9% ⚠  | 20.0%     | 54.3%     | 20.6%      |
-| `bicycle_label-decision_tree-smote-balanced`          | 4.2% ⚠   | 0.9% ⚠  | 20.0%     | 54.3%     | 20.6%      |
-| `bicycle_label-decision_tree-adasyn-balanced`         | 4.7% ⚠   | 1.0% ⚠  | 20.1%     | 53.3%     | 21.0%      |
-| `bicycle_label-decision_tree-adasyn-unweighted`       | 4.7% ⚠   | 1.0% ⚠  | 20.1%     | 53.3%     | 21.0%      |
-| `bicycle_label-logistic_regression-smote-unweighted`  | 8.9%     | 4.9% ⚠  | 45.8%     | 29.4%     | 11.0%      |
-| `bicycle_label-logistic_regression-smote-balanced`    | 8.9%     | 4.9% ⚠  | 45.8%     | 29.4%     | 11.0%      |
-| `bicycle_label-logistic_regression-adasyn-unweighted` | 8.9%     | 4.6% ⚠  | 46.2%     | 29.4%     | 10.9%      |
-| `bicycle_label-logistic_regression-adasyn-balanced`   | 8.9%     | 4.6% ⚠  | 46.2%     | 29.4%     | 10.9%      |
+| Candidate                                 | OCC_HOUR | OCC_DOW | OCC_MONTH | LAT_WGS84 | LONG_WGS84 |
+| ----------------------------------------- | -------- | ------- | --------- | --------- | ---------- |
+| `bicycle-decision_tree-none-cyclic`       | 4.8% ⚠   | 1.4% ⚠  | 21.2%     | 44.6%     | 27.9%      |
+| `bicycle-decision_tree-weighted`          | 4.1% ⚠   | 1.8% ⚠  | 26.4%     | 49.0%     | 18.6%      |
+| `bicycle-decision_tree-smote`             | 4.2% ⚠   | 0.9% ⚠  | 20.0%     | 54.3%     | 20.6%      |
+| `bicycle-decision_tree-adasyn`            | 4.7% ⚠   | 1.0% ⚠  | 20.1%     | 53.3%     | 21.0%      |
+| `bicycle-logistic_regression-none-cyclic` | 9.4%     | 5.4%    | 43.0%     | 30.2%     | 11.9%      |
+| `bicycle-logistic_regression-weighted`    | 9.6%     | 4.8% ⚠  | 45.8%     | 29.3%     | 10.4%      |
+| `bicycle-logistic_regression-smote`       | 8.9%     | 4.9% ⚠  | 45.8%     | 29.4%     | 11.0%      |
+| `bicycle-logistic_regression-adasyn`      | 8.9%     | 4.6% ⚠  | 46.2%     | 29.4%     | 10.9%      |
 
-In the recommended candidate `vru-decision_tree-smote-unweighted`, below the 5% floor: `OCC_DOW` (0.7%), `OCC_MONTH` (4.7%).
-In the recommended candidate `bicycle_label-decision_tree-smote-unweighted`, below the 5% floor: `OCC_DOW` (0.9%), `OCC_HOUR` (4.2%).
+In the recommended candidate `vru-decision_tree-weighted`, below the 5% floor: `OCC_DOW` (3.3%).
+In the recommended candidate `bicycle-decision_tree-none-cyclic`, below the 5% floor: `OCC_DOW` (1.4%), `OCC_HOUR` (4.8%).
 
 ## Figures
 
@@ -132,6 +130,6 @@ Each candidate's confusion matrix and ROC curve is written to
 regenerated by the same run that writes this report. The overlays are what compare the
 matrix at a glance.
 
-- `figures/evaluate/roc-bicycle_label.png` — every BICYCLE_LABEL candidate
+- `figures/evaluate/roc-bicycle.png` — every BICYCLE candidate
 - `figures/evaluate/roc-vru.png` — every VRU candidate
-- `figures/evaluate/roc-control-ablation.png` — one-hot versus cyclic on the control
+- `figures/evaluate/roc-encoding-ablation.png` — one-hot versus cyclic on the `none` tier

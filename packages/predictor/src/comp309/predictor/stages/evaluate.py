@@ -1,7 +1,6 @@
 """Stage 6 — score every bundle on the locked test partition and publish the comparison."""
 
 import logging
-import os
 import shutil
 from pathlib import Path
 from time import perf_counter
@@ -45,6 +44,7 @@ from comp309.predictor.evaluation import (
     ranking_scores,
     threshold_scores,
 )
+from comp309.predictor.execution import N_JOBS, limit_workers
 from comp309.predictor.figures import apply_style
 from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
 from comp309.predictor.lock import SplitStats, verify
@@ -64,11 +64,6 @@ from comp309.predictor.report import (
 )
 from comp309.predictor.serving import load_bundles
 from comp309.predictor.stages.split import RANDOM_STATE
-from comp309.predictor.stages.train import (
-    BLAS_THREADS,
-    N_JOBS,
-    THREAD_ENVIRONMENT,
-)
 from joblib import Parallel, delayed
 
 log = logging.getLogger(__name__)
@@ -287,7 +282,7 @@ def _bootstrap_all(
     targets: dict[str, np.ndarray],
 ) -> dict[str, np.ndarray]:
     """Draw every candidate's bootstrap distribution, one worker per candidate."""
-    _limit_workers()
+    limit_workers()
     return dict(
         Parallel(n_jobs=N_JOBS, batch_size=1, return_as="generator_unordered")(
             delayed(_bootstrap)(
@@ -443,14 +438,3 @@ def _write_figures(
         )
         written += 1
     return written
-
-
-def _limit_workers() -> None:
-    """Pin the thread pools of the processes ``Parallel`` spawns.
-
-    ``average_precision_score`` is not the bottleneck on its own, but a worker
-    that imports numpy after being spawned reads its limit from the environment,
-    so without this every worker opens a full-width pool of its own.
-    """
-    for variable in THREAD_ENVIRONMENT:
-        os.environ[variable] = str(BLAS_THREADS)

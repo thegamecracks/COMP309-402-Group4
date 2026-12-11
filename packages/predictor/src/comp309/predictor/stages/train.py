@@ -1,7 +1,6 @@
 """Stage 5 — fit and serialize the ADR 0004 model matrix using the locked training split."""
 
 import logging
-import os
 import pickle
 from dataclasses import dataclass
 from itertools import product
@@ -20,6 +19,11 @@ from comp309.predictor.artifacts import (
     staging_dir,
 )
 from comp309.predictor.columns import FEATURE_COLUMNS
+from comp309.predictor.execution import (
+    BLAS_THREADS,
+    N_JOBS,
+    limit_workers,
+)
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import verify
 from comp309.predictor.metrics import (
@@ -56,14 +60,6 @@ log = logging.getLogger(__name__)
 
 CV_FOLDS: Final = 3
 SEARCH_ITERATIONS: Final = 3
-N_JOBS: Final = max(1, min(8, os.process_cpu_count() or 1))
-"""Candidates fitted at once, capped so a wide host is not oversubscribed."""
-
-BLAS_THREADS: Final = 1
-"""Linear algebra threads per fit, in this process and in every worker it spawns."""
-
-THREAD_ENVIRONMENT: Final = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
-"""Variables a worker process reads when it imports numpy, one thread pool per backend."""
 SAMPLER_NEIGHBORS: Final = 5
 REFIT_METRIC: Final = "average_precision"
 LABELS: Final = (LABEL, SECONDARY_LABEL)
@@ -156,7 +152,7 @@ def run(*, processed_dir: Path = PROCESSED_DIR, models_dir: Path = MODELS_DIR) -
     )
 
     with staging_dir(models_dir) as output, threadpool_limits(limits=BLAS_THREADS):
-        _limit_workers()
+        limit_workers()
         # The same fold's preprocessing and resampling can be reused by each search trial
         # and by the matching weighted/unweighted candidate.
         memory = Memory(output / "cache", verbose=0)
@@ -244,18 +240,6 @@ def _dispatch_order() -> tuple[Candidate, ...]:
             key=lambda candidate: (algorithm_cost[candidate.algorithm], not candidate.resampled),
         ),
     )
-
-
-def _limit_workers() -> None:
-    """Pin the thread pools of the processes ``Parallel`` spawns.
-
-    ``threadpool_limits`` above governs this process, but it cannot reach a worker
-    that imports numpy after being spawned, so each worker reads its limit from the
-    environment instead. Without this every worker opens a full-width pool of its
-    own and the run spends its time in contention rather than in the fits.
-    """
-    for variable in THREAD_ENVIRONMENT:
-        os.environ[variable] = str(BLAS_THREADS)
 
 
 def _fit_bundle(

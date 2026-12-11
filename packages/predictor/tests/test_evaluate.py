@@ -188,7 +188,7 @@ def _small_repo(
     models.mkdir()
     monkeypatch.setattr(evaluate, "BOOTSTRAP_DRAWS", 5)
     monkeypatch.setattr(evaluate, "N_JOBS", 1)
-    monkeypatch.setattr(evaluate, "_limit_workers", lambda: None)
+    monkeypatch.setattr(evaluate, "limit_workers", lambda: None)
 
     frame = _frame(TEST_ROWS, seed=3)
     test = processed / TEST_FILE

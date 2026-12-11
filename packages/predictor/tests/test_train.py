@@ -20,6 +20,7 @@ from comp309.predictor.metrics import METRICS_FILE, Metrics
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import train
 from comp309.predictor.stages.features import FEATURE_COLUMNS
+from conftest import Repo
 from imblearn.pipeline import Pipeline as ImblearnPipeline
 
 
@@ -62,16 +63,10 @@ TRAIN_ROWS = 240
 """Few enough to fit in seconds, enough for both samplers and both labels."""
 
 
-def _train_small_frame(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> tuple[Path, str]:
-    """Write a synthetic training split and its lock; return the models dir and digest."""
-    processed = tmp_path / "processed"
+def _train_small_frame(repo: Repo) -> str:
+    """Write a synthetic training split and its lock; return the split's digest."""
+    processed = repo.processed
     processed.mkdir()
-    models = tmp_path / "models"
-    monkeypatch.setattr(train, "PROCESSED_DIR", processed)
-    monkeypatch.setattr(train, "MODELS_DIR", models)
 
     rng = np.random.default_rng(17)
     row_numbers = np.arange(TRAIN_ROWS)
@@ -87,16 +82,14 @@ def _train_small_frame(
         },
     )
     frame.to_csv(processed / train.TRAIN_FILE, index=False)
-    digest = _write_split_lock(processed, TRAIN_ROWS, int(frame[LABEL].sum()))
-    return models, digest
+    return _write_split_lock(processed, TRAIN_ROWS, int(frame[LABEL].sum()))
 
 
 @dataclass(frozen=True)
 class Trained:
     """Two module-wide ``train.run()`` calls, the first one's records, and both metrics files."""
 
-    root: Path
-    models: Path
+    repo: Repo
     digest: str
     workers: int
     records: tuple[logging.LogRecord, ...]
@@ -116,19 +109,18 @@ def trained(
     Both tests that read this fixture are marked ``slow``, so the extra seconds
     stay off the default run.
     """
-    root = tmp_path_factory.mktemp("train")
+    repo = Repo(tmp_path_factory.mktemp("train"))
     with pytest.MonkeyPatch.context() as patch:
-        models, digest = _train_small_frame(root, patch)
+        digest = _train_small_frame(repo)
         patch.setattr(train, "N_JOBS", 1)
         workers = train.N_JOBS
         with recording(train.log) as records:
-            train.run()
-        first_metrics = (models / METRICS_FILE).read_bytes()
-        train.run()
-        second_metrics = (models / METRICS_FILE).read_bytes()
+            train.run(processed_dir=repo.processed, models_dir=repo.models)
+        first_metrics = (repo.models / METRICS_FILE).read_bytes()
+        train.run(processed_dir=repo.processed, models_dir=repo.models)
+        second_metrics = (repo.models / METRICS_FILE).read_bytes()
     return Trained(
-        root,
-        models,
+        repo,
         digest,
         workers,
         tuple(records),
@@ -142,7 +134,7 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     trained: Trained,
 ) -> None:
     """Exercise both samplers, both targets, the control pair, and pickle prediction."""
-    models = trained.models
+    models = trained.repo.models
 
     metrics = Metrics.model_validate_json(trained.first_metrics)
     records = metrics.candidates
@@ -207,7 +199,7 @@ def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) 
     messages = [record.getMessage() for record in trained.records if record.levelno >= logging.INFO]
     scores = {record.id: record.cv_scores for record in metrics.candidates}
     assert messages[0] == (
-        f"train: reading {trained.root / 'processed' / train.TRAIN_FILE}, "
+        f"train: reading {trained.repo.processed / train.TRAIN_FILE}, "
         f"sha256 {trained.digest[:12]} (matches the lock)"
     )
     assert messages[1] == "train: 74 snap nodes, 2+ collisions each"
@@ -224,22 +216,18 @@ def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) 
     )
     assert re.fullmatch(
         rf"train: fitted {len(scores)} candidates in \d+\.\ds; bundles and {METRICS_FILE} "
-        rf"under {re.escape(str(trained.models))}/",
+        rf"under {re.escape(str(trained.repo.models))}/",
         messages[-1],
     )
 
 
-def test_train_refuses_a_training_file_that_does_not_match_the_split_lock(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_train_refuses_a_training_file_that_does_not_match_the_split_lock(repo: Repo) -> None:
     """A stale training file must not publish metrics under the locked digest."""
-    processed = tmp_path / "processed"
+    processed = repo.processed
     processed.mkdir()
-    monkeypatch.setattr(train, "PROCESSED_DIR", processed)
     (processed / train.TRAIN_FILE).write_text("stale\n", encoding="utf-8")
     _write_split_lock(processed, rows=1, positive=0)
     (processed / train.TRAIN_FILE).write_text("changed after the lock\n", encoding="utf-8")
 
     with pytest.raises(RuntimeError, match="does not match the digest"):
-        train.run()
+        train.run(processed_dir=repo.processed, models_dir=repo.models)

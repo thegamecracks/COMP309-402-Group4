@@ -4,7 +4,6 @@ import json
 import pickle
 from dataclasses import dataclass
 from hashlib import sha256
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -27,6 +26,7 @@ from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import evaluate
 from comp309.predictor.stages.features import FEATURE_COLUMNS
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
+from conftest import Repo
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -153,8 +153,17 @@ def _record(
     )
 
 
+def _run(repo: Repo) -> None:
+    """Run stage 6 against one synthetic repository."""
+    evaluate.run(
+        processed_dir=repo.processed,
+        models_dir=repo.models,
+        figures_dir=repo.figures,
+    )
+
+
 def _small_repo(
-    tmp_path: Path,
+    repo: Repo,
     monkeypatch: pytest.MonkeyPatch,
     *,
     test_digest: str | None = None,
@@ -162,15 +171,12 @@ def _small_repo(
     extra: tuple[str, ...] = (),
     bundle_features: tuple[str, ...] = FEATURE_COLUMNS,
     train_sha256: str = TRAIN_SHA256,
-) -> Path:
-    """Write a synthetic locked split and fitted matrix; return the models directory."""
-    processed = tmp_path / "processed"
+) -> None:
+    """Write a synthetic locked split and fitted matrix into ``repo``."""
+    processed = repo.processed
     processed.mkdir()
-    models = tmp_path / "models"
+    models = repo.models
     models.mkdir()
-    monkeypatch.setattr(evaluate, "PROCESSED_DIR", processed)
-    monkeypatch.setattr(evaluate, "MODELS_DIR", models)
-    monkeypatch.setattr(evaluate, "FIGURES_DIR", tmp_path / "figures")
     monkeypatch.setattr(evaluate, "BOOTSTRAP_DRAWS", 5)
     monkeypatch.setattr(evaluate, "N_JOBS", 1)
     monkeypatch.setattr(evaluate, "_limit_workers", lambda: None)
@@ -256,22 +262,20 @@ def _small_repo(
         ),
     )
     (models / METRICS_FILE).write_text(metrics.model_dump_json(indent=2) + "\n")
-    return models
 
 
 @dataclass(frozen=True)
 class Published:
     """One module-wide ``evaluate.run()``, the tree it wrote, and its style calls."""
 
-    root: Path
-    models: Path
+    repo: Repo
     style_calls: tuple[None, ...]
 
 
 @pytest.fixture(scope="module")
 def published(tmp_path_factory: pytest.TempPathFactory) -> Published:
     """Publish one evaluation for the tests that assert a different part of it."""
-    root = tmp_path_factory.mktemp("evaluate")
+    repo = Repo(tmp_path_factory.mktemp("evaluate"))
     style_calls: list[None] = []
     real_style = evaluate.apply_style
 
@@ -282,14 +286,14 @@ def published(tmp_path_factory: pytest.TempPathFactory) -> Published:
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(evaluate, "apply_style", _spy)
-        models = _small_repo(root, patch)
-        evaluate.run()
-    return Published(root, models, tuple(style_calls))
+        _small_repo(repo, patch)
+        _run(repo)
+    return Published(repo, tuple(style_calls))
 
 
 def test_evaluate_publishes_the_report_registry_and_figures(published: Published) -> None:
     """One run writes the three artifacts the API and the report read, plus the figures."""
-    models = published.models
+    models = published.repo.models
 
     manifest = json.loads((models / evaluate.MANIFEST_FILE).read_text())
     evaluation = json.loads((models / evaluate.EVALUATION_FILE).read_text())
@@ -308,7 +312,7 @@ def test_evaluate_publishes_the_report_registry_and_figures(published: Published
     assert (
         evaluation["test"]["sha256"]
         == sha256(
-            (published.root / "processed" / TEST_FILE).read_bytes(),
+            (published.repo.processed / TEST_FILE).read_bytes(),
         ).hexdigest()
     )
     duplicates = {
@@ -320,7 +324,7 @@ def test_evaluate_publishes_the_report_registry_and_figures(published: Published
 
     assert "## Recommendation" in report
     assert f"`{CONTROL_ID}`" in report
-    figures = published.root / "figures" / "evaluate"
+    figures = published.repo.figures / "evaluate"
     assert (figures / "roc-vru.png").is_file()
     assert (figures / "roc-control-ablation.png").is_file()
     for candidate_id in (*MATRIX_IDS, CONTROL_ID, CONTROL_CYCLIC_ID):
@@ -329,83 +333,83 @@ def test_evaluate_publishes_the_report_registry_and_figures(published: Published
 
 
 def test_evaluate_refuses_a_test_file_that_does_not_match_the_lock(
-    tmp_path: Path,
+    repo: Repo,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A hand-edited test partition would publish a score no split produced."""
-    _small_repo(tmp_path, monkeypatch, test_digest="c" * 64)
+    _small_repo(repo, monkeypatch, test_digest="c" * 64)
 
     with pytest.raises(RuntimeError, match="does not match the digest locked"):
-        evaluate.run()
+        _run(repo)
 
 
 def test_evaluate_refuses_a_missing_bundle(
-    tmp_path: Path,
+    repo: Repo,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A metrics entry with no pickle would be reported with another model's scores."""
-    _small_repo(tmp_path, monkeypatch, drop=(MATRIX_IDS[1],))
+    _small_repo(repo, monkeypatch, drop=(MATRIX_IDS[1],))
 
     with pytest.raises(RuntimeError, match=MATRIX_IDS[1]):
-        evaluate.run()
+        _run(repo)
 
 
 def test_evaluate_refuses_a_bundle_the_metrics_do_not_name(
-    tmp_path: Path,
+    repo: Repo,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A stale pickle means the directory and the published comparison disagree."""
-    _small_repo(tmp_path, monkeypatch, extra=("vru-logistic_regression-adasyn-unweighted",))
+    _small_repo(repo, monkeypatch, extra=("vru-logistic_regression-adasyn-unweighted",))
 
     with pytest.raises(RuntimeError, match="nothing names"):
-        evaluate.run()
+        _run(repo)
 
 
 def test_evaluate_refuses_a_bundle_fitted_on_other_features(
-    tmp_path: Path,
+    repo: Repo,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A bundle from an older feature set would score rows in the wrong order."""
     reordered = (FEATURE_COLUMNS[1], FEATURE_COLUMNS[0], *FEATURE_COLUMNS[2:])
-    _small_repo(tmp_path, monkeypatch, bundle_features=reordered)
+    _small_repo(repo, monkeypatch, bundle_features=reordered)
 
     with pytest.raises(RuntimeError, match="was fitted on"):
-        evaluate.run()
+        _run(repo)
 
 
 def test_evaluate_refuses_metrics_measured_on_another_training_split(
-    tmp_path: Path,
+    repo: Repo,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Scores from a matrix fitted on different rows cannot be compared to this test set."""
-    _small_repo(tmp_path, monkeypatch, train_sha256="d" * 64)
+    _small_repo(repo, monkeypatch, train_sha256="d" * 64)
 
     with pytest.raises(MetricsError, match="different"):
-        evaluate.run()
+        _run(repo)
 
 
 def test_evaluate_refuses_a_missing_metrics_document(
-    tmp_path: Path,
+    repo: Repo,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Without stage 5's record there is no candidate list to score."""
-    models = _small_repo(tmp_path, monkeypatch)
-    (models / METRICS_FILE).unlink()
+    _small_repo(repo, monkeypatch)
+    (repo.models / METRICS_FILE).unlink()
 
     with pytest.raises(MetricsError, match="is missing"):
-        evaluate.run()
+        _run(repo)
 
 
 def test_evaluate_refuses_metrics_that_are_not_a_document(
-    tmp_path: Path,
+    repo: Repo,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A record from another schema names no candidates this stage can score."""
-    models = _small_repo(tmp_path, monkeypatch)
-    (models / METRICS_FILE).write_text('{"candidates": []}\n', encoding="utf-8")
+    _small_repo(repo, monkeypatch)
+    (repo.models / METRICS_FILE).write_text('{"candidates": []}\n', encoding="utf-8")
 
     with pytest.raises(MetricsError, match="not a metrics document"):
-        evaluate.run()
+        _run(repo)
 
 
 def test_evaluate_applies_the_shared_figure_style(published: Published) -> None:

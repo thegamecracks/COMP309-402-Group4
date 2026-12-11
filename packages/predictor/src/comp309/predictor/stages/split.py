@@ -1,6 +1,7 @@
 """Stage 4 — write and lock the train and test partitions before fitting."""
 
 import logging
+from pathlib import Path
 from time import perf_counter
 from typing import Final
 
@@ -29,10 +30,10 @@ RANDOM_STATE: Final = 42
 STRATIFY_COLUMNS: Final = (LABEL,)
 
 
-def run() -> None:
+def run(*, processed_dir: Path = PROCESSED_DIR) -> None:
     """Split the stage 3 feature frame and lock the partition statistics."""
     started = perf_counter()
-    source = PROCESSED_DIR / FEATURES_FILE
+    source = processed_dir / FEATURES_FILE
     if not source.is_file():
         raise FileNotFoundError(
             f"{source} is missing. Run `uv run comp309-predictor features` first.",
@@ -62,7 +63,7 @@ def run() -> None:
     train_indices, test_indices = next(splitter.split(frame, frame.loc[:, list(STRATIFY_COLUMNS)]))
     train, test = frame.iloc[train_indices], frame.iloc[test_indices]
 
-    with staging_dir(PROCESSED_DIR) as temporary:
+    with staging_dir(processed_dir) as temporary:
         write_gzip_csv(train, temporary / TRAIN_FILE)
         write_gzip_csv(test, temporary / TEST_FILE)
         checksums = {filename: digest(temporary / filename) for filename in PARTITION_FILES}
@@ -88,13 +89,13 @@ def run() -> None:
         )
 
         manifest = stats.model_dump_json(indent=2) + "\n"
-        lock = PROCESSED_DIR / SPLIT_STATS_FILE
+        lock = processed_dir / SPLIT_STATS_FILE
 
         if lock.exists():
-            require(stats, PROCESSED_DIR)
+            require(stats, processed_dir)
             log.info("split: verified the lock in %s", lock)
         else:
-            if any((PROCESSED_DIR / name).exists() for name in PARTITION_FILES):
+            if any((processed_dir / name).exists() for name in PARTITION_FILES):
                 raise RuntimeError(f"Existing partitions have no split stats in {lock}.")
             (temporary / SPLIT_STATS_FILE).write_text(manifest, encoding="utf-8")
             # Record the expected outputs before publishing either partition so a rerun
@@ -102,10 +103,10 @@ def run() -> None:
             (temporary / SPLIT_STATS_FILE).rename(lock)
             log.info("split: wrote %s", lock)
 
-        published = [PROCESSED_DIR / filename for filename in PARTITION_FILES]
+        published = [processed_dir / filename for filename in PARTITION_FILES]
         for path in published:
             if path.exists():
-                verify(path.name, PROCESSED_DIR)
+                verify(path.name, processed_dir)
                 log.info("split: kept %s, which already matches the lock", path)
             else:
                 (temporary / path.name).rename(path)

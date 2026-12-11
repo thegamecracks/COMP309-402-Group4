@@ -75,16 +75,21 @@ BOOTSTRAP_DRAWS: Final = 1000
 LABELS: Final = (LABEL, SECONDARY_LABEL)
 
 
-def run() -> None:
+def run(
+    *,
+    processed_dir: Path = PROCESSED_DIR,
+    models_dir: Path = MODELS_DIR,
+    figures_dir: Path = FIGURES_DIR,
+) -> None:
     """Read the locked test partition, score every bundle, and publish the report."""
     started = perf_counter()
-    locked = verify(TEST_FILE, PROCESSED_DIR)
+    locked = verify(TEST_FILE, processed_dir)
     source, stats, test_sha256 = locked.path, locked.stats, locked.sha256
-    metrics = _read_metrics(stats)
+    metrics = _read_metrics(stats, models_dir)
 
     records = metrics.candidates
     ids = [record.id for record in records]
-    bundles = _load_bundles(ids)
+    bundles = _load_bundles(ids, models_dir)
 
     columns = [*FEATURE_COLUMNS, *LABELS]
     test = pd.read_csv(source, usecols=columns)
@@ -146,11 +151,11 @@ def run() -> None:
     manifest = _manifest(evaluation, records)
 
     started_figures = perf_counter()
-    with staging_dir(FIGURES_DIR) as staging:
+    with staging_dir(figures_dir) as staging:
         target = staging / EVALUATE_DIR
         target.mkdir()
         count = _write_figures(target, candidates, probabilities, targets)
-        published = FIGURES_DIR / EVALUATE_DIR
+        published = figures_dir / EVALUATE_DIR
         if published.exists():
             shutil.rmtree(published)
         target.replace(published)
@@ -161,7 +166,7 @@ def run() -> None:
         perf_counter() - started_figures,
     )
 
-    with staging_dir(MODELS_DIR) as output:
+    with staging_dir(models_dir) as output:
         (output / EVALUATION_FILE).write_text(
             evaluation.model_dump_json(indent=2) + "\n",
             encoding="utf-8",
@@ -175,14 +180,14 @@ def run() -> None:
             encoding="utf-8",
         )
         for filename in (EVALUATION_FILE, MANIFEST_FILE, COMPARISON_FILE):
-            (output / filename).replace(MODELS_DIR / filename)
-            log.debug("evaluate: published %s", MODELS_DIR / filename)
+            (output / filename).replace(models_dir / filename)
+            log.debug("evaluate: published %s", models_dir / filename)
     log.info(
         "evaluate: published %s, %s, and %s under %s/",
         COMPARISON_FILE,
         MANIFEST_FILE,
         EVALUATION_FILE,
-        MODELS_DIR,
+        models_dir,
     )
     log.info(
         "evaluate: evaluated %s candidates in %.1fs",
@@ -191,9 +196,9 @@ def run() -> None:
     )
 
 
-def _read_metrics(stats: SplitStats) -> Metrics:
+def _read_metrics(stats: SplitStats, models_dir: Path) -> Metrics:
     """Read stage 5's metrics and check they describe the training split stage 4 locked."""
-    path = MODELS_DIR / METRICS_FILE
+    path = models_dir / METRICS_FILE
     metrics = read(path)
     if metrics.train_sha256 != stats.sha256[TRAIN_FILE]:
         raise MetricsError(
@@ -203,9 +208,9 @@ def _read_metrics(stats: SplitStats) -> Metrics:
     return metrics
 
 
-def _load_bundles(ids: list[str]) -> dict[str, ModelBundle]:
+def _load_bundles(ids: list[str], models_dir: Path) -> dict[str, ModelBundle]:
     """Load one bundle per published candidate, and refuse one fitted on other inputs."""
-    bundles = load_bundles(ids, MODELS_DIR)
+    bundles = load_bundles(ids, models_dir)
     for candidate_id, bundle in bundles.items():
         if bundle.features != FEATURE_COLUMNS:
             raise RuntimeError(

@@ -115,10 +115,10 @@ CANDIDATES: Final = (
 )
 
 
-def run() -> None:
+def run(*, processed_dir: Path = PROCESSED_DIR, models_dir: Path = MODELS_DIR) -> None:
     """Read the training split, fit the matrix and controls, and publish their artifacts."""
     started = perf_counter()
-    locked = verify(TRAIN_FILE, PROCESSED_DIR)
+    locked = verify(TRAIN_FILE, processed_dir)
     source, train_sha256 = locked.path, locked.sha256
     log.info("train: reading %s, sha256 %s (matches the lock)", source, train_sha256[:12])
     columns = [*FEATURE_COLUMNS, *LABELS]
@@ -150,7 +150,7 @@ def run() -> None:
         f"{minimum_node_collisions:,}",
     )
 
-    with staging_dir(MODELS_DIR) as output, threadpool_limits(limits=BLAS_THREADS):
+    with staging_dir(models_dir) as output, threadpool_limits(limits=BLAS_THREADS):
         _limit_workers()
         # The same fold's preprocessing and resampling can be reused by each search trial
         # and by the matching weighted/unweighted candidate.
@@ -213,16 +213,16 @@ def run() -> None:
         )
         for candidate in CANDIDATES:
             filename = f"{candidate.id}.pkl"
-            (output / filename).replace(MODELS_DIR / filename)
-            log.debug("train: published %s", MODELS_DIR / filename)
-        (output / METRICS_FILE).replace(MODELS_DIR / METRICS_FILE)
-        log.debug("train: published %s", MODELS_DIR / METRICS_FILE)
+            (output / filename).replace(models_dir / filename)
+            log.debug("train: published %s", models_dir / filename)
+        (output / METRICS_FILE).replace(models_dir / METRICS_FILE)
+        log.debug("train: published %s", models_dir / METRICS_FILE)
     log.info(
         "train: fitted %s candidates in %.1fs; bundles and %s under %s/",
         len(records),
         perf_counter() - started,
         METRICS_FILE,
-        MODELS_DIR,
+        models_dir,
     )
 
 

@@ -3,11 +3,50 @@
 import logging
 from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
+from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd
 import pytest
 from comp309.predictor.data import load_raw
 from comp309.predictor.stages.clean import CleanStats, clean
+
+
+@dataclass(frozen=True)
+class Repo:
+    """A temporary repository root and the three artifact directories a stage writes.
+
+    The names match the keyword each stage's ``run`` takes, so a test passes
+    ``repo.processed`` to the stage that reads and writes it instead of rewriting
+    a module constant from outside.
+    """
+
+    root: Path
+
+    @property
+    def processed(self) -> Path:
+        """Where stages 2 to 6 read and write their data artifacts."""
+        return self.root / "processed"
+
+    @property
+    def models(self) -> Path:
+        """Where stages 5 and 6 publish the bundles and derived documents."""
+        return self.root / "models"
+
+    @property
+    def figures(self) -> Path:
+        """Where stages 1 and 6 publish their figures."""
+        return self.root / "figures"
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Repo:
+    """Return one test's artifact directories, none of them created yet.
+
+    A stage creates its own output root, so leaving them absent keeps a test
+    that asserts nothing was written able to tell that from an empty directory.
+    """
+    return Repo(tmp_path)
 
 
 class _Recorder(logging.Handler):

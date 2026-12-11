@@ -1,4 +1,4 @@
-// Run ./scripts/orval.sh or manually with `bun run orval`
+// `bun run orval:generate`
 // https://orval.dev/docs/guides/solid-query
 import { camel } from '@orval/core';
 import { defineConfig } from 'orval';

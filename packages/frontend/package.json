@@ -13,6 +13,7 @@
     "test": "rstest",
     "test:watch": "rstest --watch",
     "typecheck": "tsc --noEmit",
+    "orval:generate": "bash scripts/orval.sh",
     "orval:vendor": "bun run scripts/vendor-orval.ts"
   },
   "dependencies": {

@@ -25,7 +25,7 @@ branch = true
 source_pkgs = ["comp309"]
 
 [tool.pytest]
-addopts = ["--cov", "--cov-report=", "-n", "4", "--dist", "loadscope", "-m", "not slow"]
+addopts = ["--cov", "--cov-report=term", "-n", "4", "--dist", "loadscope", "-m", "not slow"]
 anyio_mode = "auto"
 markers = ["slow: reads the committed snapshot end to end; excluded from the default run"]
 testpaths = ["packages/*/tests"]

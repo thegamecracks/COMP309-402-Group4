@@ -45,6 +45,9 @@ def _record(**overrides: Any) -> CandidateRecord:
             recall=0.58,
             f1=0.11,
         ),
+        "threshold": 0.184,
+        "threshold_objective": "f1",
+        "threshold_folds": 3,
     }
     fields.update(overrides)
     return CandidateRecord(**fields)
@@ -191,6 +194,30 @@ def test_cv_scores_rejects_a_score_outside_zero_one() -> None:
             recall=0.58,
             f1=0.11,
         )
+
+
+def test_a_record_rejects_a_threshold_outside_the_unit_interval() -> None:
+    """A cutoff is a probability, so a number outside [0, 1] names no operating point."""
+    with pytest.raises(ValidationError, match="less than or equal to 1"):
+        _record(threshold=1.5)
+
+
+def test_a_record_rejects_an_objective_the_scan_does_not_maximize() -> None:
+    """The objective is recorded rather than assumed, so an unnamed one is a schema error."""
+    with pytest.raises(ValidationError, match="threshold_objective"):
+        _record(threshold_objective="accuracy")
+
+
+def test_a_record_rejects_a_single_fold_threshold() -> None:
+    """One fold is not out-of-fold: the cutoff would be measured on rows it was fitted on."""
+    with pytest.raises(ValidationError, match="greater than or equal to 2"):
+        _record(threshold_folds=1)
+
+
+def test_the_document_rejects_a_threshold_selected_on_other_folds() -> None:
+    """The cutoff and the validation scores beside it must describe one fold split."""
+    with pytest.raises(ValidationError, match="not the document's"):
+        _document(_record(threshold_folds=5))
 
 
 def test_the_document_rejects_a_repeated_candidate() -> None:

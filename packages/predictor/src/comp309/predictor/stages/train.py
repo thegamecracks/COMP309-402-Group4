@@ -1,4 +1,9 @@
-"""Stage 5 — fit and serialize the ADR 0008 model matrix using the locked training split."""
+"""Stage 5 — fit and serialize the ADR 0008 model matrix using the locked training split.
+
+The matrix is fitted here and each candidate's served decision threshold is selected here
+too, from out-of-fold predictions on the same rows (ADR 0010), so no cutoff is ever chosen
+against the locked test partition. Stage 6 publishes both.
+"""
 
 import logging
 import pickle
@@ -9,6 +14,7 @@ from time import perf_counter
 from typing import Final, cast
 
 import imblearn
+import numpy as np
 import pandas as pd
 import sklearn
 from comp309.predictor.artifacts import (
@@ -19,6 +25,7 @@ from comp309.predictor.artifacts import (
     staging_dir,
 )
 from comp309.predictor.columns import FEATURE_COLUMNS
+from comp309.predictor.evaluation import FloatArray
 from comp309.predictor.execution import BLAS_THREADS, N_JOBS, pinned
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import RANDOM_STATE, verify
@@ -37,15 +44,17 @@ from comp309.predictor.metrics import (
 )
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
 from comp309.predictor.snap import choose_threshold, measure_counts
+from comp309.predictor.threshold import Choice, f1_at, select_threshold
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from imblearn.over_sampling import ADASYN, SMOTE
 from imblearn.pipeline import Pipeline as ImblearnPipeline
 from joblib import Memory, Parallel, delayed
+from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, make_scorer, precision_score
-from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold
+from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, cross_val_predict
 from sklearn.neighbors import NearestNeighbors
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
@@ -112,6 +121,20 @@ CANDIDATES: Final = (
 )
 
 
+@dataclass(frozen=True)
+class Tuned:
+    """One fitted candidate and the out-of-fold evidence behind its cutoff."""
+
+    record: CandidateRecord
+    """The entry `metrics.json` publishes, threshold included."""
+    out_of_fold_f1: float
+    """The F1 the cutoff scored on the rows it was selected from."""
+    flagged_rate: float
+    """The share of training rows the cutoff calls positive."""
+    fold_f1: tuple[float, ...]
+    """Each fold's F1 at the selected cutoff, so a cutoff resting on one fold shows."""
+
+
 def run(*, processed_dir: Path = PROCESSED_DIR, models_dir: Path = MODELS_DIR) -> None:
     """Read the training split, fit the matrix, and publish their artifacts."""
     started = perf_counter()
@@ -168,7 +191,7 @@ def run(*, processed_dir: Path = PROCESSED_DIR, models_dir: Path = MODELS_DIR) -
         # is worth reading before the next one finishes. Only the parent logs, because a
         # worker process cannot carry this process's handler.
         by_id: dict[str, CandidateRecord] = {}
-        for record in Parallel(n_jobs=N_JOBS, batch_size=1, return_as="generator_unordered")(
+        for tuned in Parallel(n_jobs=N_JOBS, batch_size=1, return_as="generator_unordered")(
             delayed(_fit_bundle)(
                 candidate,
                 features,
@@ -181,11 +204,20 @@ def run(*, processed_dir: Path = PROCESSED_DIR, models_dir: Path = MODELS_DIR) -
             )
             for candidate in order
         ):
+            record = tuned.record
             log.info(
-                "train: finished %s (average precision %.3f, f1 %.3f)",
+                "train: finished %s (average precision %.3f, f1 %.3f); serves at %.3f",
                 record.id,
                 record.cv_scores.average_precision,
                 record.cv_scores.f1,
+                record.threshold,
+            )
+            log.debug(
+                "train:   %s flags %.1f%% of the training rows; out-of-fold f1 %.3f, by fold %s",
+                record.id,
+                100 * tuned.flagged_rate,
+                tuned.out_of_fold_f1,
+                ", ".join(f"{score:.3f}" for score in tuned.fold_f1),
             )
             by_id[record.id] = record
         records = [by_id[candidate.id] for candidate in CANDIDATES]
@@ -246,13 +278,13 @@ def _fit_bundle(
     categories: dict[str, tuple[CategoryValue, ...]],
     bounds: dict[str, tuple[float, float]],
     nodes: tuple[Node, ...],
-) -> CandidateRecord:
-    """Fit one candidate, pickle its bundle into ``output``, and return its metrics record."""
-    pipeline, record = _fit(candidate, features, target, memory)
+) -> Tuned:
+    """Fit one candidate, pickle its bundle into ``output``, and return its record."""
+    pipeline, tuned = _fit(candidate, features, target, memory)
     bundle = ModelBundle(pipeline, FEATURE_COLUMNS, categories, bounds, nodes)
     with (output / f"{candidate.id}.pkl").open("wb") as handle:
         pickle.dump(bundle, handle, protocol=pickle.HIGHEST_PROTOCOL)
-    return record
+    return tuned
 
 
 def _sampling(pipeline: FittedPipeline) -> dict[str, JsonValue] | None:
@@ -307,7 +339,7 @@ def _fit(
     features: pd.DataFrame,
     target: pd.Series,
     memory: Memory,
-) -> tuple[FittedPipeline, CandidateRecord]:
+) -> tuple[FittedPipeline, Tuned]:
     class_weight = "balanced" if candidate.tier == "weighted" else None
     if candidate.algorithm == "logistic_regression":
         estimator = LogisticRegression(
@@ -338,36 +370,88 @@ def _fit(
         if candidate.resampled
         else Pipeline(steps, memory=memory)
     )
+    # One splitter for the search and for the out-of-fold threshold pass, so the cutoff is
+    # selected on exactly the folds the scores beside it were validated on.
+    cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
     search = RandomizedSearchCV(
         pipeline,
         params,
         n_iter=SEARCH_ITERATIONS,
         scoring=SCORING,
         refit=REFIT_METRIC,
-        cv=StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE),
+        cv=cv,
         random_state=RANDOM_STATE,
         error_score="raise",
     )
     search.fit(features, target)
     fitted = search.best_estimator_
     fitted.memory = None
-    return fitted, CandidateRecord(
-        id=candidate.id,
-        artifact=f"{candidate.id}.pkl",
-        label=candidate.label,
-        algorithm=candidate.algorithm,
-        tier=candidate.tier,
-        class_weight=class_weight,
-        encoding=candidate.encoding,
-        random_state=RANDOM_STATE,
-        search_space=params,
-        search_iterations=search.n_iter,
-        parameters=fitted.named_steps["model"].get_params(deep=False),
-        sampling=_sampling(fitted),
-        cv_scores=CvScores(
-            **{
-                metric: float(search.cv_results_[f"mean_test_{metric}"][search.best_index_])
-                for metric in SCORING
-            },
+    choice, probabilities = _out_of_fold(fitted, features, target, memory, cv)
+    tuned = Tuned(
+        record=CandidateRecord(
+            id=candidate.id,
+            artifact=f"{candidate.id}.pkl",
+            label=candidate.label,
+            algorithm=candidate.algorithm,
+            tier=candidate.tier,
+            class_weight=class_weight,
+            encoding=candidate.encoding,
+            random_state=RANDOM_STATE,
+            search_space=params,
+            search_iterations=search.n_iter,
+            parameters=fitted.named_steps["model"].get_params(deep=False),
+            sampling=_sampling(fitted),
+            cv_scores=CvScores(
+                **{
+                    metric: float(search.cv_results_[f"mean_test_{metric}"][search.best_index_])
+                    for metric in SCORING
+                },
+            ),
+            threshold=choice.threshold,
+            threshold_objective="f1",
+            threshold_folds=CV_FOLDS,
         ),
+        out_of_fold_f1=choice.f1,
+        flagged_rate=choice.flagged_rate,
+        fold_f1=_fold_f1(cv, features, target, probabilities, choice.threshold),
+    )
+    return fitted, tuned
+
+
+def _out_of_fold(
+    fitted: FittedPipeline,
+    features: pd.DataFrame,
+    target: pd.Series,
+    memory: Memory,
+    cv: StratifiedKFold,
+) -> tuple[Choice, FloatArray]:
+    """Score every training row from a fold that did not fit on it, then pick the cutoff.
+
+    The pass refits the selected parameters on the search's own folds, so a row's
+    probability comes from a model that never saw that row (ADR 0010). The encoder and
+    sampler fits are shared with the search through the pipeline's cache, so only the
+    estimators are fitted a second time.
+    """
+    scoring = clone(fitted)
+    scoring.memory = memory
+    predicted = cross_val_predict(scoring, features, target, cv=cv, method="predict_proba")
+    positive = np.flatnonzero(np.asarray(fitted.classes_) == 1)
+    if positive.size != 1:
+        raise ValueError(f"the fitted pipeline has {positive.size} positive classes, not 1")
+    probabilities = np.asarray(predicted[:, int(positive[0])], dtype=np.float64)
+    return select_threshold(target.to_numpy(dtype=bool), probabilities), probabilities
+
+
+def _fold_f1(
+    cv: StratifiedKFold,
+    features: pd.DataFrame,
+    target: pd.Series,
+    probabilities: FloatArray,
+    threshold: float,
+) -> tuple[float, ...]:
+    """Return each fold's F1 at the selected cutoff, so a cutoff resting on one fold shows."""
+    observed = target.to_numpy(dtype=bool)
+    return tuple(
+        f1_at(observed[test], probabilities[test], threshold)
+        for _, test in cv.split(features, target)
     )

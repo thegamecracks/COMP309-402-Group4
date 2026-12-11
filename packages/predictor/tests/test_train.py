@@ -192,6 +192,9 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         after = restored.pipeline.predict_proba(held_out)
         np.testing.assert_array_equal(before, after)
         assert set(record.cv_scores.model_dump()) == set(train.SCORING)
+        assert 0 <= record.threshold <= 1
+        assert record.threshold_objective == "f1"
+        assert record.threshold_folds == train.CV_FOLDS
         assert record.search_space == _expected_search_space(record.algorithm)
         assert record.search_iterations == train.SEARCH_ITERATIONS
         assert record.class_weight == ("balanced" if record.tier == "weighted" else None)
@@ -211,7 +214,7 @@ def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) 
     """Report a fit as it lands, then close with the total the matrix took."""
     metrics = Metrics.model_validate_json(trained.first_metrics)
     messages = [record.getMessage() for record in trained.records if record.levelno >= logging.INFO]
-    scores = {record.id: record.cv_scores for record in metrics.candidates}
+    records = {record.id: record for record in metrics.candidates}
     assert messages[0] == (
         f"train: reading {trained.repo.processed / TRAIN_FILE}, "
         f"sha256 {trained.digest[:12]} (matches the lock)"
@@ -220,19 +223,33 @@ def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) 
 
     dispatch = messages[2]
     assert dispatch.startswith(
-        f"train: fitting {len(scores)} candidates on {trained.workers} workers: ",
+        f"train: fitting {len(records)} candidates on {trained.workers} workers: ",
     )
-    assert sorted(dispatch.partition("workers: ")[2].split(", ")) == sorted(scores)
+    assert sorted(dispatch.partition("workers: ")[2].split(", ")) == sorted(records)
     assert sorted(messages[3:-1]) == sorted(
-        f"train: finished {name} "
-        f"(average precision {record.average_precision:.3f}, f1 {record.f1:.3f})"
-        for name, record in scores.items()
+        f"train: finished {name} (average precision {record.cv_scores.average_precision:.3f}, "
+        f"f1 {record.cv_scores.f1:.3f}); serves at {record.threshold:.3f}"
+        for name, record in records.items()
     )
     assert re.fullmatch(
-        rf"train: fitted {len(scores)} candidates in \d+\.\ds; bundles and {METRICS_FILE} "
+        rf"train: fitted {len(records)} candidates in \d+\.\ds; bundles and {METRICS_FILE} "
         rf"under {re.escape(str(trained.repo.models))}/",
         messages[-1],
     )
+
+
+@pytest.mark.slow
+def test_each_candidate_logs_the_evidence_behind_its_cutoff(trained: Trained) -> None:
+    """A worker cannot log, so the parent reports the out-of-fold detail it was handed."""
+    metrics = Metrics.model_validate_json(trained.first_metrics)
+    details = [record.getMessage() for record in trained.records if record.levelno == logging.DEBUG]
+    fold = r"\d\.\d{3}"
+    for record in metrics.candidates:
+        pattern = (
+            rf"train:   {re.escape(record.id)} flags \d+\.\d% of the training rows; "
+            rf"out-of-fold f1 {fold}, by fold {', '.join([fold] * train.CV_FOLDS)}"
+        )
+        assert any(re.fullmatch(pattern, message) for message in details), record.id
 
 
 def test_the_matrix_covers_every_cell_once_and_one_encoding_ablation() -> None:

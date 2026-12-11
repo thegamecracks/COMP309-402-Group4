@@ -1,11 +1,12 @@
 """The ``metrics.json`` document stage 5 publishes and stage 6 reads.
 
 Stage 5 records one entry per candidate — the factors it was fitted with, the tuning
-evidence, and its cross-validated scores — and stage 6 derives ``evaluation.json`` and
-``manifest.json`` from that file. Every other artifact crosses its seam as a strict model
-(``SplitStats``, ``Evaluation``, ``Manifest``), so this one does too: the document is
-closed to keys the schema does not name and it reconciles with itself, so a misspelled
-key is a schema error at the seam rather than a ``KeyError`` at report time.
+evidence, its cross-validated scores, and the decision threshold it serves at — and stage
+6 derives ``evaluation.json`` and ``manifest.json`` from that file. Every other artifact
+crosses its seam as a strict model (``SplitStats``, ``Evaluation``, ``Manifest``), so this
+one does too: the document is closed to keys the schema does not name and it reconciles
+with itself, so a misspelled key is a schema error at the seam rather than a ``KeyError``
+at report time.
 
 The document is pydantic only. Both stages import it, so it carries no pandas, numpy, or
 scikit-learn import of its own.
@@ -32,6 +33,7 @@ __all__ = (
     "Execution",
     "Metrics",
     "MetricsError",
+    "ThresholdObjective",
     "Tier",
     "Validation",
     "candidate_id",
@@ -44,6 +46,9 @@ type Algorithm = Literal["logistic_regression", "decision_tree"]
 type Tier = Literal["smote", "adasyn", "weighted", "none"]
 type Encoding = Literal["onehot", "cyclic"]
 """The factor values a candidate id names, in the order ADR 0008 lists them."""
+
+type ThresholdObjective = Literal["f1"]
+"""What a candidate's cutoff maximizes; ADR 0010 fixes it at F1."""
 
 RESAMPLED_TIERS: Final = ("smote", "adasyn")
 """The tiers that balance with a sampler, which is also the set that cannot weight."""
@@ -79,6 +84,12 @@ class CandidateRecord(Artifact):
     parameters: dict[str, JsonValue]
     sampling: dict[str, JsonValue] | None
     cv_scores: CvScores
+    threshold: Annotated[float, Field(ge=0, le=1)]
+    """The probability at or above which the candidate calls a row positive."""
+    threshold_objective: ThresholdObjective
+    """What the cutoff was chosen to maximize, so a number never arrives unexplained."""
+    threshold_folds: Annotated[int, Field(ge=2)]
+    """The folds the out-of-fold cutoff was selected on; ADR 0010 keeps it off `test.*`."""
 
     @property
     def resampled(self) -> bool:
@@ -158,6 +169,13 @@ class Metrics(Artifact):
             raise ValueError(
                 f"refit_metric {self.validation.refit_metric!r} names none of {named}",
             )
+        for candidate in self.candidates:
+            if candidate.threshold_folds != self.validation.folds:
+                raise ValueError(
+                    f"{candidate.id} selected its threshold on "
+                    f"{candidate.threshold_folds} folds, not the document's "
+                    f"{self.validation.folds}",
+                )
         return self
 
 

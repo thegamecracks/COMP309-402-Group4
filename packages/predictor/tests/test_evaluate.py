@@ -159,6 +159,9 @@ def _record(
             recall=0.0,
             f1=0.0,
         ),
+        threshold=0.2,
+        threshold_objective="f1",
+        threshold_folds=3,
     )
 
 

@@ -13,7 +13,7 @@
     "test": "rstest",
     "test:watch": "rstest --watch",
     "typecheck": "tsc --noEmit",
-    "vendor:orval": "bun run scripts/vendor-orval.ts"
+    "orval:vendor": "bun run scripts/vendor-orval.ts"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",

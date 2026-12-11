@@ -36,7 +36,7 @@ git checkout e8da3ceda63eea79a64736b8dcb44d82d937f818
 bun install
 bun run build:release
 cd -
-bun run --filter comp309-frontend vendor:orval ~/Documents/GitHub/orval
+bun run --filter comp309-frontend orval:vendor ~/Documents/GitHub/orval
 bun install
 ```
 

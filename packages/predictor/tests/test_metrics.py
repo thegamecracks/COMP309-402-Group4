@@ -1,16 +1,21 @@
-"""The metrics document's schema and the rules it reconciles with itself."""
+"""The metrics document's schema, the rules it reconciles with itself, and how it is read."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
+from comp309.predictor.artifacts import MODELS_DIR
 from comp309.predictor.label import LABEL
 from comp309.predictor.metrics import (
+    METRICS_FILE,
     CandidateRecord,
     CvScores,
     Execution,
     Metrics,
+    MetricsError,
     Validation,
     candidate_id,
+    read,
 )
 from pydantic import ValidationError
 
@@ -173,3 +178,25 @@ def test_the_document_rejects_a_refit_metric_the_scores_do_not_carry() -> None:
             **document.model_dump(exclude={"validation"}),
             validation=Validation(folds=3, refit_metric="accuracy"),
         )
+
+
+def test_read_rejects_a_missing_document(tmp_path: Path) -> None:
+    """A missing file names the stage that writes it rather than raising a bare OSError."""
+    with pytest.raises(MetricsError, match="is missing"):
+        read(tmp_path / METRICS_FILE)
+
+
+def test_read_rejects_a_document_that_does_not_validate(tmp_path: Path) -> None:
+    """A record from another schema is a repair to run, not a traceback."""
+    path = tmp_path / METRICS_FILE
+    path.write_text('{"candidates": []}\n', encoding="utf-8")
+
+    with pytest.raises(MetricsError, match="not a metrics document"):
+        read(path)
+
+
+def test_the_committed_metrics_document_validates() -> None:
+    """A schema change that forgets to migrate the artifact fails here, not at stage 6."""
+    document = read(MODELS_DIR / METRICS_FILE)
+
+    assert document.candidates

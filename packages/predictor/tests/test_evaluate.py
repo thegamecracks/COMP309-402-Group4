@@ -11,6 +11,18 @@ import pandas as pd
 import pytest
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import SPLIT_STATS_FILE, TEST_FILE, TRAIN_FILE, SplitStats
+from comp309.predictor.metrics import (
+    METRICS_FILE,
+    Algorithm,
+    Balance,
+    CandidateRecord,
+    CvScores,
+    Encoding,
+    Execution,
+    Metrics,
+    MetricsError,
+    Validation,
+)
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import evaluate
 from comp309.predictor.stages.features import FEATURE_COLUMNS
@@ -110,23 +122,35 @@ def _bundle(pipeline: Pipeline, *, features: tuple[str, ...] = FEATURE_COLUMNS) 
     )
 
 
-def _record(candidate_id: str, *, balance: str, encoding: str, weighted: bool) -> dict[str, object]:
-    return {
-        "id": candidate_id,
-        "artifact": f"{candidate_id}.pkl",
-        "served": balance != "passthrough",
-        "label": LABEL,
-        "algorithm": candidate_id.split("-")[1],
-        "balance": balance,
-        "class_weight": "balanced" if weighted else None,
-        "encoding": encoding,
-        "random_state": 42,
-        "search_space": {},
-        "search_iterations": 1,
-        "parameters": {},
-        "sampling": None,
-        "cv_scores": {"average_precision": 0.05},
-    }
+def _record(
+    candidate_id: str,
+    *,
+    algorithm: Algorithm,
+    balance: Balance,
+    encoding: Encoding,
+    weighted: bool,
+) -> CandidateRecord:
+    return CandidateRecord(
+        id=candidate_id,
+        artifact=f"{candidate_id}.pkl",
+        label=LABEL,
+        algorithm=algorithm,
+        balance=balance,
+        class_weight="balanced" if weighted else None,
+        encoding=encoding,
+        random_state=42,
+        search_space={},
+        search_iterations=1,
+        parameters={},
+        sampling=None,
+        cv_scores=CvScores(
+            average_precision=0.05,
+            roc_auc=0.5,
+            precision=0.0,
+            recall=0.0,
+            f1=0.0,
+        ),
+    )
 
 
 def _small_repo(
@@ -192,27 +216,46 @@ def _small_repo(
         with (models / f"{candidate_id}.pkl").open("wb") as handle:
             pickle.dump(cyclic, handle, protocol=pickle.HIGHEST_PROTOCOL)
 
-    metrics = {
-        "train_rows": TRAIN_ROWS,
-        "train_sha256": train_sha256,
-        "random_state": 42,
-        "versions": {"scikit_learn": "1.9.1", "imbalanced_learn": "0.14.2"},
-        "execution": {"n_jobs": 1, "blas_threads": 1},
-        "minimum_node_collisions": 3,
-        "validation": {"folds": 3, "refit_metric": "average_precision"},
-        "candidates": [
-            _record(MATRIX_IDS[0], balance="smote", encoding="cyclic", weighted=False),
-            _record(MATRIX_IDS[1], balance="smote", encoding="cyclic", weighted=True),
-            _record(CONTROL_ID, balance="passthrough", encoding="onehot", weighted=False),
+    metrics = Metrics(
+        train_rows=TRAIN_ROWS,
+        train_sha256=train_sha256,
+        random_state=42,
+        versions={"scikit_learn": "1.9.1", "imbalanced_learn": "0.14.2"},
+        execution=Execution(n_jobs=1, blas_threads=1),
+        minimum_node_collisions=3,
+        validation=Validation(folds=3, refit_metric="average_precision"),
+        candidates=(
+            _record(
+                MATRIX_IDS[0],
+                algorithm="decision_tree",
+                balance="smote",
+                encoding="cyclic",
+                weighted=False,
+            ),
+            _record(
+                MATRIX_IDS[1],
+                algorithm="decision_tree",
+                balance="smote",
+                encoding="cyclic",
+                weighted=True,
+            ),
+            _record(
+                CONTROL_ID,
+                algorithm="logistic_regression",
+                balance="passthrough",
+                encoding="onehot",
+                weighted=False,
+            ),
             _record(
                 CONTROL_CYCLIC_ID,
+                algorithm="logistic_regression",
                 balance="passthrough",
                 encoding="cyclic",
                 weighted=False,
             ),
-        ],
-    }
-    (models / evaluate.METRICS_FILE).write_text(json.dumps(metrics, indent=2) + "\n")
+        ),
+    )
+    (models / METRICS_FILE).write_text(metrics.model_dump_json(indent=2) + "\n")
     return models
 
 
@@ -337,7 +380,31 @@ def test_evaluate_refuses_metrics_measured_on_another_training_split(
     """Scores from a matrix fitted on different rows cannot be compared to this test set."""
     _small_repo(tmp_path, monkeypatch, train_sha256="d" * 64)
 
-    with pytest.raises(RuntimeError, match="different"):
+    with pytest.raises(MetricsError, match="different"):
+        evaluate.run()
+
+
+def test_evaluate_refuses_a_missing_metrics_document(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without stage 5's record there is no candidate list to score."""
+    models = _small_repo(tmp_path, monkeypatch)
+    (models / METRICS_FILE).unlink()
+
+    with pytest.raises(MetricsError, match="is missing"):
+        evaluate.run()
+
+
+def test_evaluate_refuses_metrics_that_are_not_a_document(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A record from another schema names no candidates this stage can score."""
+    models = _small_repo(tmp_path, monkeypatch)
+    (models / METRICS_FILE).write_text('{"candidates": []}\n', encoding="utf-8")
+
+    with pytest.raises(MetricsError, match="not a metrics document"):
         evaluate.run()
 
 

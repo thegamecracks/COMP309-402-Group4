@@ -15,6 +15,7 @@ A **control** is the no-resampling, unweighted candidate: a fitted model, not a
 cyclic encoding ablation are read against (``docs/adr/0004``, ``docs/adr/0007``).
 """
 
+from pathlib import Path
 from typing import Annotated, Final, Literal, Self
 
 from pydantic import (
@@ -23,11 +24,14 @@ from pydantic import (
     Field,
     JsonValue,
     StringConstraints,
+    ValidationError,
     model_validator,
 )
 
 METRICS_FILE: Final = "metrics.json"
 """Stage 5's record of the candidate matrix, which stage 6 reads instead of refitting."""
+
+RUN_TRAIN_HINT: Final = "Run `uv run comp309-predictor train` first."
 
 type Algorithm = Literal["logistic_regression", "decision_tree"]
 type Balance = Literal["smote", "adasyn", "passthrough"]
@@ -37,6 +41,10 @@ type Encoding = Literal["onehot", "cyclic"]
 type Count = Annotated[int, Field(ge=0)]
 type Rate = Annotated[float, Field(ge=0, le=1)]
 type Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class MetricsError(RuntimeError):
+    """Stage 5's document is missing, unreadable, or describes another run."""
 
 
 class _Document(BaseModel):
@@ -146,6 +154,18 @@ class Metrics(_Document):
                 f"refit_metric {self.validation.refit_metric!r} names none of {named}",
             )
         return self
+
+
+def read(path: Path) -> Metrics:
+    """Read and validate the metrics document at ``path``, or fail naming its repair."""
+    if not path.is_file():
+        raise MetricsError(f"{path} is missing. {RUN_TRAIN_HINT}")
+    try:
+        return Metrics.model_validate_json(path.read_text(encoding="utf-8"))
+    except ValidationError as error:
+        raise MetricsError(
+            f"{path} is not a metrics document this stage can read. {RUN_TRAIN_HINT}",
+        ) from error
 
 
 def candidate_id(

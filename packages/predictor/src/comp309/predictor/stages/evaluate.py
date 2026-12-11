@@ -1,12 +1,11 @@
 """Stage 6 — score every bundle on the locked test partition and publish the comparison."""
 
-import json
 import logging
 import os
 import shutil
 from pathlib import Path
 from time import perf_counter
-from typing import Final, Literal, cast
+from typing import Final
 
 import imblearn
 import numpy as np
@@ -16,13 +15,10 @@ from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
 from comp309.predictor.evaluation import (
     EVALUATION_FILE,
     MANIFEST_FILE,
-    Algorithm,
-    Balance,
     Bootstrap,
     CandidateEvaluation,
     Confusion,
     Degeneracy,
-    Encoding,
     Evaluation,
     Interval,
     LabelSummary,
@@ -42,6 +38,13 @@ from comp309.predictor.evaluation import (
 from comp309.predictor.figures import apply_style
 from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
 from comp309.predictor.lock import TEST_FILE, TRAIN_FILE, SplitStats, verify
+from comp309.predictor.metrics import (
+    METRICS_FILE,
+    CandidateRecord,
+    Metrics,
+    MetricsError,
+    read,
+)
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.report import (
     COMPARISON_FILE,
@@ -56,7 +59,6 @@ from comp309.predictor.stages.features import FEATURE_COLUMNS
 from comp309.predictor.stages.split import RANDOM_STATE
 from comp309.predictor.stages.train import (
     BLAS_THREADS,
-    METRICS_FILE,
     N_JOBS,
     THREAD_ENVIRONMENT,
 )
@@ -81,8 +83,8 @@ def run() -> None:
     source, stats, test_sha256 = locked.path, locked.stats, locked.sha256
     metrics = _read_metrics(stats)
 
-    records = cast("list[dict[str, object]]", metrics["candidates"])
-    ids = [str(record["id"]) for record in records]
+    records = metrics.candidates
+    ids = [record.id for record in records]
     bundles = _load_bundles(ids)
 
     columns = [*FEATURE_COLUMNS, *LABELS]
@@ -104,17 +106,14 @@ def run() -> None:
         },
     )
 
-    controls = sum(1 for record in records if record["balance"] == "passthrough")
+    controls = sum(1 for record in records if record.control)
     log.info(
         "evaluate: scoring %s bundles (%s candidates + %s controls)",
         len(records),
         len(records) - controls,
         controls,
     )
-    validation = {
-        str(record["id"]): float(cast("dict[str, float]", record["cv_scores"])["average_precision"])
-        for record in records
-    }
+    validation = {record.id: record.cv_scores.average_precision for record in records}
     probabilities, measured = _score_all(records, bundles, test, targets)
 
     started_bootstrap = perf_counter()
@@ -193,14 +192,12 @@ def run() -> None:
     )
 
 
-def _read_metrics(stats: SplitStats) -> dict[str, object]:
+def _read_metrics(stats: SplitStats) -> Metrics:
     """Read stage 5's metrics and check they describe the training split stage 4 locked."""
     path = MODELS_DIR / METRICS_FILE
-    if not path.is_file():
-        raise FileNotFoundError(f"{path} is missing. Run `uv run comp309-predictor train` first.")
-    metrics = cast("dict[str, object]", json.loads(path.read_text(encoding="utf-8")))
-    if metrics.get("train_sha256") != stats.sha256[TRAIN_FILE]:
-        raise RuntimeError(
+    metrics = read(path)
+    if metrics.train_sha256 != stats.sha256[TRAIN_FILE]:
+        raise MetricsError(
             f"{path} was measured on a different {TRAIN_FILE} than the lock names. "
             "Run `uv run comp309-predictor train` again.",
         )
@@ -225,7 +222,7 @@ def _load_bundles(ids: list[str]) -> dict[str, ModelBundle]:
 
 
 def _score_all(
-    records: list[dict[str, object]],
+    records: tuple[CandidateRecord, ...],
     bundles: dict[str, ModelBundle],
     test: pd.DataFrame,
     targets: dict[str, np.ndarray],
@@ -235,8 +232,8 @@ def _score_all(
     measured: dict[str, tuple[ModelMetrics, Confusion]] = {}
     features = test[list(FEATURE_COLUMNS)]
     for record in records:
-        candidate_id = str(record["id"])
-        target = targets[str(record["label"])]
+        candidate_id = record.id
+        target = targets[record.label]
         scored = positive_probabilities(bundles[candidate_id].pipeline, features)
         probabilities[candidate_id] = scored
 
@@ -274,7 +271,7 @@ def _score_all(
 
 def _bootstrap_all(
     ids: list[str],
-    records: list[dict[str, object]],
+    records: tuple[CandidateRecord, ...],
     probabilities: dict[str, np.ndarray],
     targets: dict[str, np.ndarray],
 ) -> dict[str, np.ndarray]:
@@ -284,7 +281,7 @@ def _bootstrap_all(
         Parallel(n_jobs=N_JOBS, batch_size=1, return_as="generator_unordered")(
             delayed(_bootstrap)(
                 candidate_id,
-                targets[str(record["label"])],
+                targets[record.label],
                 probabilities[candidate_id],
             )
             for candidate_id, record in zip(ids, records, strict=True)
@@ -310,12 +307,12 @@ def _bootstrap(
 def _verdicts(
     probabilities: dict[str, np.ndarray],
     draws: dict[str, np.ndarray],
-    records: list[dict[str, object]],
+    records: tuple[CandidateRecord, ...],
 ) -> dict[str, Degeneracy]:
     """Flag degenerate pairs within each label, where the scores are comparable."""
     verdicts: dict[str, Degeneracy] = {}
     for label in LABELS:
-        group = [str(record["id"]) for record in records if record["label"] == label]
+        group = [record.id for record in records if record.label == label]
         verdicts.update(
             degeneracy(
                 {candidate_id: probabilities[candidate_id] for candidate_id in group},
@@ -335,7 +332,7 @@ def _verdicts(
 
 
 def _candidate(
-    record: dict[str, object],
+    record: CandidateRecord,
     measured: dict[str, tuple[ModelMetrics, Confusion]],
     draws: dict[str, np.ndarray],
     verdicts: dict[str, Degeneracy],
@@ -343,14 +340,14 @@ def _candidate(
     validation: dict[str, float],
 ) -> CandidateEvaluation:
     """Assemble one candidate's measurement from the scored row and its bootstrap draws."""
-    candidate_id = str(record["id"])
+    candidate_id = record.id
     scores, confusion = measured[candidate_id]
     verdict = verdicts[candidate_id]
     by_input, by_column = importances(bundles[candidate_id].pipeline, list(FEATURE_COLUMNS))
     return CandidateEvaluation(
         id=candidate_id,
-        label=str(record["label"]),
-        control=record["balance"] == "passthrough",
+        label=record.label,
+        control=record.control,
         metrics=scores.model_copy(update={"average_precision_ci": interval(draws[candidate_id])}),
         confusion=confusion,
         cv_average_precision=validation[candidate_id],
@@ -362,25 +359,25 @@ def _candidate(
     )
 
 
-def _manifest(evaluation: Evaluation, records: list[dict[str, object]]) -> Manifest:
+def _manifest(evaluation: Evaluation, records: tuple[CandidateRecord, ...]) -> Manifest:
     """Derive the served registry from the evaluation, ranked within each label."""
     metrics = {candidate.id: candidate.metrics for candidate in evaluation.candidates}
     models: list[ManifestModel] = []
     for label in LABELS:
         group = sorted(
-            (record for record in records if record["label"] == label),
-            key=lambda record: -metrics[str(record["id"])].average_precision,
+            (record for record in records if record.label == label),
+            key=lambda record: -metrics[record.id].average_precision,
         )
         models.extend(
             ManifestModel(
-                id=str(record["id"]),
-                label=str(record["label"]),
-                algorithm=cast("Algorithm", record["algorithm"]),
-                balance=cast("Balance", record["balance"]),
-                class_weight=cast("Literal['balanced'] | None", record["class_weight"]),
-                encoding=cast("Encoding", record["encoding"]),
-                control=record["balance"] == "passthrough",
-                metrics=metrics[str(record["id"])],
+                id=record.id,
+                label=record.label,
+                algorithm=record.algorithm,
+                balance=record.balance,
+                class_weight=record.class_weight,
+                encoding=record.encoding,
+                control=record.control,
+                metrics=metrics[record.id],
             )
             for record in group
         )

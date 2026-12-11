@@ -16,37 +16,121 @@ Each candidate is named for its tier: `smote` and `adasyn` resample, `weighted` 
 `class_weight` on the estimator without resampling, and `none` does neither. Weights
 are never paired with a sampler.
 
-Average precision and ROC AUC are threshold-free; precision, recall, and F1 use
-the 0.5 threshold `POST /api/decisions` serves. `Gap` is the test
-score minus stage 5's mean validation score, so a large positive gap is a ranking
-that did not survive the locked set.
+Average precision and ROC AUC are threshold-free, so they rank the candidates without
+a cutoff. The served columns use each candidate's own cutoff, which stage 5 selected on
+out-of-fold predictions (ADR 0010); the reference columns use the constant every
+candidate was originally measured at (0.5), so the two read as the
+before and after of the same question. `Flagged` is the share of test rows the served
+cutoff calls positive. `Gap` is the test score minus stage 5's mean validation score,
+so a large positive gap is a ranking that did not survive the locked set.
 
 ### VRU
 
-| Candidate                             | CV AP  | Test AP | 95% interval     | Gap     | ROC AUC | Precision | Recall | F1     | TP    | FP     | TN     | FN    |
-| ------------------------------------- | ------ | ------- | ---------------- | ------- | ------- | --------- | ------ | ------ | ----- | ------ | ------ | ----- |
-| `vru-decision_tree-weighted`          | 0.0791 | 0.0802  | 0.0768 to 0.0846 | +0.0011 | 0.6483  | 0.0721    | 0.5892 | 0.1284 | 1,883 | 24,241 | 42,546 | 1,313 |
-| `vru-decision_tree-none-cyclic`       | 0.0800 | 0.0794  | 0.0756 to 0.0840 | -0.0006 | 0.6394  | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
-| `vru-decision_tree-smote`             | 0.0730 | 0.0743  | 0.0710 to 0.0778 | +0.0013 | 0.6210  | 0.0679    | 0.5347 | 0.1204 | 1,709 | 23,478 | 43,309 | 1,487 |
-| `vru-decision_tree-adasyn`            | 0.0719 | 0.0730  | 0.0698 to 0.0765 | +0.0011 | 0.6168  | 0.0653    | 0.5469 | 0.1166 | 1,748 | 25,032 | 41,755 | 1,448 |
-| `vru-logistic_regression-none-onehot` | 0.0672 | 0.0685  | 0.0659 to 0.0721 | +0.0013 | 0.6184  | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
-| `vru-logistic_regression-none-cyclic` | 0.0656 | 0.0657  | 0.0631 to 0.0693 | +0.0001 | 0.6051  | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
-| `vru-logistic_regression-smote`       | 0.0656 | 0.0656  | 0.0631 to 0.0692 | +0.0000 | 0.6050  | 0.0613    | 0.5904 | 0.1111 | 1,887 | 28,880 | 37,907 | 1,309 |
-| `vru-logistic_regression-adasyn`      | 0.0656 | 0.0656  | 0.0631 to 0.0692 | -0.0000 | 0.6050  | 0.0608    | 0.6026 | 0.1104 | 1,926 | 29,774 | 37,013 | 1,270 |
-| `vru-logistic_regression-weighted`    | 0.0654 | 0.0654  | 0.0629 to 0.0690 | +0.0000 | 0.6049  | 0.0614    | 0.5879 | 0.1111 | 1,879 | 28,742 | 38,045 | 1,317 |
+| Candidate                             | CV AP  | Test AP | 95% interval     | Gap     | ROC AUC |
+| ------------------------------------- | ------ | ------- | ---------------- | ------- | ------- |
+| `vru-decision_tree-weighted`          | 0.0791 | 0.0802  | 0.0768 to 0.0846 | +0.0011 | 0.6483  |
+| `vru-decision_tree-none-cyclic`       | 0.0800 | 0.0794  | 0.0756 to 0.0840 | -0.0006 | 0.6394  |
+| `vru-decision_tree-smote`             | 0.0730 | 0.0743  | 0.0710 to 0.0778 | +0.0013 | 0.6210  |
+| `vru-decision_tree-adasyn`            | 0.0719 | 0.0730  | 0.0698 to 0.0765 | +0.0011 | 0.6168  |
+| `vru-logistic_regression-none-onehot` | 0.0672 | 0.0685  | 0.0659 to 0.0721 | +0.0013 | 0.6184  |
+| `vru-logistic_regression-none-cyclic` | 0.0656 | 0.0657  | 0.0631 to 0.0693 | +0.0001 | 0.6051  |
+| `vru-logistic_regression-smote`       | 0.0656 | 0.0656  | 0.0631 to 0.0692 | +0.0000 | 0.6050  |
+| `vru-logistic_regression-adasyn`      | 0.0656 | 0.0656  | 0.0631 to 0.0692 | -0.0000 | 0.6050  |
+| `vru-logistic_regression-weighted`    | 0.0654 | 0.0654  | 0.0629 to 0.0690 | +0.0000 | 0.6049  |
+
+| Candidate                             | Threshold | Flagged | Precision | Recall | F1     | TP    | FP     | TN     | FN    |
+| ------------------------------------- | --------- | ------- | --------- | ------ | ------ | ----- | ------ | ------ | ----- |
+| `vru-decision_tree-weighted`          | 0.663     | 10.8%   | 0.0985    | 0.2322 | 0.1383 | 742   | 6,790  | 59,997 | 2,454 |
+| `vru-decision_tree-none-cyclic`       | 0.084     | 11.4%   | 0.0990    | 0.2478 | 0.1415 | 792   | 7,208  | 59,579 | 2,404 |
+| `vru-decision_tree-smote`             | 0.671     | 11.6%   | 0.0959    | 0.2444 | 0.1377 | 781   | 7,367  | 59,420 | 2,415 |
+| `vru-decision_tree-adasyn`            | 0.677     | 11.1%   | 0.0954    | 0.2309 | 0.1350 | 738   | 6,998  | 59,789 | 2,458 |
+| `vru-logistic_regression-none-onehot` | 0.057     | 24.0%   | 0.0717    | 0.3773 | 0.1205 | 1,206 | 15,607 | 51,180 | 1,990 |
+| `vru-logistic_regression-none-cyclic` | 0.055     | 25.1%   | 0.0698    | 0.3839 | 0.1181 | 1,227 | 16,360 | 50,427 | 1,969 |
+| `vru-logistic_regression-smote`       | 0.552     | 24.7%   | 0.0704    | 0.3802 | 0.1187 | 1,215 | 16,055 | 50,732 | 1,981 |
+| `vru-logistic_regression-adasyn`      | 0.545     | 27.3%   | 0.0689    | 0.4118 | 0.1180 | 1,316 | 17,798 | 48,989 | 1,880 |
+| `vru-logistic_regression-weighted`    | 0.553     | 23.8%   | 0.0694    | 0.3620 | 0.1164 | 1,157 | 15,521 | 51,266 | 2,039 |
+
+At the 0.5 reference threshold:
+
+| Candidate                             | Precision | Recall | F1     | TP    | FP     | TN     | FN    |
+| ------------------------------------- | --------- | ------ | ------ | ----- | ------ | ------ | ----- |
+| `vru-decision_tree-weighted`          | 0.0721    | 0.5892 | 0.1284 | 1,883 | 24,241 | 42,546 | 1,313 |
+| `vru-decision_tree-none-cyclic`       | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
+| `vru-decision_tree-smote`             | 0.0679    | 0.5347 | 0.1204 | 1,709 | 23,478 | 43,309 | 1,487 |
+| `vru-decision_tree-adasyn`            | 0.0653    | 0.5469 | 0.1166 | 1,748 | 25,032 | 41,755 | 1,448 |
+| `vru-logistic_regression-none-onehot` | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
+| `vru-logistic_regression-none-cyclic` | 0.0000    | 0.0000 | 0.0000 | 0     | 0      | 66,787 | 3,196 |
+| `vru-logistic_regression-smote`       | 0.0613    | 0.5904 | 0.1111 | 1,887 | 28,880 | 37,907 | 1,309 |
+| `vru-logistic_regression-adasyn`      | 0.0608    | 0.6026 | 0.1104 | 1,926 | 29,774 | 37,013 | 1,270 |
+| `vru-logistic_regression-weighted`    | 0.0614    | 0.5879 | 0.1111 | 1,879 | 28,742 | 38,045 | 1,317 |
+
+What a stricter policy costs: recall at each precision floor, using the widest cutoff
+that keeps precision there. The floors are multiples of the label's positive rate
+(4.57%), so the first column is 2x that rate.
+
+| Candidate                             | Recall at 9.13% | Recall at 18.27% | Cutoff at 9.13% | Cutoff at 18.27% |
+| ------------------------------------- | --------------- | ---------------- | --------------- | ---------------- |
+| `vru-decision_tree-weighted`          | 0.2841          | —                | 0.637           | —                |
+| `vru-decision_tree-none-cyclic`       | 0.3116          | 0.0038           | 0.074           | 0.229            |
+| `vru-decision_tree-smote`             | 0.2591          | —                | 0.658           | —                |
+| `vru-decision_tree-adasyn`            | 0.2744          | —                | 0.645           | —                |
+| `vru-logistic_regression-none-onehot` | 0.0225          | 0.0025           | 0.098           | 0.117            |
+| `vru-logistic_regression-none-cyclic` | 0.0388          | 0.0003           | 0.087           | 0.118            |
+| `vru-logistic_regression-smote`       | 0.0372          | 0.0028           | 0.666           | 0.718            |
+| `vru-logistic_regression-adasyn`      | 0.0444          | 0.0028           | 0.656           | 0.710            |
+| `vru-logistic_regression-weighted`    | 0.0354          | 0.0006           | 0.667           | 0.728            |
 
 ### BICYCLE
 
-| Candidate                                 | CV AP  | Test AP | 95% interval     | Gap     | ROC AUC | Precision | Recall | F1     | TP  | FP     | TN     | FN    |
-| ----------------------------------------- | ------ | ------- | ---------------- | ------- | ------- | --------- | ------ | ------ | --- | ------ | ------ | ----- |
-| `bicycle-decision_tree-none-cyclic`       | 0.0570 | 0.0602  | 0.0548 to 0.0676 | +0.0032 | 0.7508  | 0.0000    | 0.0000 | 0.0000 | 0   | 0      | 68,669 | 1,314 |
-| `bicycle-decision_tree-weighted`          | 0.0557 | 0.0555  | 0.0511 to 0.0609 | -0.0002 | 0.7524  | 0.0414    | 0.6963 | 0.0781 | 915 | 21,195 | 47,474 | 399   |
-| `bicycle-decision_tree-smote`             | 0.0525 | 0.0524  | 0.0485 to 0.0569 | -0.0001 | 0.7318  | 0.0459    | 0.5875 | 0.0852 | 772 | 16,036 | 52,633 | 542   |
-| `bicycle-decision_tree-adasyn`            | 0.0515 | 0.0520  | 0.0481 to 0.0565 | +0.0005 | 0.7325  | 0.0448    | 0.6043 | 0.0834 | 794 | 16,944 | 51,725 | 520   |
-| `bicycle-logistic_regression-none-cyclic` | 0.0412 | 0.0421  | 0.0393 to 0.0454 | +0.0009 | 0.7227  | 0.0000    | 0.0000 | 0.0000 | 0   | 0      | 68,669 | 1,314 |
-| `bicycle-logistic_regression-weighted`    | 0.0410 | 0.0419  | 0.0391 to 0.0452 | +0.0009 | 0.7227  | 0.0360    | 0.6750 | 0.0684 | 887 | 23,718 | 44,951 | 427   |
-| `bicycle-logistic_regression-smote`       | 0.0410 | 0.0419  | 0.0391 to 0.0451 | +0.0008 | 0.7226  | 0.0361    | 0.6697 | 0.0685 | 880 | 23,509 | 45,160 | 434   |
-| `bicycle-logistic_regression-adasyn`      | 0.0410 | 0.0418  | 0.0391 to 0.0450 | +0.0008 | 0.7226  | 0.0358    | 0.6705 | 0.0680 | 881 | 23,718 | 44,951 | 433   |
+| Candidate                                 | CV AP  | Test AP | 95% interval     | Gap     | ROC AUC |
+| ----------------------------------------- | ------ | ------- | ---------------- | ------- | ------- |
+| `bicycle-decision_tree-none-cyclic`       | 0.0570 | 0.0602  | 0.0548 to 0.0676 | +0.0032 | 0.7508  |
+| `bicycle-decision_tree-weighted`          | 0.0557 | 0.0555  | 0.0511 to 0.0609 | -0.0002 | 0.7524  |
+| `bicycle-decision_tree-smote`             | 0.0525 | 0.0524  | 0.0485 to 0.0569 | -0.0001 | 0.7318  |
+| `bicycle-decision_tree-adasyn`            | 0.0515 | 0.0520  | 0.0481 to 0.0565 | +0.0005 | 0.7325  |
+| `bicycle-logistic_regression-none-cyclic` | 0.0412 | 0.0421  | 0.0393 to 0.0454 | +0.0009 | 0.7227  |
+| `bicycle-logistic_regression-weighted`    | 0.0410 | 0.0419  | 0.0391 to 0.0452 | +0.0009 | 0.7227  |
+| `bicycle-logistic_regression-smote`       | 0.0410 | 0.0419  | 0.0391 to 0.0451 | +0.0008 | 0.7226  |
+| `bicycle-logistic_regression-adasyn`      | 0.0410 | 0.0418  | 0.0391 to 0.0450 | +0.0008 | 0.7226  |
+
+| Candidate                                 | Threshold | Flagged | Precision | Recall | F1     | TP  | FP    | TN     | FN    |
+| ----------------------------------------- | --------- | ------- | --------- | ------ | ------ | --- | ----- | ------ | ----- |
+| `bicycle-decision_tree-none-cyclic`       | 0.069     | 5.3%    | 0.0780    | 0.2199 | 0.1151 | 289 | 3,418 | 65,251 | 1,025 |
+| `bicycle-decision_tree-weighted`          | 0.792     | 4.7%    | 0.0749    | 0.1865 | 0.1068 | 245 | 3,027 | 65,642 | 1,069 |
+| `bicycle-decision_tree-smote`             | 0.808     | 5.7%    | 0.0716    | 0.2192 | 0.1079 | 288 | 3,735 | 64,934 | 1,026 |
+| `bicycle-decision_tree-adasyn`            | 0.797     | 5.7%    | 0.0724    | 0.2215 | 0.1092 | 291 | 3,727 | 64,942 | 1,023 |
+| `bicycle-logistic_regression-none-cyclic` | 0.038     | 12.2%   | 0.0510    | 0.3326 | 0.0885 | 437 | 8,126 | 60,543 | 877   |
+| `bicycle-logistic_regression-weighted`    | 0.701     | 10.4%   | 0.0519    | 0.2884 | 0.0880 | 379 | 6,923 | 61,746 | 935   |
+| `bicycle-logistic_regression-smote`       | 0.688     | 12.3%   | 0.0506    | 0.3326 | 0.0878 | 437 | 8,203 | 60,466 | 877   |
+| `bicycle-logistic_regression-adasyn`      | 0.686     | 12.4%   | 0.0506    | 0.3341 | 0.0878 | 439 | 8,242 | 60,427 | 875   |
+
+At the 0.5 reference threshold:
+
+| Candidate                                 | Precision | Recall | F1     | TP  | FP     | TN     | FN    |
+| ----------------------------------------- | --------- | ------ | ------ | --- | ------ | ------ | ----- |
+| `bicycle-decision_tree-none-cyclic`       | 0.0000    | 0.0000 | 0.0000 | 0   | 0      | 68,669 | 1,314 |
+| `bicycle-decision_tree-weighted`          | 0.0414    | 0.6963 | 0.0781 | 915 | 21,195 | 47,474 | 399   |
+| `bicycle-decision_tree-smote`             | 0.0459    | 0.5875 | 0.0852 | 772 | 16,036 | 52,633 | 542   |
+| `bicycle-decision_tree-adasyn`            | 0.0448    | 0.6043 | 0.0834 | 794 | 16,944 | 51,725 | 520   |
+| `bicycle-logistic_regression-none-cyclic` | 0.0000    | 0.0000 | 0.0000 | 0   | 0      | 68,669 | 1,314 |
+| `bicycle-logistic_regression-weighted`    | 0.0360    | 0.6750 | 0.0684 | 887 | 23,718 | 44,951 | 427   |
+| `bicycle-logistic_regression-smote`       | 0.0361    | 0.6697 | 0.0685 | 880 | 23,509 | 45,160 | 434   |
+| `bicycle-logistic_regression-adasyn`      | 0.0358    | 0.6705 | 0.0680 | 881 | 23,718 | 44,951 | 433   |
+
+What a stricter policy costs: recall at each precision floor, using the widest cutoff
+that keeps precision there. The floors are multiples of the label's positive rate
+(1.88%), so the first column is 2x that rate.
+
+| Candidate                                 | Recall at 3.76% | Recall at 7.51% | Cutoff at 3.76% | Cutoff at 7.51% |
+| ----------------------------------------- | --------------- | --------------- | --------------- | --------------- |
+| `bicycle-decision_tree-none-cyclic`       | 0.7215          | 0.3090          | 0.015           | 0.060           |
+| `bicycle-decision_tree-weighted`          | 0.7237          | 0.2161          | 0.458           | 0.790           |
+| `bicycle-decision_tree-smote`             | 0.6728          | 0.1377          | 0.450           | 0.825           |
+| `bicycle-decision_tree-adasyn`            | 0.6499          | 0.1240          | 0.466           | 0.819           |
+| `bicycle-logistic_regression-none-cyclic` | 0.6499          | 0.0015          | 0.019           | 0.086           |
+| `bicycle-logistic_regression-weighted`    | 0.6370          | 0.0008          | 0.522           | 0.848           |
+| `bicycle-logistic_regression-smote`       | 0.6438          | —               | 0.518           | —               |
+| `bicycle-logistic_regression-adasyn`      | 0.6416          | —               | 0.520           | —               |
 
 ## Encoding ablation
 

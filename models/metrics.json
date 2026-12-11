@@ -55,7 +55,10 @@
         "precision": 0.061385206128831554,
         "recall": 0.5852397462854454,
         "f1": 0.1111155121935538
-      }
+      },
+      "threshold": 0.5521168413594498,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "vru-logistic_regression-adasyn",
@@ -96,7 +99,10 @@
         "precision": 0.06210297825125367,
         "recall": 0.5720644348383997,
         "f1": 0.11204260740049922
-      }
+      },
+      "threshold": 0.5450241096098303,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "vru-logistic_regression-weighted",
@@ -134,7 +140,10 @@
         "precision": 0.061465377763467104,
         "recall": 0.585239753536604,
         "f1": 0.11124682595964319
-      }
+      },
+      "threshold": 0.5534507650842172,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "vru-logistic_regression-none-cyclic",
@@ -172,7 +181,10 @@
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0
-      }
+      },
+      "threshold": 0.055484117705535047,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "vru-decision_tree-smote",
@@ -213,7 +225,10 @@
         "precision": 0.06794042639552482,
         "recall": 0.5220405705507337,
         "f1": 0.12022667037859534
-      }
+      },
+      "threshold": 0.6707566462167689,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "vru-decision_tree-adasyn",
@@ -254,7 +269,10 @@
         "precision": 0.06852042485705435,
         "recall": 0.5281236000278966,
         "f1": 0.12127857604513077
-      }
+      },
+      "threshold": 0.6773465964952866,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "vru-decision_tree-weighted",
@@ -292,7 +310,10 @@
         "precision": 0.06887236606288731,
         "recall": 0.5745669474010681,
         "f1": 0.12299269711516964
-      }
+      },
+      "threshold": 0.6626748014706306,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "vru-decision_tree-none-cyclic",
@@ -330,7 +351,10 @@
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0
-      }
+      },
+      "threshold": 0.08424908424908426,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "bicycle-logistic_regression-smote",
@@ -371,7 +395,10 @@
         "precision": 0.03530788503936944,
         "recall": 0.6713153252932972,
         "f1": 0.06708720526132213
-      }
+      },
+      "threshold": 0.6884859471634214,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "bicycle-logistic_regression-adasyn",
@@ -412,7 +439,10 @@
         "precision": 0.03502903309137983,
         "recall": 0.675324746356004,
         "f1": 0.06660320871290962
-      }
+      },
+      "threshold": 0.6861701269795122,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "bicycle-logistic_regression-weighted",
@@ -450,7 +480,10 @@
         "precision": 0.03511062444653023,
         "recall": 0.6754991066626558,
         "f1": 0.06675157055368931
-      }
+      },
+      "threshold": 0.7013986976276219,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "bicycle-logistic_regression-none-cyclic",
@@ -488,7 +521,10 @@
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0
-      }
+      },
+      "threshold": 0.03756530285491424,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "bicycle-decision_tree-smote",
@@ -529,7 +565,10 @@
         "precision": 0.04140375841139063,
         "recall": 0.61692769436924,
         "f1": 0.07759862497522947
-      }
+      },
+      "threshold": 0.8075801003173303,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "bicycle-decision_tree-adasyn",
@@ -570,7 +609,10 @@
         "precision": 0.04005947224223228,
         "recall": 0.6302623722664333,
         "f1": 0.07532995439026431
-      }
+      },
+      "threshold": 0.7967615857063093,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "bicycle-decision_tree-weighted",
@@ -608,7 +650,10 @@
         "precision": 0.039426406953836195,
         "recall": 0.6711411017219532,
         "f1": 0.0744752575476556
-      }
+      },
+      "threshold": 0.7915269323453378,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "bicycle-decision_tree-none-cyclic",
@@ -646,7 +691,10 @@
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0
-      }
+      },
+      "threshold": 0.06925207756232687,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     },
     {
       "id": "vru-logistic_regression-none-onehot",
@@ -684,7 +732,10 @@
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0
-      }
+      },
+      "threshold": 0.05668165732731936,
+      "threshold_objective": "f1",
+      "threshold_folds": 3
     }
   ]
 }

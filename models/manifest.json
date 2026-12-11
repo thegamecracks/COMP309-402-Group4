@@ -20,6 +20,7 @@
       "algorithm": "decision_tree",
       "tier": "weighted",
       "encoding": "cyclic",
+      "threshold": 0.6626748014706306,
       "metrics": {
         "precision": 0.07207931404072883,
         "recall": 0.5891739674593242,
@@ -38,6 +39,7 @@
       "algorithm": "decision_tree",
       "tier": "none",
       "encoding": "cyclic",
+      "threshold": 0.08424908424908426,
       "metrics": {
         "precision": 0.0,
         "recall": 0.0,
@@ -56,6 +58,7 @@
       "algorithm": "decision_tree",
       "tier": "smote",
       "encoding": "cyclic",
+      "threshold": 0.6707566462167689,
       "metrics": {
         "precision": 0.06785246357247787,
         "recall": 0.5347309136420526,
@@ -74,6 +77,7 @@
       "algorithm": "decision_tree",
       "tier": "adasyn",
       "encoding": "cyclic",
+      "threshold": 0.6773465964952866,
       "metrics": {
         "precision": 0.06527259148618372,
         "recall": 0.5469336670838548,
@@ -92,6 +96,7 @@
       "algorithm": "logistic_regression",
       "tier": "none",
       "encoding": "onehot",
+      "threshold": 0.05668165732731936,
       "metrics": {
         "precision": 0.0,
         "recall": 0.0,
@@ -110,6 +115,7 @@
       "algorithm": "logistic_regression",
       "tier": "none",
       "encoding": "cyclic",
+      "threshold": 0.055484117705535047,
       "metrics": {
         "precision": 0.0,
         "recall": 0.0,
@@ -128,6 +134,7 @@
       "algorithm": "logistic_regression",
       "tier": "smote",
       "encoding": "cyclic",
+      "threshold": 0.5521168413594498,
       "metrics": {
         "precision": 0.06133194656612605,
         "recall": 0.5904255319148937,
@@ -146,6 +153,7 @@
       "algorithm": "logistic_regression",
       "tier": "adasyn",
       "encoding": "cyclic",
+      "threshold": 0.5450241096098303,
       "metrics": {
         "precision": 0.06075709779179811,
         "recall": 0.6026282853566959,
@@ -164,6 +172,7 @@
       "algorithm": "logistic_regression",
       "tier": "weighted",
       "encoding": "cyclic",
+      "threshold": 0.5534507650842172,
       "metrics": {
         "precision": 0.0613631168152575,
         "recall": 0.5879224030037546,
@@ -182,6 +191,7 @@
       "algorithm": "decision_tree",
       "tier": "none",
       "encoding": "cyclic",
+      "threshold": 0.06925207756232687,
       "metrics": {
         "precision": 0.0,
         "recall": 0.0,
@@ -200,6 +210,7 @@
       "algorithm": "decision_tree",
       "tier": "weighted",
       "encoding": "cyclic",
+      "threshold": 0.7915269323453378,
       "metrics": {
         "precision": 0.041383989145183174,
         "recall": 0.6963470319634704,
@@ -218,6 +229,7 @@
       "algorithm": "decision_tree",
       "tier": "smote",
       "encoding": "cyclic",
+      "threshold": 0.8075801003173303,
       "metrics": {
         "precision": 0.04593050928129462,
         "recall": 0.5875190258751902,
@@ -236,6 +248,7 @@
       "algorithm": "decision_tree",
       "tier": "adasyn",
       "encoding": "cyclic",
+      "threshold": 0.7967615857063093,
       "metrics": {
         "precision": 0.044762656443792986,
         "recall": 0.604261796042618,
@@ -254,6 +267,7 @@
       "algorithm": "logistic_regression",
       "tier": "none",
       "encoding": "cyclic",
+      "threshold": 0.03756530285491424,
       "metrics": {
         "precision": 0.0,
         "recall": 0.0,
@@ -272,6 +286,7 @@
       "algorithm": "logistic_regression",
       "tier": "weighted",
       "encoding": "cyclic",
+      "threshold": 0.7013986976276219,
       "metrics": {
         "precision": 0.03604958341800447,
         "recall": 0.6750380517503806,
@@ -290,6 +305,7 @@
       "algorithm": "logistic_regression",
       "tier": "smote",
       "encoding": "cyclic",
+      "threshold": 0.6884859471634214,
       "metrics": {
         "precision": 0.03608184017384886,
         "recall": 0.669710806697108,
@@ -308,6 +324,7 @@
       "algorithm": "logistic_regression",
       "tier": "adasyn",
       "encoding": "cyclic",
+      "threshold": 0.6861701269795122,
       "metrics": {
         "precision": 0.03581446400260173,
         "recall": 0.6704718417047184,

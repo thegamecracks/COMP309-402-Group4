@@ -21,6 +21,7 @@ from comp309.predictor.stages.explore import (
     PearsonStats,
     RawStats,
     column_missing,
+    compute_tables,
     cramers_v,
     explore,
     kept_frame,
@@ -342,7 +343,7 @@ def test_stats_models_reject_impossible_numbers() -> None:
 
 def test_field_table_md_names_every_schema_column(tmp_path: Path) -> None:
     """Name every schema column and calendar order, so the generated table stays complete."""
-    path = render_field_table_md(_raw(), missingness(_raw()), tmp_path)
+    path = render_field_table_md(compute_tables(_raw(), hood_min_rows=1), tmp_path)
 
     text = path.read_text()
     for column in (

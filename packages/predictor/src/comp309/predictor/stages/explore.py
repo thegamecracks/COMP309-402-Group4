@@ -10,6 +10,7 @@ cleaned file is stage 2's job, not this one.
 
 import logging
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
 from typing import Annotated, Final, Self
@@ -32,6 +33,7 @@ from scipy.stats import chi2_contingency
 __all__ = (
     "CramersVStats",
     "ExplorationStats",
+    "ExplorationTables",
     "KeptStats",
     "MeanStats",
     "MissingnessStats",
@@ -41,6 +43,7 @@ __all__ = (
     "PearsonStats",
     "RawStats",
     "column_missing",
+    "compute_tables",
     "cramers_v",
     "explore",
     "hood_table",
@@ -306,6 +309,44 @@ class ExplorationStats(Artifact):
     figures: list[str]
 
 
+@dataclass(frozen=True, eq=False)
+class ExplorationTables:
+    """The frames one exploration run derives, and the two it reads them from.
+
+    This value is the stage's interface: every renderer and the stats payload take
+    it and read the field they need, so a new table is a field here and one line in
+    ``explore()`` rather than a parameter on every call. The frames are read-only by
+    convention, not copied.
+    """
+
+    raw: pd.DataFrame
+    """The snapshot as read, before ADR 0001's exclusion rule."""
+    kept: pd.DataFrame
+    """The modelling frame: the exclusion rule applied, with the VRU label."""
+    base_rate: float
+    """The kept frame's VRU share, the dashed line every rate figure draws."""
+    hood_min_rows: int
+    """The collision count a neighbourhood needs to enter the ranking."""
+    by_hour: pd.DataFrame
+    """Collision count and VRU rate per hour."""
+    by_month: pd.DataFrame
+    """Collision count and VRU rate per month."""
+    by_dow: pd.DataFrame
+    """Collision count and VRU rate per day of week."""
+    by_year: pd.DataFrame
+    """Collision count and VRU rate per year."""
+    by_neighbourhood: pd.DataFrame
+    """VRU rate per neighbourhood, restricted to ``hood_min_rows`` collisions."""
+    numeric_corr: pd.DataFrame
+    """Pearson correlations over the numeric columns and the label."""
+    cramers_v: pd.DataFrame
+    """Pairwise Cramér's V over the label, time, and location categoricals."""
+    fields: pd.DataFrame
+    """Per-column null, N/R, and placeholder counts, in schema order."""
+    missingness: MissingnessStats
+    """The counts behind the missing-data analysis."""
+
+
 def run(*, figures_dir: Path = FIGURES_DIR) -> None:
     """Stage entry point: read the snapshot and write ``figures_dir``."""
     # Only the CLI forces headless; doing it at import time would override the
@@ -328,17 +369,13 @@ def run(*, figures_dir: Path = FIGURES_DIR) -> None:
     )
 
 
-def explore(
+def compute_tables(
     raw: pd.DataFrame,
-    out_dir: Path,
     *,
     hood_min_rows: int = HOOD_MIN_ROWS,
-) -> ExplorationStats:
-    """Compute every exploration statistic and write the figures under ``out_dir``."""
+) -> ExplorationTables:
+    """Compute every exploration frame from the snapshot, writing nothing."""
     log.debug("explore: %s rows x %s columns", f"{len(raw):,}", raw.shape[1])
-    out_dir.mkdir(parents=True, exist_ok=True)
-    apply_style()
-
     kept = kept_frame(raw)
     log.info(
         "explore: kept %s of %s rows (%.2f%% VRU)",
@@ -367,33 +404,47 @@ def explore(
         f"{miss.nr_rows:,}",
         f"{miss.nsa_rows:,}",
     )
-    base = float(kept["VRU"].mean())
+    return ExplorationTables(
+        raw=raw,
+        kept=kept,
+        base_rate=float(kept["VRU"].mean()),
+        hood_min_rows=hood_min_rows,
+        by_hour=hour_t,
+        by_month=month_t,
+        by_dow=dow_t,
+        by_year=year_t,
+        by_neighbourhood=hood_t,
+        numeric_corr=corr,
+        cramers_v=vmat,
+        fields=column_missing(raw),
+        missingness=miss,
+    )
+
+
+def explore(
+    raw: pd.DataFrame,
+    out_dir: Path,
+    *,
+    hood_min_rows: int = HOOD_MIN_ROWS,
+) -> ExplorationStats:
+    """Compute every exploration statistic and write the figures under ``out_dir``."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    apply_style()
+    tables = compute_tables(raw, hood_min_rows=hood_min_rows)
 
     written = [
-        render_field_table_md(raw, miss, out_dir),
-        render_field_table_png(raw, miss, out_dir),
-        render_missingness(raw, miss, out_dir),
-        render_numeric_corr(corr, out_dir),
-        render_cramers_v(vmat, out_dir),
-        render_vru_by_hour(hour_t, base, out_dir),
-        render_vru_by_month(month_t, base, out_dir),
-        render_by_year(year_t, base, out_dir),
-        render_neighbourhoods(hood_t, base, out_dir, hood_min_rows),
+        render_field_table_md(tables, out_dir),
+        render_field_table_png(tables, out_dir),
+        render_missingness(tables, out_dir),
+        render_numeric_corr(tables, out_dir),
+        render_cramers_v(tables, out_dir),
+        render_vru_by_hour(tables, out_dir),
+        render_vru_by_month(tables, out_dir),
+        render_by_year(tables, out_dir),
+        render_neighbourhoods(tables, out_dir),
     ]
 
-    payload = _stats_payload(
-        raw,
-        kept,
-        hour_t,
-        month_t,
-        dow_t,
-        year_t,
-        hood_t,
-        vmat,
-        corr,
-        miss,
-        figures=[str(path) for path in written],
-    )
+    payload = _stats_payload(tables, figures=[str(path) for path in written])
     stats_path = out_dir / "exploration_stats.json"
     stats_path.write_text(payload.model_dump_json(indent=2) + "\n")
     log.info("explore: wrote %s", stats_path)
@@ -563,9 +614,10 @@ def _calendar_order(values: Iterable[object]) -> list[str]:
     return sorted(str(value) for value in as_set)
 
 
-def render_field_table_md(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path) -> Path:
+def render_field_table_md(tables: ExplorationTables, out_dir: Path) -> Path:
     """Render the full 23-row field table as generated markdown."""
-    per_column = column_missing(raw)
+    per_column = tables.fields
+    miss = tables.missingness
     lines = [
         "# Field table (generated)",
         "",
@@ -579,7 +631,7 @@ def render_field_table_md(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Pa
     ]
     for offset, (_, row) in enumerate(per_column.iterrows()):
         column = row["column"]
-        values = _value_summary(raw[column], column)
+        values = _value_summary(tables.raw[column], column)
         lines.append(
             f"| {offset + 1} | `{column}` | {ROLES[column]} | {values} "
             f"| {int(row['nulls']):,} | {int(row['placeholder']):,} |",
@@ -596,9 +648,11 @@ def render_field_table_md(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Pa
     return path
 
 
-def render_field_table_png(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path) -> Path:
+def render_field_table_png(tables: ExplorationTables, out_dir: Path) -> Path:
     """Render a slide-sized excerpt: features, label inputs, one location field."""
-    kept = kept_frame(raw)
+    raw = tables.raw
+    kept = tables.kept
+    miss = tables.missingness
     excerpt = (
         ("OCC_HOUR", "feature", _value_summary(raw["OCC_HOUR"], "OCC_HOUR"), "complete"),
         (
@@ -667,10 +721,11 @@ def render_field_table_png(raw: pd.DataFrame, miss: MissingnessStats, out_dir: P
     return _save(fig, out_dir / "field_table.png")
 
 
-def render_missingness(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path) -> Path:
+def render_missingness(tables: ExplorationTables, out_dir: Path) -> Path:
     """Per-column share of null, N/R, and placeholder rows, in schema order."""
-    per_column = column_missing(raw)
-    rows = len(raw)
+    per_column = tables.fields
+    miss = tables.missingness
+    rows = len(tables.raw)
     columns = per_column["column"].to_list()
     shares = {
         "true nulls": per_column["nulls"] / rows,
@@ -690,7 +745,7 @@ def render_missingness(raw: pd.DataFrame, miss: MissingnessStats, out_dir: Path)
         left += values.to_numpy()
     ax.set_yticks(positions, labels=columns, fontsize=9)
     ax.invert_yaxis()
-    ax.set_xlabel(f"share of {len(raw):,} rows")
+    ax.set_xlabel(f"share of {rows:,} rows")
     ax.set_xlim(0, 0.18)
     ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:.0%}"))
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False)
@@ -708,8 +763,9 @@ V_COLOR_SCALE: Final = 0.15
 saturating cells are division x neighbourhood (0.915) and nothing else."""
 
 
-def render_numeric_corr(corr: pd.DataFrame, out_dir: Path) -> Path:
+def render_numeric_corr(tables: ExplorationTables, out_dir: Path) -> Path:
     """Heatmap of `DataFrame.corr()`, the course's correlation call, on the numeric columns."""
+    corr = tables.numeric_corr
     fig, ax = plt.subplots(figsize=(7, 5.5))
     # Symmetric bounds put vlag's midpoint at zero; seaborn's center path still calls
     # the deprecated Colormap.set_bad, so leave center unset.
@@ -729,8 +785,9 @@ def render_numeric_corr(corr: pd.DataFrame, out_dir: Path) -> Path:
     return _save(fig, out_dir / "numeric_corr.png")
 
 
-def render_cramers_v(vmat: pd.DataFrame, out_dir: Path) -> Path:
+def render_cramers_v(tables: ExplorationTables, out_dir: Path) -> Path:
     """Render the Cramér's V heatmap over label, time, and location categoricals."""
+    vmat = tables.cramers_v
     values = vmat.to_numpy().copy()
     np.fill_diagonal(values, np.nan)
     display = pd.DataFrame(values, index=vmat.index, columns=vmat.columns)
@@ -753,8 +810,10 @@ def render_cramers_v(vmat: pd.DataFrame, out_dir: Path) -> Path:
     return _save(fig, out_dir / "cramers_v.png")
 
 
-def render_vru_by_hour(hour_t: pd.DataFrame, base: float, out_dir: Path) -> Path:
+def render_vru_by_hour(tables: ExplorationTables, out_dir: Path) -> Path:
     """Collisions per hour above, VRU rate per hour below, against the base rate."""
+    hour_t = tables.by_hour
+    base = tables.base_rate
     data = hour_t.reset_index(names="hour")
     data["rate"] = data["mean"] * 100
     fig, (ax_count, ax_rate) = plt.subplots(
@@ -778,8 +837,10 @@ def render_vru_by_hour(hour_t: pd.DataFrame, base: float, out_dir: Path) -> Path
     return _save(fig, out_dir / "vru_by_hour.png")
 
 
-def render_vru_by_month(month_t: pd.DataFrame, base: float, out_dir: Path) -> Path:
+def render_vru_by_month(tables: ExplorationTables, out_dir: Path) -> Path:
     """Collisions per month above, VRU rate per month below, against the base rate."""
+    month_t = tables.by_month
+    base = tables.base_rate
     data = month_t.reset_index(names="month")
     data["rate"] = data["mean"] * 100
     order = data["month"].to_list()
@@ -805,8 +866,10 @@ def render_vru_by_month(month_t: pd.DataFrame, base: float, out_dir: Path) -> Pa
     return _save(fig, out_dir / "vru_by_month.png")
 
 
-def render_by_year(year_t: pd.DataFrame, base: float, out_dir: Path) -> Path:
+def render_by_year(tables: ExplorationTables, out_dir: Path) -> Path:
     """Collisions per year above, VRU rate below; the partial final year is named in the title."""
+    year_t = tables.by_year
+    base = tables.base_rate
     data = year_t.reset_index(names="year")
     # Years go in as strings so both plots treat them as categories: a numeric year makes
     # barplot place bars at categorical positions while lineplot sets a numeric axis, which
@@ -836,13 +899,11 @@ def render_by_year(year_t: pd.DataFrame, base: float, out_dir: Path) -> Path:
     return _save(fig, out_dir / "collisions_by_year.png")
 
 
-def render_neighbourhoods(
-    hood_t: pd.DataFrame,
-    base: float,
-    out_dir: Path,
-    min_rows: int,
-) -> Path:
+def render_neighbourhoods(tables: ExplorationTables, out_dir: Path) -> Path:
     """Top and bottom ten neighbourhoods by VRU share, at neighbourhood level (C1)."""
+    hood_t = tables.by_neighbourhood
+    base = tables.base_rate
+    min_rows = tables.hood_min_rows
     bottom = hood_t.tail(10).sort_values("mean")
     top = hood_t.head(10).sort_values("mean")
     data = pd.concat([bottom, top]).reset_index()
@@ -880,20 +941,14 @@ def _hood_records(table: pd.DataFrame) -> list[NeighbourhoodRecord]:
 
 
 def _stats_payload(
-    raw: pd.DataFrame,
-    kept: pd.DataFrame,
-    hour_t: pd.DataFrame,
-    month_t: pd.DataFrame,
-    dow_t: pd.DataFrame,
-    year_t: pd.DataFrame,
-    hood_t: pd.DataFrame,
-    vmat: pd.DataFrame,
-    corr: pd.DataFrame,
-    miss: MissingnessStats,
+    tables: ExplorationTables,
     *,
     figures: list[str],
 ) -> ExplorationStats:
     """Every number the exploration doc cites, validated as one stats document."""
+    raw = tables.raw
+    kept = tables.kept
+    miss = tables.missingness
     vru = kept["VRU"]
     return ExplorationStats(
         raw=RawStats(rows=len(raw), columns=int(raw.shape[1])),
@@ -910,8 +965,8 @@ def _stats_payload(
             longitude=round(float(kept["LONG_WGS84"].mean()), 6),
         ),
         numeric_corr=NumericCorrStats(
-            labels=list(corr.columns),
-            matrix=[[float(value) for value in row] for row in corr.to_numpy()],
+            labels=list(tables.numeric_corr.columns),
+            matrix=[[float(value) for value in row] for row in tables.numeric_corr.to_numpy()],
         ),
         pearson_r_vs_vru=PearsonStats(
             occ_hour=round(pearson_r(kept["OCC_HOUR"], vru), 6),
@@ -921,22 +976,24 @@ def _stats_payload(
             fatalities=round(pearson_r(kept["FATALITIES"], vru), 6),
         ),
         cramers_v=CramersVStats(
-            labels=list(vmat.columns),
-            matrix=[[round(float(value), 6) for value in row] for row in vmat.to_numpy()],
+            labels=list(tables.cramers_v.columns),
+            matrix=[
+                [round(float(value), 6) for value in row] for row in tables.cramers_v.to_numpy()
+            ],
         ),
-        vru_rate_by_hour=_rates(hour_t),
-        collisions_by_hour=_counts(hour_t),
-        vru_rate_by_month=_rates(month_t),
-        collisions_by_month=_counts(month_t),
-        vru_rate_by_dow=_rates(dow_t),
-        collisions_by_dow=_counts(dow_t),
-        vru_rate_by_year=_rates(year_t),
-        collisions_by_year=_counts(year_t),
+        vru_rate_by_hour=_rates(tables.by_hour),
+        collisions_by_hour=_counts(tables.by_hour),
+        vru_rate_by_month=_rates(tables.by_month),
+        collisions_by_month=_counts(tables.by_month),
+        vru_rate_by_dow=_rates(tables.by_dow),
+        collisions_by_dow=_counts(tables.by_dow),
+        vru_rate_by_year=_rates(tables.by_year),
+        collisions_by_year=_counts(tables.by_year),
         neighbourhoods=NeighbourhoodStats(
             kept_count=int(kept["NEIGHBOURHOOD_158"].nunique()),
-            ranked_count=len(hood_t),
-            top=_hood_records(hood_t.head(10)),
-            bottom=_hood_records(hood_t.tail(10)),
+            ranked_count=len(tables.by_neighbourhood),
+            top=_hood_records(tables.by_neighbourhood.head(10)),
+            bottom=_hood_records(tables.by_neighbourhood.tail(10)),
         ),
         missingness=miss,
         figures=figures,

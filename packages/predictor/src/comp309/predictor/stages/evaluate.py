@@ -44,7 +44,7 @@ from comp309.predictor.evaluation import (
     ranking_scores,
     threshold_scores,
 )
-from comp309.predictor.execution import N_JOBS, limit_workers
+from comp309.predictor.execution import N_JOBS, pinned
 from comp309.predictor.figures import apply_style
 from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
 from comp309.predictor.lock import RANDOM_STATE, SplitStats, verify
@@ -283,17 +283,17 @@ def _bootstrap_all(
     targets: dict[str, np.ndarray],
 ) -> dict[str, np.ndarray]:
     """Draw every candidate's bootstrap distribution, one worker per candidate."""
-    limit_workers()
-    return dict(
-        Parallel(n_jobs=N_JOBS, batch_size=1, return_as="generator_unordered")(
-            delayed(_bootstrap)(
-                candidate_id,
-                targets[record.label],
-                probabilities[candidate_id],
-            )
-            for candidate_id, record in zip(ids, records, strict=True)
-        ),
-    )
+    with pinned():
+        return dict(
+            Parallel(n_jobs=N_JOBS, batch_size=1, return_as="generator_unordered")(
+                delayed(_bootstrap)(
+                    candidate_id,
+                    targets[record.label],
+                    probabilities[candidate_id],
+                )
+                for candidate_id, record in zip(ids, records, strict=True)
+            ),
+        )
 
 
 def _bootstrap(

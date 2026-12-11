@@ -19,11 +19,7 @@ from comp309.predictor.artifacts import (
     staging_dir,
 )
 from comp309.predictor.columns import FEATURE_COLUMNS
-from comp309.predictor.execution import (
-    BLAS_THREADS,
-    N_JOBS,
-    limit_workers,
-)
+from comp309.predictor.execution import BLAS_THREADS, N_JOBS, pinned
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import RANDOM_STATE, verify
 from comp309.predictor.metrics import (
@@ -53,7 +49,6 @@ from sklearn.neighbors import NearestNeighbors
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
-from threadpoolctl import threadpool_limits
 
 __all__ = ("CANDIDATES", "Candidate", "run")
 
@@ -152,8 +147,7 @@ def run(*, processed_dir: Path = PROCESSED_DIR, models_dir: Path = MODELS_DIR) -
         f"{minimum_node_collisions:,}",
     )
 
-    with staging_dir(models_dir) as output, threadpool_limits(limits=BLAS_THREADS):
-        limit_workers()
+    with staging_dir(models_dir) as output, pinned():
         # The same fold's preprocessing and resampling can be reused by each search trial
         # and by the matching weighted/unweighted candidate.
         memory = Memory(output / "cache", verbose=0)

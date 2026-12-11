@@ -12,9 +12,13 @@ recorded next to the scores they were measured under.
 """
 
 import os
+from collections.abc import Generator
+from contextlib import contextmanager
 from typing import Final
 
-__all__ = ("BLAS_THREADS", "N_JOBS", "THREAD_ENVIRONMENT", "limit_workers")
+from threadpoolctl import threadpool_limits
+
+__all__ = ("BLAS_THREADS", "N_JOBS", "THREAD_ENVIRONMENT", "pinned")
 
 N_JOBS: Final = max(1, min(8, os.process_cpu_count() or 1))
 """Candidates fitted at once, capped so a wide host is not oversubscribed."""
@@ -26,14 +30,28 @@ THREAD_ENVIRONMENT: Final = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM
 """Variables a worker process reads when it imports numpy, one thread pool per backend."""
 
 
-def limit_workers() -> None:
-    """Pin the thread pools of the processes ``Parallel`` spawns.
+def _limit_workers() -> None:
+    """Write the limit every spawned worker reads when it imports numpy.
 
-    The ``threadpool_limits`` context stage 5 enters governs this process, but it
-    cannot reach a worker that imports numpy after being spawned, so each worker
-    reads its limit from the environment instead. Without this every worker opens
-    a full-width pool of its own and the run spends its time in contention rather
-    than in the fits.
+    The ``threadpool_limits`` context ``pinned`` enters governs this process, but
+    it cannot reach a worker that imports numpy after being spawned, so each
+    worker reads its limit from the environment instead. Without this every
+    worker opens a full-width pool of its own and the run spends its time in
+    contention rather than in the fits.
     """
     for variable in THREAD_ENVIRONMENT:
         os.environ[variable] = str(BLAS_THREADS)
+
+
+@contextmanager
+def pinned() -> Generator[None]:
+    """Limit this process's thread pools and the ones its workers open.
+
+    ``threadpool_limits`` governs the calling process, but it cannot reach a
+    worker that imports numpy after being spawned, so each worker reads its
+    limit from the environment instead. Both stages enter this rather than
+    choosing one mechanism, so a stage cannot apply half the pin.
+    """
+    _limit_workers()
+    with threadpool_limits(limits=BLAS_THREADS):
+        yield

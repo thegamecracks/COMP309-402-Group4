@@ -15,11 +15,12 @@ schema without loading the plotting stack.
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from typing import Annotated, Final, Literal, Self, get_args
+from typing import Annotated, Final, Literal, Self
 
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+from comp309.predictor.metrics import Algorithm, Balance, Encoding
 from comp309.predictor.model import FittedPipeline
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sklearn.metrics import (
@@ -33,15 +34,6 @@ MANIFEST_FILE: Final = "manifest.json"
 
 EVALUATION_FILE: Final = "evaluation.json"
 """Stage 6's own record of every candidate, including the ones the manifest omits."""
-
-type Algorithm = Literal["logistic_regression", "decision_tree"]
-type Balance = Literal["smote", "adasyn", "passthrough"]
-type Encoding = Literal["onehot", "cyclic"]
-
-ALGORITHMS: Final = get_args(Algorithm)
-BALANCES: Final = get_args(Balance)
-ENCODINGS: Final = get_args(Encoding)
-"""The factor values the candidate ids name, in the order ADR 0004 lists them."""
 
 type Count = Annotated[int, Field(ge=0)]
 type Rate = Annotated[float, Field(ge=0, le=1)]

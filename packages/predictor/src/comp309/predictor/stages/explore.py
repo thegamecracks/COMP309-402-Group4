@@ -19,6 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from comp309.predictor.artifacts import FIGURES_DIR
 from comp309.predictor.data import load_raw
 from comp309.predictor.figures import apply_style, save as save_figure
 from comp309.predictor.label import PARTICIPANTS, kept_frame
@@ -29,9 +30,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy.stats import chi2_contingency
 
 log = logging.getLogger(__name__)
-
-FIGURES_DIR: Final = Path("figures")
-"""Stage output, relative to the repository root (``docs/build/layout.md``)."""
 
 SCHEMA: Final = (
     "OBJECTID",

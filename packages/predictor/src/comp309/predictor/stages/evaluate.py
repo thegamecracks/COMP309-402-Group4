@@ -11,7 +11,7 @@ import imblearn
 import numpy as np
 import pandas as pd
 import sklearn
-from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
+from comp309.predictor.artifacts import FIGURES_DIR, MODELS_DIR, PROCESSED_DIR, staging_dir
 from comp309.predictor.evaluation import (
     EVALUATION_FILE,
     MANIFEST_FILE,
@@ -66,7 +66,6 @@ from joblib import Parallel, delayed
 
 log = logging.getLogger(__name__)
 
-FIGURES_DIR: Final = Path("figures")
 EVALUATE_DIR: Final = "evaluate"
 """Stage 6's figures live in their own directory, replaced as a whole on every run."""
 

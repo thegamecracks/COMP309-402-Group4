@@ -22,6 +22,9 @@ PROCESSED_DIR: Final = Path("data", "processed")
 MODELS_DIR: Final = Path("models")
 """The fitted bundles and derived documents; committed (C4, `docs/build/layout.md`)."""
 
+FIGURES_DIR: Final = Path("figures")
+"""Stages 1 and 6's figures; ignored by git and rebuilt by a rerun (`docs/build/layout.md`)."""
+
 
 @contextmanager
 def staging_dir(out_dir: Path) -> Generator[Path]:

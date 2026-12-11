@@ -64,12 +64,12 @@ the record, not corrected quietly, and the counter is what makes a correction vi
 
 ## Labels
 
-| Label           | Positive | Share |
-| --------------- | -------- | ----- |
-| `VRU`           | 31,962   | 4.57% |
-| `BICYCLE_LABEL` | 12,787   | 1.83% |
+| Label     | Positive | Share |
+| --------- | -------- | ----- |
+| `VRU`     | 31,962   | 4.57% |
+| `BICYCLE` | 12,787   | 1.83% |
 
-`VRU` is 1 when a cyclist or pedestrian was involved. `BICYCLE_LABEL` is the secondary label of
+`VRU` is 1 when a cyclist or pedestrian was involved. `BICYCLE` is the secondary label of
 `dataset.md` §3.2, modelled beside the primary one and never part of the API's contract. Every
 kept row has at least one participant flag set to `YES`, so the negative class is
 motor-vehicle-occupant collisions rather than collisions with nobody in them.
@@ -92,6 +92,11 @@ Thirteen of the snapshot's twenty-three columns leave here, leaving ten plus the
 
 `EVENT_UNIQUE_ID` stays as the row key so a figure can be traced back to a row; it is not a
 feature. `OCC_DATE` stays as a parsed date, though only its date part, as above.
+
+The five participant flags leave in the label derivation rather than after it, so no frame ever
+holds a raw `BICYCLE` beside the derived label of the same name
+([ADR 0009](../adr/0009-name-the-cyclist-label-bicycle.md)). The stage still records each flag as
+a dropped column, and it counts them before the derivation runs.
 
 ## Checks the stage makes on itself
 

@@ -23,7 +23,7 @@ import seaborn as sns
 from comp309.predictor.artifacts import FIGURES_DIR, Artifact, Count, Rate
 from comp309.predictor.data import load_raw
 from comp309.predictor.figures import apply_style, save as save_figure
-from comp309.predictor.label import PARTICIPANTS, kept_frame
+from comp309.predictor.label import PARTICIPANTS, SECONDARY_LABEL, kept_frame
 from comp309.predictor.transformers import MONTHS, WEEKDAYS
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
@@ -956,8 +956,8 @@ def _stats_payload(
             rows=len(kept),
             vru_positive=int(vru.sum()),
             vru_rate=round(float(vru.mean()), 6),
-            bicycle_positive=int((kept["BICYCLE"] == "YES").sum()),
-            bicycle_rate=round(float((kept["BICYCLE"] == "YES").mean()), 6),
+            bicycle_positive=int(kept[SECONDARY_LABEL].sum()),
+            bicycle_rate=round(float(kept[SECONDARY_LABEL].mean()), 6),
         ),
         means=MeanStats(
             occ_hour=round(float(kept["OCC_HOUR"].mean()), 6),

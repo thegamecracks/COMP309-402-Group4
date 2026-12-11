@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 from comp309.predictor.artifacts import CLEAN_FILE, CLEAN_STATS_FILE
 from comp309.predictor.columns import COLUMN_ORDER
-from comp309.predictor.label import kept_frame
+from comp309.predictor.label import PARTICIPANTS, SECONDARY_LABEL, kept_frame
 from comp309.predictor.stages import STAGES, clean as clean_module
 from comp309.predictor.stages.clean import (
     DROPPED_COLUMNS,
@@ -200,16 +200,26 @@ def test_the_secondary_label_is_a_subset_of_the_primary_one() -> None:
     frame, stats = clean(_raw())
 
     assert frame["VRU"].to_list() == [1, 1, 0]
-    assert frame["BICYCLE_LABEL"].to_list() == [1, 0, 0]
+    assert frame["BICYCLE"].to_list() == [1, 0, 0]
     assert stats.labels.vru_positive == 2
     assert stats.labels.bicycle_positive == 1
+
+
+def test_the_kept_frame_consumes_the_participant_flags() -> None:
+    """ADR 0009: no frame holds a raw ``BICYCLE`` beside the derived label of that name."""
+    shared = kept_frame(_raw())
+
+    assert set(PARTICIPANTS).difference({SECONDARY_LABEL}).isdisjoint(shared.columns)
+    assert set(shared[SECONDARY_LABEL].unique()) <= {0, 1}
 
 
 def test_no_a3_column_survives_into_the_cleaned_frame() -> None:
     """Done-when 4: the leakage columns leave here, not at feature selection."""
     frame, _ = clean(_raw())
 
-    assert set(frame.columns).isdisjoint(A3_COLUMNS)
+    # The derived cyclist label carries the raw flag's name (ADR 0009), so it is the one
+    # A3 name the cleaned frame is expected to keep.
+    assert set(frame.columns).isdisjoint(set(A3_COLUMNS) - {SECONDARY_LABEL})
 
 
 def test_the_cleaned_frame_carries_exactly_the_documented_columns() -> None:
@@ -226,7 +236,7 @@ def test_the_cleaned_frame_agrees_with_the_rule_stage_1_uses() -> None:
     shared = kept_frame(_raw())
 
     assert frame["VRU"].to_list() == shared.loc[frame.index, "VRU"].to_list()
-    assert frame["BICYCLE_LABEL"].to_list() == shared.loc[frame.index, "BICYCLE_LABEL"].to_list()
+    assert frame["BICYCLE"].to_list() == shared.loc[frame.index, "BICYCLE"].to_list()
 
 
 def test_a_duplicate_offence_number_is_removed_case_insensitively() -> None:

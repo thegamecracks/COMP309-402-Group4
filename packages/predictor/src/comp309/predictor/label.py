@@ -36,8 +36,13 @@ PARTICIPANTS: Final = ("AUTOMOBILE", "MOTORCYCLE", "PASSENGER", "BICYCLE", "PEDE
 LABEL: Final = "VRU"
 """The primary label: 1 when a cyclist or pedestrian was involved."""
 
-SECONDARY_LABEL: Final = "BICYCLE_LABEL"
-"""The secondary label of `dataset.md` §3.2, modelled beside the primary one."""
+SECONDARY_LABEL: Final = "BICYCLE"
+"""The secondary label of `dataset.md` §3.2, modelled beside the primary one.
+
+It carries the participant flag's own name because :func:`add_labels` consumes the
+flags it derives from, so no frame holds a raw ``BICYCLE`` beside the label
+(`docs/adr/0009-name-the-cyclist-label-bicycle.md`).
+"""
 
 POSITIVE_NAMES: Final = {LABEL: "VRU", SECONDARY_LABEL: "BICYCLE"}
 """The positive class name per label, as `docs/build/api.md` reports a decision."""
@@ -68,16 +73,25 @@ def exclusion_reasons(raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_labels(frame: pd.DataFrame) -> pd.DataFrame:
-    """Derive the two labels from the participant flags already on the frame."""
-    labelled = frame.copy()
-    cyclist = labelled["BICYCLE"] == "YES"
-    pedestrian = labelled["PEDESTRIAN"] == "YES"
+    """Derive the two labels from the participant flags, consuming the flags.
+
+    The flags leave in the same step that reads them, so the returned frame never
+    holds a raw ``BICYCLE`` beside the derived label of the same name. A caller that
+    needs the flags counts them before calling this (`ADR 0009`).
+    """
+    cyclist = frame["BICYCLE"] == "YES"
+    pedestrian = frame["PEDESTRIAN"] == "YES"
+    labelled = frame.drop(columns=list(PARTICIPANTS))
     labelled[LABEL] = (cyclist | pedestrian).astype(int)
     labelled[SECONDARY_LABEL] = cyclist.astype(int)
     return labelled
 
 
 def kept_frame(raw: pd.DataFrame) -> pd.DataFrame:
-    """Apply the exclusion rule and derive the labels; every other column survives."""
+    """Apply the exclusion rule and derive the labels.
+
+    The participant flags are consumed by the derivation and do not survive; every
+    other column does.
+    """
     reasons = exclusion_reasons(raw)
     return add_labels(raw.loc[~reasons.any(axis=1)])

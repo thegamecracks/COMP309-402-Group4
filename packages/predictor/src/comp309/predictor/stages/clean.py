@@ -248,6 +248,8 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
 
     duplicate_mask = _duplicate_mask(survivors)
     log.debug("clean: dropped %s duplicated offence numbers", f"{int(duplicate_mask.sum()):,}")
+    # Counted before the derivation runs, because it consumes the participant flags.
+    dropped = [name for name in DROPPED_COLUMNS if name in survivors.columns]
     labelled = add_labels(survivors.loc[~duplicate_mask])
 
     date_mismatches = _date_mismatches(coerced)
@@ -257,8 +259,14 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleanStats]:
         f"{date_mismatches:,}",
         f"{sentinel_rows:,}",
     )
-    dropped = [name for name in DROPPED_COLUMNS if name in labelled.columns]
-    frame = labelled.drop(columns=dropped)
+    # `add_labels` consumed the participant flags, so a name both lists mention is the
+    # derived label rather than the source column it replaced (ADR 0009).
+    leftovers = [
+        name
+        for name in dropped
+        if name in labelled.columns and name not in (LABEL, SECONDARY_LABEL)
+    ]
+    frame = labelled.drop(columns=leftovers)
 
     unexpected = set(frame.columns) - set(COLUMN_ORDER)
     if unexpected:

@@ -6,7 +6,6 @@
  */
 
 export * from './algorithm.ts';
-export * from './balance.ts';
 export * from './comparisonRequest.ts';
 export * from './count.ts';
 export * from './decisionBatch.ts';
@@ -27,5 +26,6 @@ export * from './probability.ts';
 export * from './rate.ts';
 export * from './sha256.ts';
 export * from './snapNode.ts';
+export * from './tier.ts';
 export * from './validationError.ts';
 export * from './validationErrorCtx.ts';

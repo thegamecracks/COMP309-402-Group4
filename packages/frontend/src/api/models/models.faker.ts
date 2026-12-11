@@ -6,7 +6,7 @@
  */
 import { faker } from '@faker-js/faker';
 import type { Count, Manifest, Probability, Rate, Sha256 } from '../model';
-import { Algorithm, Balance, Encoding } from '../model';
+import { Algorithm, Encoding, Tier } from '../model';
 
 export const getListModelsResponseMock = (overrideResponse: Partial<Extract<Manifest, object>> = {}): Manifest => ({
   test: {
@@ -23,10 +23,8 @@ export const getListModelsResponseMock = (overrideResponse: Partial<Extract<Mani
     id: faker.string.alpha({ length: { min: 10, max: 20 } }),
     label: faker.string.alpha({ length: { min: 10, max: 20 } }),
     algorithm: faker.helpers.arrayElement(Object.values(Algorithm)),
-    balance: faker.helpers.arrayElement(Object.values(Balance)),
-    class_weight: faker.helpers.arrayElement(['balanced', null]),
+    tier: faker.helpers.arrayElement(Object.values(Tier)),
     encoding: faker.helpers.arrayElement(Object.values(Encoding)),
-    control: faker.datatype.boolean(),
     metrics: {
       precision: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,
       recall: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,

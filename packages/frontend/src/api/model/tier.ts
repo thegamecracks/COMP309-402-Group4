@@ -5,10 +5,11 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type Balance = (typeof Balance)[keyof typeof Balance];
+export type Tier = (typeof Tier)[keyof typeof Tier];
 
-export const Balance = {
+export const Tier = {
   smote: 'smote',
   adasyn: 'adasyn',
-  passthrough: 'passthrough',
+  weighted: 'weighted',
+  none: 'none',
 } as const;

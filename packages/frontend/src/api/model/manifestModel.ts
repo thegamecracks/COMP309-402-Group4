@@ -5,9 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { Algorithm } from './algorithm.ts';
-import type { Balance } from './balance.ts';
 import type { Encoding } from './encoding.ts';
 import type { ModelMetrics } from './modelMetrics.ts';
+import type { Tier } from './tier.ts';
 
 /**
  * One candidate as `GET /api/models` reports it.
@@ -16,9 +16,7 @@ export interface ManifestModel {
   id: string;
   label: string;
   algorithm: Algorithm;
-  balance: Balance;
-  class_weight: 'balanced' | null;
+  tier: Tier;
   encoding: Encoding;
-  control: boolean;
   metrics: ModelMetrics;
 }

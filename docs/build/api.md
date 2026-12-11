@@ -66,7 +66,7 @@ table above; this file remains the written contract and the one a change is revi
     "sha256": "<the digest stage 4 locked>",
     "labels": {
       "VRU": { "positives": 3196, "rate": 0.045668 },
-      "BICYCLE_LABEL": { "positives": 1315, "rate": 0.018793 }
+      "BICYCLE": { "positives": 1315, "rate": 0.018793 }
     }
   },
   "models": [
@@ -74,10 +74,8 @@ table above; this file remains the written contract and the one a change is revi
       "id": "<candidate id>",
       "label": "VRU",
       "algorithm": "logistic_regression",
-      "balance": "smote",
-      "class_weight": "balanced",
+      "tier": "smote",
       "encoding": "cyclic",
-      "control": false,
       "metrics": {
         "precision": 0.0,
         "recall": 0.0,
@@ -91,14 +89,16 @@ table above; this file remains the written contract and the one a change is revi
 }
 ```
 
-The id names the label, algorithm, balance, and weight setting, so a caller can pick a candidate
-without a second lookup. `encoding` is `onehot` or `cyclic`, and `control` marks the two
-encoding-ablation candidates, which are served beside the matrix. `average_precision_ci` is the
+The id names the label, algorithm, and tier, so a caller can pick a candidate without a second
+lookup. `tier` is `smote`, `adasyn`, `weighted`, or `none`, and `encoding` is `onehot` or `cyclic`:
+every tier encodes cyclically except the single one-hot candidate, which is the ablation partner of
+the `none` cell. `class_weight` and `control` are not on the wire because both follow from those
+two fields (`adr/0008`). `average_precision_ci` is the
 paired bootstrap interval on the locked test set: two candidates whose intervals overlap cannot be
 ranked by this test, and a client that sorts by `average_precision` should say so rather than
 present the ordering as decisive.
 
-`models` is every candidate in the manifest's order — the `VRU` group, then the `BICYCLE_LABEL`
+`models` is every candidate in the manifest's order — the `VRU` group, then the `BICYCLE`
 group, each sorted by test average precision descending. Average precision is only comparable
 within a label, because the two labels have different positive rates, so the ordering never
 interleaves them. A caller may re-sort; the order exists so `models/comparison.md`, a `curl`, and
@@ -183,7 +183,7 @@ disagree about the accepted values.
 ## Serialization
 
 Stage 5 pickles each candidate. Stage 6 scores every bundle on the locked test set and writes two
-files: `models/evaluation.json`, its own record of all eighteen candidates, and
+files: `models/evaluation.json`, its own record of all seventeen candidates, and
 `models/manifest.json`, the served subset in the shape above. The app loads both through
 `comp309.predictor.serving.load_registry`, the same rule stage 6 loads by, so the served subset and
 the directory it lives in cannot disagree without the load failing. `pickle` is version-sensitive

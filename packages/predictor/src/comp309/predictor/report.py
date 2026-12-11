@@ -141,10 +141,13 @@ def render_comparison(evaluation: Evaluation, validation: dict[str, float]) -> s
         "`class_weight` on the estimator without resampling, and `none` does neither. Weights",
         "are never paired with a sampler.",
         "",
-        "Average precision and ROC AUC are threshold-free; precision, recall, and F1 use",
-        f"the {DECISION_THRESHOLD} threshold `POST /api/decisions` serves. `Gap` is the test",
-        "score minus stage 5's mean validation score, so a large positive gap is a ranking",
-        "that did not survive the locked set.",
+        "Average precision and ROC AUC are threshold-free, so they rank the candidates without",
+        "a cutoff. The served columns use each candidate's own cutoff, which stage 5 selected on",
+        "out-of-fold predictions (ADR 0010); the reference columns use the constant every",
+        f"candidate was originally measured at ({DECISION_THRESHOLD}), so the two read as the",
+        "before and after of the same question. `Flagged` is the share of test rows the served",
+        "cutoff calls positive. `Gap` is the test score minus stage 5's mean validation score,",
+        "so a large positive gap is a ranking that did not survive the locked set.",
         "",
     ]
     for label in labels:
@@ -163,6 +166,25 @@ def render_comparison(evaluation: Evaluation, validation: dict[str, float]) -> s
                         "95% interval",
                         "Gap",
                         "ROC AUC",
+                    ),
+                    [
+                        (
+                            f"`{candidate.id}`",
+                            f"{validation.get(candidate.id, float('nan')):.4f}",
+                            f"{candidate.metrics.average_precision:.4f}",
+                            _interval_text(candidate.metrics.average_precision_ci),
+                            f"{_gap(candidate, validation):+.4f}",
+                            f"{candidate.metrics.roc_auc:.4f}",
+                        )
+                        for candidate in group
+                    ],
+                ),
+                "",
+                _table(
+                    (
+                        "Candidate",
+                        "Threshold",
+                        "Flagged",
                         "Precision",
                         "Recall",
                         "F1",
@@ -174,11 +196,27 @@ def render_comparison(evaluation: Evaluation, validation: dict[str, float]) -> s
                     [
                         (
                             f"`{candidate.id}`",
-                            f"{validation.get(candidate.id, float('nan')):.4f}",
-                            f"{candidate.metrics.average_precision:.4f}",
-                            _interval_text(candidate.metrics.average_precision_ci),
-                            f"{_gap(candidate, validation):+.4f}",
-                            f"{candidate.metrics.roc_auc:.4f}",
+                            f"{candidate.threshold:.3f}",
+                            _share(candidate.confusion_at_threshold, evaluation.test.rows),
+                            f"{candidate.tuned.precision:.4f}",
+                            f"{candidate.tuned.recall:.4f}",
+                            f"{candidate.tuned.f1:.4f}",
+                            f"{candidate.confusion_at_threshold.true_positive:,}",
+                            f"{candidate.confusion_at_threshold.false_positive:,}",
+                            f"{candidate.confusion_at_threshold.true_negative:,}",
+                            f"{candidate.confusion_at_threshold.false_negative:,}",
+                        )
+                        for candidate in group
+                    ],
+                ),
+                "",
+                f"At the {DECISION_THRESHOLD} reference threshold:",
+                "",
+                _table(
+                    ("Candidate", "Precision", "Recall", "F1", "TP", "FP", "TN", "FN"),
+                    [
+                        (
+                            f"`{candidate.id}`",
                             f"{candidate.metrics.precision:.4f}",
                             f"{candidate.metrics.recall:.4f}",
                             f"{candidate.metrics.f1:.4f}",
@@ -193,6 +231,7 @@ def render_comparison(evaluation: Evaluation, validation: dict[str, float]) -> s
                 "",
             ],
         )
+        sections.extend(_floors(group, label, evaluation))
 
     sections.extend(_ablation(candidates))
     sections.extend(_degeneracy(candidates))
@@ -245,6 +284,59 @@ def _recommendation(candidates: list[CandidateEvaluation], labels: list[str]) ->
             sentence += " No other candidate's interval overlaps it."
         lines.extend([sentence, ""])
     return "\n".join(lines).rstrip("\n")
+
+
+def _floors(
+    group: list[CandidateEvaluation],
+    label: str,
+    evaluation: Evaluation,
+) -> list[str]:
+    """Render what a stricter precision policy costs, one column per floor.
+
+    The floors are multiples of the label's positive rate, so the table asks the question a
+    reader asks next: what recall is left if the service must be more precise than the F1
+    optimum? A candidate that cannot reach a floor shows a dash rather than a number no
+    cutoff produces.
+    """
+    floors = sorted({floor.precision for candidate in group for floor in candidate.floors})
+    if not floors:
+        return []
+    base = evaluation.test.labels[label].rate
+    reached = {
+        candidate.id: {floor.precision: floor for floor in candidate.floors} for candidate in group
+    }
+    return [
+        "What a stricter policy costs: recall at each precision floor, using the widest cutoff",
+        "that keeps precision there. The floors are multiples of the label's positive rate",
+        f"({base:.2%}), so the first column is {floors[0] / base:.0f}x that rate.",
+        "",
+        _table(
+            (
+                "Candidate",
+                *(f"Recall at {floor:.2%}" for floor in floors),
+                *(f"Cutoff at {floor:.2%}" for floor in floors),
+            ),
+            [
+                (
+                    f"`{candidate.id}`",
+                    *(
+                        f"{reached[candidate.id][floor].recall:.4f}"
+                        if floor in reached[candidate.id]
+                        else "—"
+                        for floor in floors
+                    ),
+                    *(
+                        f"{reached[candidate.id][floor].threshold:.3f}"
+                        if floor in reached[candidate.id]
+                        else "—"
+                        for floor in floors
+                    ),
+                )
+                for candidate in group
+            ],
+        ),
+        "",
+    ]
 
 
 def _ablation(candidates: list[CandidateEvaluation]) -> list[str]:
@@ -411,6 +503,11 @@ def _figures(candidates: list[CandidateEvaluation]) -> list[str]:
 
 def _interval_text(interval_: Interval) -> str:
     return f"{interval_.low:.4f} to {interval_.high:.4f}"
+
+
+def _share(confusion: Confusion, rows: int) -> str:
+    """Return the share of rows a confusion matrix calls positive."""
+    return f"{(confusion.true_positive + confusion.false_positive) / rows:.1%}"
 
 
 def _gap(candidate: CandidateEvaluation, validation: dict[str, float]) -> float:

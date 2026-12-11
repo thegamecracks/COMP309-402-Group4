@@ -31,6 +31,7 @@ from comp309.predictor.evaluation import (
     Confusion,
     Degeneracy,
     Evaluation,
+    Floor,
     Interval,
     LabelSummary,
     LockedTest,
@@ -42,6 +43,7 @@ from comp309.predictor.evaluation import (
     bootstrap_scores,
     confusion_at,
     degeneracy,
+    floor_scores,
     importances,
     interval,
     positive_probabilities,
@@ -81,6 +83,9 @@ BOOTSTRAP_DRAWS: Final = 1000
 
 LABELS: Final = (LABEL, SECONDARY_LABEL)
 
+FLOOR_MULTIPLES: Final = (2, 4)
+"""Precision floors, as multiples of the label's positive rate, for the report's policy table."""
+
 
 @dataclass(frozen=True)
 class Measured:
@@ -94,6 +99,8 @@ class Measured:
     """The reference confusion matrix."""
     confusion_at_threshold: Confusion
     """The confusion matrix the API's decision reproduces."""
+    floors: tuple[Floor, ...]
+    """The precision floors this candidate reaches, and what each costs in recall."""
 
 
 def run(
@@ -278,6 +285,11 @@ def _score_all(
             tuned=tuned,
             confusion=confusion_at(target, scored),
             confusion_at_threshold=confusion_at(target, scored, threshold=record.threshold),
+            floors=floor_scores(
+                target,
+                scored,
+                [multiple * float(target.mean()) for multiple in FLOOR_MULTIPLES],
+            ),
         )
         log.info(
             "evaluate: scored %s (AP %.4f, ROC AUC %.4f; F1 %.4f at 0.5, %.4f at %.3f)",
@@ -391,6 +403,7 @@ def _candidate(
         tuned=scored.tuned,
         confusion=scored.confusion,
         confusion_at_threshold=scored.confusion_at_threshold,
+        floors=scored.floors,
         cv_average_precision=validation[candidate_id],
         duplicate_of=verdict.duplicate_of,
         near_duplicate_of=verdict.near_duplicate_of,
@@ -457,8 +470,8 @@ def _write_figures(
         positive = POSITIVE_NAMES[candidate.label]
         render_confusion(
             directory / "confusion.png",
-            candidate.confusion,
-            title=candidate.id,
+            candidate.confusion_at_threshold,
+            title=f"{candidate.id} at {candidate.threshold:.3f}",
             positive=positive,
             negative=f"not {positive}",
         )

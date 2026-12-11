@@ -8,6 +8,7 @@ from comp309.predictor.evaluation import (
     CandidateEvaluation,
     Confusion,
     Evaluation,
+    Floor,
     Interval,
     LabelSummary,
     LockedTest,
@@ -69,6 +70,10 @@ def _evaluation() -> Evaluation:
                     true_negative=60,
                     false_negative=0,
                 ),
+                floors=(
+                    Floor(precision=0.2, threshold=0.1, recall=0.9, flagged_rate=0.4),
+                    Floor(precision=0.4, threshold=0.3, recall=0.6, flagged_rate=0.15),
+                ),
                 cv_average_precision=average_precision - 0.01,
                 duplicate_of=(
                     "vru-decision_tree-smote"
@@ -120,6 +125,20 @@ def test_comparison_report_states_what_the_measurement_shows() -> None:
     assert "## Feature importance" in report
     assert "`OCC_MONTH` (2.0%)" in report.split("below the 5% floor")[1]
     assert f"sha256 `{SHA256}`" in report
+
+
+def test_comparison_report_shows_both_operating_points() -> None:
+    """The report has to say what each cutoff costs, not only which cutoff was selected."""
+    evaluation = _evaluation()
+
+    report = render_comparison(evaluation, {})
+
+    assert "| Threshold " in report
+    assert "| Flagged " in report
+    assert "At the 0.5 reference threshold:" in report
+    assert "What a stricter policy costs" in report
+    assert "Recall at 20.00%" in report
+    assert "Cutoff at 40.00%" in report
 
 
 def test_comparison_report_is_reproducible() -> None:

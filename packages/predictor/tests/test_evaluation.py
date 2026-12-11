@@ -14,6 +14,7 @@ from comp309.predictor.evaluation import (
     Confusion,
     Evaluation,
     FloatArray,
+    Floor,
     Interval,
     LabelSummary,
     LockedTest,
@@ -26,6 +27,7 @@ from comp309.predictor.evaluation import (
     confusion_at,
     degeneracy,
     draw_indices,
+    floor_scores,
     importances,
     interval,
     positive_probabilities,
@@ -112,6 +114,7 @@ def _candidate(
             true_negative=(ROWS - true_positive - 10 if true_negative is None else true_negative),
             false_negative=0,
         ),
+        floors=(Floor(precision=0.2, threshold=0.1, recall=0.9, flagged_rate=0.5),),
         cv_average_precision=0.5,
         duplicate_of=None,
         near_duplicate_of=near_duplicate_of,
@@ -329,6 +332,31 @@ def test_confusion_counts_every_row_at_the_served_threshold() -> None:
     assert confusion.false_positive == 2
     assert confusion.true_negative == 1
     assert confusion.total == target.size
+
+
+def test_a_precision_floor_keeps_the_widest_cutoff_that_reaches_it() -> None:
+    """Recall falls as the cutoff rises, so the lowest cutoff clearing a floor is the best one."""
+    target = np.array([True, True, False, False, False])
+    probabilities = np.array([0.9, 0.8, 0.7, 0.2, 0.1])
+
+    (floor,) = floor_scores(target, probabilities, [0.5])
+
+    # 0.2 is the widest cutoff whose precision still clears 0.5: two true positives of four
+    # predicted. Lower cutoffs add only negatives, and higher ones start dropping positives.
+    assert floor.precision == 0.5
+    assert floor.threshold == pytest.approx(0.2)
+    assert floor.recall == pytest.approx(1.0)
+    assert floor.flagged_rate == pytest.approx(0.8)
+
+
+def test_an_unreachable_precision_floor_has_no_entry() -> None:
+    """A policy no cutoff reaches is omitted rather than reported with a number."""
+    target = np.array([False, True, False])
+    probabilities = np.array([0.9, 0.8, 0.7])
+
+    # The best any cutoff manages is 0.5: the top row is a false positive, and widening the
+    # cutoff to catch the positive drags in a negative with it.
+    assert floor_scores(target, probabilities, [0.9]) == ()
 
 
 def test_threshold_scores_are_zero_when_no_probability_clears_the_threshold() -> None:

@@ -45,6 +45,7 @@ __all__ = (
     "Degeneracy",
     "Evaluation",
     "FloatArray",
+    "Floor",
     "IndexArray",
     "Interval",
     "LabelSummary",
@@ -59,6 +60,7 @@ __all__ = (
     "confusion_at",
     "degeneracy",
     "draw_indices",
+    "floor_scores",
     "importances",
     "interval",
     "positive_probabilities",
@@ -163,6 +165,23 @@ class ThresholdScores(Artifact):
     f1: Rate
 
 
+class Floor(Artifact):
+    """The widest operating point a candidate has that keeps precision at or above a floor.
+
+    A candidate that cannot reach the floor has no entry, so the report says a policy is
+    out of reach rather than rendering a number no cutoff produces.
+    """
+
+    precision: Rate
+    """The floor this entry reaches, so the table needs no second lookup."""
+    threshold: Probability
+    """The lowest cutoff that keeps precision at or above the floor."""
+    recall: Rate
+    """The recall at that cutoff."""
+    flagged_rate: Rate
+    """The share of rows that cutoff calls positive."""
+
+
 class ManifestModel(Artifact):
     """One candidate as `GET /api/models` reports it."""
 
@@ -254,6 +273,8 @@ class CandidateEvaluation(Artifact):
     """The reference confusion matrix, at `DECISION_THRESHOLD`."""
     confusion_at_threshold: Confusion
     """The confusion matrix the API's decision reproduces."""
+    floors: tuple[Floor, ...]
+    """The precision floors this candidate reaches, and what each costs in recall."""
     cv_average_precision: Rate
     """Stage 5's mean validation average precision, for the CV-to-test gap."""
     duplicate_of: str | None
@@ -374,6 +395,47 @@ def threshold_scores(
         zero_division=0,
     )
     return float(precision), float(recall), float(f1)
+
+
+def floor_scores(
+    target: BoolArray,
+    probabilities: FloatArray,
+    floors: Sequence[float],
+) -> tuple[Floor, ...]:
+    """Return the recall each reachable precision floor costs, for one candidate.
+
+    Recall falls as the cutoff rises, so the lowest cutoff whose precision still clears a
+    floor is the one with the most recall there. A floor no cutoff reaches is omitted.
+
+    :raises ValueError: When the rows carry no positive, because recall is undefined.
+    """
+    positive = target.astype(bool)
+    positives = int(np.count_nonzero(positive))
+    if positives == 0:
+        raise ValueError("no positive rows to measure a precision floor against")
+
+    order = np.argsort(probabilities, kind="stable")
+    true_positive = np.cumsum(positive[order][::-1])[::-1]
+    values, first = np.unique(probabilities[order], return_index=True)
+    predicted = probabilities.size - first
+    precision = true_positive[first] / predicted
+    recall = true_positive[first] / positives
+
+    reached: list[Floor] = []
+    for floor in floors:
+        hits = np.flatnonzero(precision >= floor)
+        if hits.size == 0:
+            continue
+        chosen = int(hits[0])
+        reached.append(
+            Floor(
+                precision=floor,
+                threshold=float(values[chosen]),
+                recall=float(recall[chosen]),
+                flagged_rate=float(predicted[chosen] / probabilities.size),
+            ),
+        )
+    return tuple(reached)
 
 
 def ranking_scores(target: BoolArray, probabilities: FloatArray) -> tuple[float, float]:

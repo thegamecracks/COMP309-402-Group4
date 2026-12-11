@@ -3,8 +3,9 @@
 COMP309 (Data Warehousing and Analytics), section 402, group 4: five students, one week, a
 classifier over a Toronto Police Service open dataset served from a FastAPI app. The dataset is
 **Traffic Collisions (ASR-T-TBL-001)** with a vulnerable-road-user label, fixed by
-`docs/adr/0001-dataset-selection.md`. The stratified split and the candidate matrix are fixed by
-`docs/adr/0004-stratified-split-and-model-matrix.md`.
+`docs/adr/0001-dataset-selection.md`. The stratified split is fixed by
+`docs/adr/0004-stratified-split-and-model-matrix.md` and the candidate matrix by
+`docs/adr/0008-balance-tiers-instead-of-a-weights-axis.md`.
 
 Two console scripts do the work: `uv run comp309-predictor` (the pipeline) and `uv run comp309-api`
 (the FastAPI server). Run every command from the repository root — artifact paths are relative to it

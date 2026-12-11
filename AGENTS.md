@@ -74,4 +74,4 @@ Everything else — ruff, ty, pytest, Biome, Rslint, Rstest, Rsbuild, TypeScript
   `uv run pytest -q --tb=short -m "slow or not slow"` must also pass: the default run skips
   `slow` tests, which read the committed snapshot end to end. Add `-n0` when iterating on one
   test module, where xdist's worker startup costs more than it saves. After running pytest, view
-  missed code coverage with `uv run coverage report --skip-covered --skip-empty --show-missing`.
+  missed code coverage with `uv run coverage report`.

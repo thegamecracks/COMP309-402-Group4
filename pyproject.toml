@@ -15,6 +15,10 @@ dev = [
     "ty>=0.0.110",
 ]
 
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
 [tool.coverage.run]
 branch = true
 source_pkgs = ["comp309"]

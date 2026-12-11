@@ -37,11 +37,13 @@ notebook, figure script, or API handler applies a transform outside it.
 - **Steps.** `clean` for the per-row work that must also happen at prediction time (coercing
   dtypes, normalising sentinel spellings), `encode` for a `ColumnTransformer` of categoricals and
   scaled numerics, `balance` for a sampler (`SMOTE`, `ADASYN`, or `passthrough`), and `model` for
-  the estimator. The sampler fits on the training rows of each fit and is inert at predict time.
-- **The matrix.** Stage 5 fits eight candidates per label: `{SMOTE, ADASYN} × {logistic
-  regression, decision tree} × {class_weight=None, "balanced"}`, for `VRU` and `BICYCLE_LABEL`.
-  A no-resampling, unweighted control is fitted and served beside the matrix. ADR 0004 records the
-  matrix; ADR 0007 made the controls served rather than report-only.
+  the estimator. `balance` is `passthrough` for the `weighted` and `none` tiers; the tier is the
+  recorded factor, and the step name says what the pipeline does. The sampler fits on the training rows of each fit and is inert at predict time.
+- **The matrix.** Stage 5 fits a balance tier per candidate: `{SMOTE, ADASYN, weighted, none} ×
+  {logistic regression, decision tree}`, for `VRU` and `BICYCLE`, plus the one-hot half of the
+  encoding ablation. ADR 0008 records the matrix; ADR 0007 made every candidate served rather than
+  report-only. Weights never pair with a sampler, and the schema enforces that rather than the
+  candidate list.
 - **Transformers are importable classes.** Custom steps subclass `BaseEstimator` and
   `TransformerMixin` and live in `comp309.predictor` (e.g. a `transformers.py` module beside
   `model.py`), never in a stage module or a notebook. Stages 2–3 reuse the stateless transformers
@@ -133,7 +135,7 @@ notebook, figure script, or API handler applies a transform outside it.
   row with its bundle and is what answers a request, and `validate_row` is the one place the
   accepted values are applied. The API holds no loader and no transform of its own.
 - Stage 6 writes two artifacts and no third copy of a winner. `models/evaluation.json` is its own
-  record of every candidate — the controls included, with confusion counts, bootstrap intervals,
+  record of every candidate — the encoding ablation included, with confusion counts, bootstrap intervals,
   degenerate pairs, and feature importances — and `models/manifest.json` is the served subset
   derived from it in the shape `api.md` fixes. A winner is named in `comparison.md` from the
   measured table rather than copied to a pickle.

@@ -44,7 +44,7 @@ for it, not merely exist.
 
 ## G3: model chosen
 
-- The candidate matrix (SMOTE/ADASYN × logistic regression/decision tree × class weights)
+- The candidate matrix (SMOTE/ADASYN/weighted/none × logistic regression/decision tree)
   trained as single `Pipeline`s that share the cleaning and encoding steps, tuned on `train.*`,
   and scored on one stratified `test.*`; confusion matrices and ROC curves saved as files, not
   screenshots.

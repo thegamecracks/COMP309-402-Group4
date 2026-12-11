@@ -1,13 +1,16 @@
 # Modeling
 
-Status: **protocol fixed 2026-12-09** — [ADR 0004](../adr/0004-stratified-split-and-model-matrix.md)
-fixes the stratified split and the candidate matrix. Stage 6 writes the measured comparison to
-`models/comparison.md`; this page records the protocol and reads what that table measured.
+Status: **protocol fixed 2026-12-10** — [ADR 0004](../adr/0004-stratified-split-and-model-matrix.md)
+fixes the stratified split and [ADR 0008](../adr/0008-balance-tiers-instead-of-a-weights-axis.md)
+the candidate matrix. Stage 6 writes the measured comparison to `models/comparison.md`; this page
+records the protocol and reads what that table measured.
 
 The target is vulnerable road user (VRU) involvement in a reported collision. On rows kept by
 [cleaning](../data/cleaning.md), a collision is positive when `BICYCLE` or `PEDESTRIAN` is `YES`.
 The [dataset documentation](../data/dataset.md#32-label--vulnerable-road-user) defines the
-primary label and the secondary `BICYCLE_LABEL`, and [ADR 0003](../adr/0003-coordinate-features.md)
+primary label and the secondary `BICYCLE`
+([ADR 0009](../adr/0009-name-the-cyclist-label-bicycle.md)), and
+[ADR 0003](../adr/0003-coordinate-features.md)
 fixes the five input fields. The matrix is fitted for both labels, and every candidate is served;
 none of them is the default ([ADR 0007](../adr/0007-serve-every-candidate.md)).
 Coordinates refer to the offset road-intersection nodes described by C1 in the
@@ -28,11 +31,12 @@ training partition and store them in the fitted pipeline.
 
 One-hot encoding lets each hour, weekday, and month have its own effect. A cyclic alternative
 encodes each of the three as a sine and cosine pair, keeping the hours on either side of midnight
-adjacent and the year-end months adjacent. ADR 0004 uses the cyclic encoding for the SMOTE and
-ADASYN candidates, because ADASYN is numeric-only. The encoding comparison uses two unweighted
-logistic regressions on VRU without resampling, with the same fixed regularization, split, and
-numeric preprocessing. One uses one-hot encoding and the other uses cyclic encoding. The API
-accepts coordinates in their original units and uses the raw training bounds stored in the bundle.
+adjacent and the year-end months adjacent. ADR 0008 uses the cyclic encoding for every tier,
+because the samplers require it — ADASYN is numeric-only — and one encoding across the axis keeps a
+tier difference from also being an encoding difference. The encoding comparison is then one pair:
+the `none` tier's logistic regression on VRU, fitted twice with the same regularization, split, and
+numeric preprocessing, once one-hot and once cyclic. The API accepts coordinates in their original
+units and uses the raw training bounds stored in the bundle.
 
 The table's preprocessing is the `encode` step of the single `Pipeline` ([pipeline.md](pipeline.md)):
 a `ColumnTransformer` of one-hot categoricals and scaled numerics. The `clean` step carries the
@@ -46,47 +50,54 @@ the client requests a prediction. [Cleaning](../data/cleaning.md#columns-the-cle
 owns the columns it drops and why. The fields below survive cleaning but are still not model
 inputs, and the labels are training targets rather than features.
 
-| Field                  | Reason for exclusion                                                                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EVENT_UNIQUE_ID`      | TPS occurrence identifier retained as the row key for traceability. There is no occurrence ID when the client requests a prediction (A3).    |
-| `OCC_DATE`             | Retained for date validation. `OCC_MONTH` and `OCC_DOW` already supply the selected calendar inputs, and `OCC_HOUR` supplies the local hour. |
-| `OCC_YEAR`             | Retained for year-level exploration. The model uses recurring time inputs so it can score dates in any year.                                 |
-| `DIVISION`             | Police division is a coarser location description. ADR 0003 uses the offset coordinates as the location inputs.                              |
-| `NEIGHBOURHOOD_158`    | Used for exploration. ADR 0003 selects offset coordinates for the model and map client.                                                      |
-| `VRU`, `BICYCLE_LABEL` | Derived training labels for VRU and cyclist involvement. Both depend on post-collision participant flags (A3).                               |
+| Field               | Reason for exclusion                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EVENT_UNIQUE_ID`   | TPS occurrence identifier retained as the row key for traceability. There is no occurrence ID when the client requests a prediction (A3).    |
+| `OCC_DATE`          | Retained for date validation. `OCC_MONTH` and `OCC_DOW` already supply the selected calendar inputs, and `OCC_HOUR` supplies the local hour. |
+| `OCC_YEAR`          | Retained for year-level exploration. The model uses recurring time inputs so it can score dates in any year.                                 |
+| `DIVISION`          | Police division is a coarser location description. ADR 0003 uses the offset coordinates as the location inputs.                              |
+| `NEIGHBOURHOOD_158` | Used for exploration. ADR 0003 selects offset coordinates for the model and map client.                                                      |
+| `VRU`, `BICYCLE`    | Derived training labels for VRU and cyclist involvement. Both depend on post-collision participant flags (A3).                               |
 
 ## Class imbalance and the candidate matrix
 
-The positive rate is 4.57% for VRU and 1.83% for `BICYCLE_LABEL` (`cleaning.md`). The matrix
-follows ADR 0004: eight candidates per label, `{SMOTE, ADASYN} × {logistic regression, decision
-tree} × {class_weight=None, "balanced"}`, fitted for both labels. A no-resampling, unweighted
-control is fitted and served beside the matrix (ADR 0007). The control is a fitted model rather
-than a `DummyClassifier` baseline: it is the reference the resampling gain and the
-one-hot-versus-cyclic encoding ablation are read against.
+The positive rate is 4.57% for VRU and 1.83% for `BICYCLE` (`cleaning.md`). The matrix follows
+ADR 0008: a balance **tier** per candidate, `{SMOTE, ADASYN, weighted, none} × {logistic
+regression, decision tree} × {VRU, BICYCLE}`, sixteen candidates, plus the one-hot half of the
+encoding ablation for seventeen bundles. A tier is how the candidate handles the imbalance: `smote`
+and `adasyn` resample, `weighted` sets `class_weight="balanced"` on the estimator without
+resampling, and `none` does neither and is the baseline the other three are read against. The
+`none` tier is a fitted model rather than a `DummyClassifier`, so it is the reference the
+resampling gain, the weighting gain, and the encoding ablation are measured against. Weights are
+never paired with a sampler: a sampler that balances the classes exactly makes the weights a no-op,
+so the combination is a duplicate rather than an interaction (`ADR 0008`).
 
 Each candidate is one `Pipeline` with `clean`, `encode`, `balance`, and `model` steps. `balance` is
 `SMOTE`, `ADASYN`, or `passthrough`; the sampler fits on the training rows of each fit, including
 every CV fold, and travels in the pickle. Synthetic samples never contribute to the node counts or
-coordinate bounds stored in the bundle, and they never enter `test.*`. The resampled candidates use
-the cyclic time encoding, so both samplers see a numeric matrix.
+coordinate bounds stored in the bundle, and they never enter `test.*`. Every tier uses the cyclic
+time encoding, so both samplers see a numeric matrix and a tier difference is never also an
+encoding difference.
 
-`RandomizedSearchCV` with three stratified folds tunes the estimator on `train.*`. Average
-precision selects the parameters, and `class_weight` stays fixed per candidate. Stage 5 records
+`RandomizedSearchCV` with three stratified folds tunes the estimator on `train.*`, with the same
+grid and the same iteration count for every tier. Average precision selects the parameters, and
+`class_weight` is fixed by the tier rather than searched. Stage 5 records
 the mean validation scores, fitted estimator parameters, the searched space and its iteration
 count, the library versions, seed, and the worker and thread counts it ran under in
 `models/metrics.json`, a document with a schema rather than a loose dictionary, so a missing or
 misspelled field fails the stage that wrote it rather than the stage that reads it. Stage 6 uses
 the locked `test.*` for final scoring.
 
-Two properties of this matrix need care when reading `metrics.json`. Resampling can make
-`class_weight` redundant: SMOTE balances the classes exactly, so `class_weight="balanced"` computes
-unit weights and the pair fits the same function — its test predictions are bit-identical. ADASYN
-rounds its per-point sample counts, so it overshoots the majority class by a few rows and leaves a
-small reweighting: the pair's scores agree to the reported precision while its predictions do not.
-Stage 6 flags both tiers in `comparison.md` instead of reporting either as an independent result.
-Also, stage 5's precision, recall, and F1 use the default 0.5 probability threshold. Both controls
-score zero there, yet their average precision is in the same range as the served candidates, so the
-zero is a threshold effect, not evidence that the control carries no signal.
+Two properties of this matrix need care when reading `metrics.json`. First, stage 5's precision,
+recall, and F1 use the default 0.5 probability threshold. The unweighted candidates can score zero
+there while their average precision sits in the same range as the rest, so the zero is a threshold
+effect rather than evidence that a candidate carries no signal; the report shows both. Second, the
+four tiers per cell make each label and algorithm a four-way comparison, and the paired bootstrap
+intervals are unadjusted for multiplicity. The primary comparison is `weighted` versus `smote` per
+label — resampling against reweighting, the question the tier axis exists to answer — and the rest
+are read as descriptive. Stage 6 still flags any pair whose predictions are bit-identical or whose
+difference interval contains zero, because a tier can turn out to be a no-op on the fitted rows and
+that pair is not an independent result.
 
 ## Evaluation protocol
 
@@ -95,8 +106,10 @@ positive-class precision, recall, and F1 from the confusion matrices at the 0.5 
 serves, plus average precision and ROC AUC; stage 6 writes the figures, `models/comparison.md`,
 `models/evaluation.json`, and `models/manifest.json`. Average precision arrives with a paired
 bootstrap interval, so two candidates whose intervals overlap are reported as indistinguishable
-rather than ranked. The encoding ablation (one-hot versus cyclic on the control) is reported beside
-the matrix, so the feature-selection evidence is a measured table rather than a claim.
+rather than ranked. The encoding ablation (one-hot versus cyclic on the `none` tier) is reported
+beside the matrix, so the feature-selection evidence is a measured table rather than a claim. It is
+one pair rather than one per cell, because the samplers require the cyclic encoding and the
+question is asked once.
 
 Stage 6 names a recommendation per label from that table rather than copying a winner to a
 pickle. Average precision is comparable only within a label, because the two labels have different
@@ -117,24 +130,34 @@ spatially concentrated than pedestrians — scores better. A later iteration tha
 model needs an input that observes the collision itself, and A3 rules those out because they do not
 exist at prediction time.
 
-**Resampling bought no measurable ranking gain.** The one-hot encoding control outscores every
-resampled logistic candidate on the locked test set, and the degenerate pairs section shows why the
-balanced and unweighted variants of a resampled candidate are the same result twice. What SMOTE and
-ADASYN change is the operating point: they move mass into the positive class, so a resampled
-candidate clears the served threshold far more often than the control does. That is a recall gain at
-a precision cost, not a better ranking, and the report shows both so the trade is visible.
+**Resampling did not beat weighting, and the tier axis is what shows it.** The highest
+vulnerable-road-user average precision is the weighted decision tree, and the weighted tree is
+inside the leading group on the cyclist label too. The same is true for logistic regression, where
+weighting and SMOTE land within a thousandth of each other. Resampling changes the operating point
+rather than the ranking: SMOTE and ADASYN move mass into the positive class, so a resampled
+candidate clears the served threshold far more often than the unweighted baseline does, which is a
+recall gain at a precision cost. On the cyclist label the unweighted tree leads on average precision
+and serves nothing at all at the 0.5 threshold, so the ranking and the served decision are two
+different questions and the report answers both.
+
+**Weighting is the cheap tier, not the strong one.** It reweights the same fit instead of
+synthesising rows, so it costs a fraction of the sampler's runtime and never puts a synthetic row in
+the training set. That it matches resampling here is the finding: on these five inputs, with a
+positive rate this low, the extra rows do not add information the reweighting does not already
+supply.
 
 **The tuning held up.** Each candidate's test score is close to the cross-validated score it was
 selected on, so the search did not buy its ranking by overfitting `train.*`. The intervals are what
 the ranking has to be read against: the leading candidates for each label are separated from each
 other by less than the width of their own intervals, so "best" means "first of a group the test set
-cannot order".
+cannot order". The tiers made that group bigger rather than the ranking sharper, and the report says
+so rather than presenting the order as decisive.
 
 **Feature importance answers the review question, with a caveat.** No input is irrelevant in every
-model, but the weekday share is small in both tree models and the month share is small in the
-vulnerable-road-user trees, so a later iteration could drop each and measure the loss. The shares are comparable within an encoding and not across one,
-because one-hot spends many columns where the cyclic encoding spends two; the report says so where
-the table appears.
+model, but the weekday share is small in every tree and in the resampled logistic models, and the
+hour share is small in the cyclist trees, so a later iteration could drop one and measure the loss.
+The shares are comparable within an encoding and not across one, because one-hot spends many columns
+where the cyclic encoding spends two; the report says so where the table appears.
 
 ## Feature importance
 

@@ -2,6 +2,7 @@
 
 import logging
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
 from typing import Final
@@ -24,6 +25,7 @@ from comp309.predictor.artifacts import (
 )
 from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.evaluation import (
+    DECISION_THRESHOLD,
     Bootstrap,
     CandidateEvaluation,
     Confusion,
@@ -35,6 +37,7 @@ from comp309.predictor.evaluation import (
     Manifest,
     ManifestModel,
     ModelMetrics,
+    ThresholdScores,
     ablation_pair,
     bootstrap_scores,
     confusion_at,
@@ -77,6 +80,20 @@ BOOTSTRAP_DRAWS: Final = 1000
 """Resamples per candidate; enough for a 95% interval to resolve the candidates that matter."""
 
 LABELS: Final = (LABEL, SECONDARY_LABEL)
+
+
+@dataclass(frozen=True)
+class Measured:
+    """One candidate's scores at both operating points, before the bootstrap fills in."""
+
+    metrics: ModelMetrics
+    """The reference scores, at `DECISION_THRESHOLD`."""
+    tuned: ThresholdScores
+    """The threshold-dependent scores at the candidate's served cutoff."""
+    confusion: Confusion
+    """The reference confusion matrix."""
+    confusion_at_threshold: Confusion
+    """The confusion matrix the API's decision reproduces."""
 
 
 def run(
@@ -234,10 +251,10 @@ def _score_all(
     bundles: dict[str, ModelBundle],
     test: pd.DataFrame,
     targets: dict[str, np.ndarray],
-) -> tuple[dict[str, np.ndarray], dict[str, tuple[ModelMetrics, Confusion]]]:
+) -> tuple[dict[str, np.ndarray], dict[str, Measured]]:
     """Score every bundle on the locked rows and log each candidate as it finishes."""
     probabilities: dict[str, np.ndarray] = {}
-    measured: dict[str, tuple[ModelMetrics, Confusion]] = {}
+    measured: dict[str, Measured] = {}
     features = test[list(FEATURE_COLUMNS)]
     for record in records:
         candidate_id = record.id
@@ -247,10 +264,10 @@ def _score_all(
 
         precision, recall, f1 = threshold_scores(target, scored)
         average_precision, roc_auc = ranking_scores(target, scored)
-        confusion = confusion_at(target, scored)
+        tuned = _tuned(record, scored, target)
         # The interval needs the bootstrap, so the point estimate stands in until it runs.
-        measured[candidate_id] = (
-            ModelMetrics(
+        measured[candidate_id] = Measured(
+            metrics=ModelMetrics(
                 precision=precision,
                 recall=recall,
                 f1=f1,
@@ -258,22 +275,31 @@ def _score_all(
                 average_precision_ci=Interval(low=average_precision, high=average_precision),
                 roc_auc=roc_auc,
             ),
-            confusion,
+            tuned=tuned,
+            confusion=confusion_at(target, scored),
+            confusion_at_threshold=confusion_at(target, scored, threshold=record.threshold),
         )
         log.info(
-            "evaluate: scored %s (AP %.4f, ROC AUC %.4f, F1 %.4f)",
+            "evaluate: scored %s (AP %.4f, ROC AUC %.4f; F1 %.4f at 0.5, %.4f at %.3f)",
             candidate_id,
             average_precision,
             roc_auc,
             f1,
+            tuned.f1,
+            record.threshold,
         )
-        log.debug(
-            "evaluate:   tp=%s fp=%s tn=%s fn=%s",
-            confusion.true_positive,
-            confusion.false_positive,
-            confusion.true_negative,
-            confusion.false_negative,
-        )
+        for name, confusion in (
+            (f"{DECISION_THRESHOLD}", measured[candidate_id].confusion),
+            (f"{record.threshold:.3f}", measured[candidate_id].confusion_at_threshold),
+        ):
+            log.debug(
+                "evaluate:   at %s tp=%s fp=%s tn=%s fn=%s",
+                name,
+                confusion.true_positive,
+                confusion.false_positive,
+                confusion.true_negative,
+                confusion.false_negative,
+            )
     return probabilities, measured
 
 
@@ -341,7 +367,7 @@ def _verdicts(
 
 def _candidate(
     record: CandidateRecord,
-    measured: dict[str, tuple[ModelMetrics, Confusion]],
+    measured: dict[str, Measured],
     draws: dict[str, np.ndarray],
     verdicts: dict[str, Degeneracy],
     bundles: dict[str, ModelBundle],
@@ -349,7 +375,7 @@ def _candidate(
 ) -> CandidateEvaluation:
     """Assemble one candidate's measurement from the scored row and its bootstrap draws."""
     candidate_id = record.id
-    scores, confusion = measured[candidate_id]
+    scored = measured[candidate_id]
     verdict = verdicts[candidate_id]
     by_input, by_column = importances(bundles[candidate_id].pipeline, list(FEATURE_COLUMNS))
     return CandidateEvaluation(
@@ -358,8 +384,13 @@ def _candidate(
         algorithm=record.algorithm,
         tier=record.tier,
         encoding=record.encoding,
-        metrics=scores.model_copy(update={"average_precision_ci": interval(draws[candidate_id])}),
-        confusion=confusion,
+        threshold=record.threshold,
+        metrics=scored.metrics.model_copy(
+            update={"average_precision_ci": interval(draws[candidate_id])},
+        ),
+        tuned=scored.tuned,
+        confusion=scored.confusion,
+        confusion_at_threshold=scored.confusion_at_threshold,
         cv_average_precision=validation[candidate_id],
         duplicate_of=verdict.duplicate_of,
         near_duplicate_of=verdict.near_duplicate_of,
@@ -367,6 +398,16 @@ def _candidate(
         importance=by_input,
         importance_by_column=by_column,
     )
+
+
+def _tuned(
+    record: CandidateRecord,
+    probabilities: np.ndarray,
+    target: np.ndarray,
+) -> ThresholdScores:
+    """Return the three threshold-dependent scores at the candidate's served cutoff."""
+    precision, recall, f1 = threshold_scores(target, probabilities, threshold=record.threshold)
+    return ThresholdScores(precision=precision, recall=recall, f1=f1)
 
 
 def _manifest(evaluation: Evaluation) -> Manifest:
@@ -385,6 +426,7 @@ def _manifest(evaluation: Evaluation) -> Manifest:
                 algorithm=candidate.algorithm,
                 tier=candidate.tier,
                 encoding=candidate.encoding,
+                threshold=candidate.threshold,
                 metrics=metrics[candidate.id],
             )
             for candidate in group

@@ -112,6 +112,7 @@ def _manifest(ids: Sequence[str] | None = None, *, label: str = "VRU") -> Manife
                 algorithm=_factors(candidate)[0],
                 tier=_factors(candidate)[1],
                 encoding=_factors(candidate)[2],
+                threshold=0.2,
                 metrics=ModelMetrics(
                     precision=0.5,
                     recall=0.5,
@@ -245,12 +246,30 @@ def test_validation_rejects_a_boolean_coordinate() -> None:
     assert validate_row(_bundle(), row) == {"LAT_WGS84": "must be a number"}
 
 
-def test_decision_names_the_positive_class_at_the_threshold() -> None:
-    """The served threshold decides the name, and the label's vocabulary names it."""
+def test_decision_names_the_positive_class_at_the_served_threshold() -> None:
+    """The manifest's cutoff decides the name, and the label's vocabulary names it."""
     model = ServedModel(_manifest().models[0], _bundle())
 
-    assert model.decision(0.5) == "VRU"
-    assert model.decision(0.4999) == "not VRU"
+    assert model.threshold == 0.2
+    assert model.decision(0.2) == "VRU"
+    assert model.decision(0.1999) == "not VRU"
+
+
+def test_decision_follows_the_cutoff_the_manifest_names() -> None:
+    """Two candidates with different cutoffs disagree on the same probability (ADR 0010)."""
+    manifest = _manifest(
+        (
+            candidate_id("VRU", "logistic_regression", "smote", encoding="cyclic"),
+            candidate_id("VRU", "logistic_regression", "adasyn", encoding="cyclic"),
+        ),
+    )
+    strict, lenient = (
+        ServedModel(model.model_copy(update={"threshold": threshold}), _bundle())
+        for model, threshold in zip(manifest.models, (0.6, 0.2), strict=True)
+    )
+
+    assert strict.decision(0.4) == "not VRU"
+    assert lenient.decision(0.4) == "VRU"
 
 
 def test_decision_names_the_cyclist_label_as_bicycle() -> None:

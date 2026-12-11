@@ -53,6 +53,7 @@ __all__ = (
     "ManifestModel",
     "ModelMetrics",
     "Probability",
+    "ThresholdScores",
     "ablation_pair",
     "bootstrap_scores",
     "confusion_at",
@@ -71,7 +72,12 @@ type BoolArray = npt.NDArray[np.bool_]
 type IndexArray = npt.NDArray[np.intp]
 
 DECISION_THRESHOLD: Final = 0.5
-"""The probability `POST /api/decisions` turns into a decision (`docs/build/api.md`)."""
+"""The reference threshold the baseline columns are measured at.
+
+The API does not serve it: each candidate serves its own cutoff, selected on out-of-fold
+predictions and published in the manifest (``docs/adr/0010-tune-the-served-threshold.md``).
+The reference stays because the difference between the two operating points is the finding.
+"""
 
 CONFIDENCE: Final = 0.95
 """The share of the bootstrap distribution the published interval covers."""
@@ -121,7 +127,7 @@ class LockedTest(Artifact):
 
 
 class ModelMetrics(Artifact):
-    """The scores `docs/build/modeling.md` fixes, measured at the served threshold."""
+    """The scores `docs/build/modeling.md` fixes, measured at the reference threshold."""
 
     precision: Rate
     recall: Rate
@@ -145,6 +151,18 @@ class Confusion(Artifact):
         return self.true_positive + self.false_positive + self.true_negative + self.false_negative
 
 
+class ThresholdScores(Artifact):
+    """The threshold-dependent scores at a candidate's served cutoff.
+
+    Average precision and ROC AUC are threshold-free, so they are not repeated here: this
+    artifact carries only the three scores that move with the operating point (ADR 0010).
+    """
+
+    precision: Rate
+    recall: Rate
+    f1: Rate
+
+
 class ManifestModel(Artifact):
     """One candidate as `GET /api/models` reports it."""
 
@@ -153,6 +171,8 @@ class ManifestModel(Artifact):
     algorithm: Algorithm
     tier: Tier
     encoding: Encoding
+    threshold: Probability
+    """The cutoff this candidate turns a probability into a decision at."""
     metrics: ModelMetrics
 
     @model_validator(mode="after")
@@ -224,8 +244,16 @@ class CandidateEvaluation(Artifact):
     algorithm: Algorithm
     tier: Tier
     encoding: Encoding
+    threshold: Probability
+    """The cutoff stage 5 selected on out-of-fold predictions."""
     metrics: ModelMetrics
+    """The reference measurement, at `DECISION_THRESHOLD`."""
+    tuned: ThresholdScores
+    """The same three scores at the served cutoff."""
     confusion: Confusion
+    """The reference confusion matrix, at `DECISION_THRESHOLD`."""
+    confusion_at_threshold: Confusion
+    """The confusion matrix the API's decision reproduces."""
     cv_average_precision: Rate
     """Stage 5's mean validation average precision, for the CV-to-test gap."""
     duplicate_of: str | None
@@ -259,11 +287,11 @@ class Evaluation(Artifact):
         for candidate in self.candidates:
             if candidate.label not in known:
                 raise ValueError(f"{candidate.id} names unknown label {candidate.label!r}")
-            if candidate.confusion.total != self.test.rows:
-                raise ValueError(
-                    f"{candidate.id} accounts for {candidate.confusion.total} of "
-                    f"{self.test.rows} rows",
-                )
+            for confusion in (candidate.confusion, candidate.confusion_at_threshold):
+                if confusion.total != self.test.rows:
+                    raise ValueError(
+                        f"{candidate.id} accounts for {confusion.total} of {self.test.rows} rows",
+                    )
             for name in (candidate.id, *candidate.near_duplicate_of):
                 if name != candidate.id and name not in ids:
                     raise ValueError(f"{candidate.id} names unknown candidate {name!r}")

@@ -80,6 +80,7 @@ def build_manifest(ids: Sequence[str] = (VRU, CYCLIST)) -> Manifest:
                 algorithm="logistic_regression",
                 tier="smote",
                 encoding="cyclic",
+                threshold=0.2,
                 metrics=ModelMetrics(
                     precision=0.5,
                     recall=0.5,

@@ -17,7 +17,6 @@ from typing import Final
 import pandas as pd
 from comp309.predictor.artifacts import MANIFEST_FILE, MODELS_DIR
 from comp309.predictor.evaluation import (
-    DECISION_THRESHOLD,
     Manifest,
     ManifestModel,
     positive_probabilities,
@@ -65,6 +64,11 @@ class ServedModel:
         """The label the candidate predicts."""
         return self.manifest.label
 
+    @property
+    def threshold(self) -> float:
+        """The cutoff this candidate turns a probability into a decision at (ADR 0010)."""
+        return self.manifest.threshold
+
     def probability(self, row: Mapping[str, object]) -> float:
         """Score one row through the bundle's pipeline and return the positive class's share.
 
@@ -75,9 +79,9 @@ class ServedModel:
         return float(positive_probabilities(self.bundle.pipeline, frame)[0])
 
     def decision(self, probability: float) -> str:
-        """Name the decision at the served threshold, using the label's own vocabulary."""
+        """Name the decision at this candidate's served cutoff, in the label's vocabulary."""
         positive = POSITIVE_NAMES[self.label]
-        return positive if probability >= DECISION_THRESHOLD else f"not {positive}"
+        return positive if probability >= self.threshold else f"not {positive}"
 
 
 @dataclass(frozen=True)

@@ -20,6 +20,7 @@ from comp309.predictor.evaluation import (
     Manifest,
     ManifestModel,
     ModelMetrics,
+    ThresholdScores,
     ablation_pair,
     bootstrap_scores,
     confusion_at,
@@ -75,6 +76,7 @@ def _model(
         algorithm="logistic_regression",
         tier=tier,
         encoding=encoding,
+        threshold=0.2,
         metrics=_metrics(average_precision),
     )
 
@@ -95,8 +97,16 @@ def _candidate(
         algorithm="logistic_regression",
         tier=tier,
         encoding=encoding,
+        threshold=0.2,
         metrics=_metrics(),
+        tuned=ThresholdScores(precision=0.2, recall=0.6, f1=0.3),
         confusion=Confusion(
+            true_positive=true_positive,
+            false_positive=10,
+            true_negative=(ROWS - true_positive - 10 if true_negative is None else true_negative),
+            false_negative=0,
+        ),
+        confusion_at_threshold=Confusion(
             true_positive=true_positive,
             false_positive=10,
             true_negative=(ROWS - true_positive - 10 if true_negative is None else true_negative),
@@ -187,6 +197,7 @@ def test_manifest_rejects_an_id_that_does_not_name_its_factors() -> None:
             algorithm="logistic_regression",
             tier="adasyn",
             encoding="cyclic",
+            threshold=0.2,
             metrics=_metrics(),
         )
 

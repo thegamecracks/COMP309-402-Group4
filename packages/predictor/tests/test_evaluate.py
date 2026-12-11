@@ -19,6 +19,7 @@ from comp309.predictor.artifacts import (
     TRAIN_FILE,
 )
 from comp309.predictor.columns import FEATURE_COLUMNS
+from comp309.predictor.evaluation import Evaluation, Manifest
 from comp309.predictor.figures import apply_style
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import SplitStats
@@ -341,6 +342,27 @@ def test_evaluate_publishes_the_report_registry_and_figures(published: Published
     for candidate_id in (*MATRIX_IDS, BASELINE_ID, ONEHOT_ID):
         assert (figures / candidate_id / "confusion.png").is_file()
         assert (figures / candidate_id / "roc.png").is_file()
+
+
+def test_evaluate_publishes_both_operating_points(published: Published) -> None:
+    """The manifest names each candidate's cutoff, and both matrices are measured."""
+    models = published.repo.models
+    manifest = Manifest.model_validate_json((models / MANIFEST_FILE).read_text())
+    evaluation = Evaluation.model_validate_json((models / EVALUATION_FILE).read_text())
+    metrics = Metrics.model_validate_json((models / METRICS_FILE).read_text())
+    cutoffs = {record.id: record.threshold for record in metrics.candidates}
+
+    assert {model.id: model.threshold for model in manifest.models} == cutoffs
+    for candidate in evaluation.candidates:
+        confusion = candidate.confusion_at_threshold
+        positives = evaluation.test.labels[candidate.label].positives
+        assert candidate.threshold == cutoffs[candidate.id]
+        assert confusion.total == candidate.confusion.total == evaluation.test.rows
+        assert candidate.tuned.recall == pytest.approx(confusion.true_positive / positives)
+        predicted = confusion.true_positive + confusion.false_positive
+        assert candidate.tuned.precision == pytest.approx(
+            confusion.true_positive / predicted if predicted else 0.0,
+        )
 
 
 def test_evaluate_refuses_a_test_file_that_does_not_match_the_lock(

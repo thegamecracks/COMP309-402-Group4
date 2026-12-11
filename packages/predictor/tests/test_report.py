@@ -12,6 +12,7 @@ from comp309.predictor.evaluation import (
     LabelSummary,
     LockedTest,
     ModelMetrics,
+    ThresholdScores,
 )
 from comp309.predictor.metrics import Encoding, Tier
 from comp309.predictor.report import (
@@ -46,6 +47,7 @@ def _evaluation() -> Evaluation:
                 ),
                 tier=tier,
                 encoding=encoding,
+                threshold=0.2,
                 metrics=ModelMetrics(
                     precision=0.1,
                     recall=0.5,
@@ -54,10 +56,17 @@ def _evaluation() -> Evaluation:
                     average_precision_ci=Interval(low=low, high=high),
                     roc_auc=0.62,
                 ),
+                tuned=ThresholdScores(precision=0.2, recall=0.6, f1=0.3),
                 confusion=Confusion(
                     true_positive=10,
                     false_positive=10,
                     true_negative=80,
+                    false_negative=0,
+                ),
+                confusion_at_threshold=Confusion(
+                    true_positive=12,
+                    false_positive=28,
+                    true_negative=60,
                     false_negative=0,
                 ),
                 cv_average_precision=average_precision - 0.01,

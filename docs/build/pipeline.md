@@ -40,8 +40,8 @@ notebook, figure script, or API handler applies a transform outside it.
   the estimator. The sampler fits on the training rows of each fit and is inert at predict time.
 - **The matrix.** Stage 5 fits eight candidates per label: `{SMOTE, ADASYN} × {logistic
   regression, decision tree} × {class_weight=None, "balanced"}`, for `VRU` and `BICYCLE_LABEL`.
-  A no-resampling, unweighted control is fitted and reported but not served. ADR 0004 records the
-  choice.
+  A no-resampling, unweighted control is fitted and served beside the matrix. ADR 0004 records the
+  matrix; ADR 0007 made the controls served rather than report-only.
 - **Transformers are importable classes.** Custom steps subclass `BaseEstimator` and
   `TransformerMixin` and live in `comp309.predictor` (e.g. a `transformers.py` module beside
   `model.py`), never in a stage module or a notebook. Stages 2–3 reuse the stateless transformers
@@ -81,6 +81,9 @@ notebook, figure script, or API handler applies a transform outside it.
 - `packages/predictor/src/comp309/predictor/lock.py` — the split lock document
   (`SplitStats`), the partition names, and the one verification stages 4–6 call; a failure
   names the stage that rebuilds the lock.
+- `packages/predictor/src/comp309/predictor/metrics.py` — the `metrics.json` document stage 5
+  publishes and stage 6 reads: each candidate's factors, tuning evidence, and validation
+  scores, the run they were fitted under, and the checks that keep the two consistent.
 - `packages/predictor/src/comp309/predictor/cli.py` — the `comp309-predictor` entry point:
 
   ```sh

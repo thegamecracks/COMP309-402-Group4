@@ -60,7 +60,9 @@ inputs, and the labels are training targets rather than features.
 The positive rate is 4.57% for VRU and 1.83% for `BICYCLE_LABEL` (`cleaning.md`). The matrix
 follows ADR 0004: eight candidates per label, `{SMOTE, ADASYN} × {logistic regression, decision
 tree} × {class_weight=None, "balanced"}`, fitted for both labels. A no-resampling, unweighted
-control is fitted and reported but not served.
+control is fitted and served beside the matrix (ADR 0007). The control is a fitted model rather
+than a `DummyClassifier` baseline: it is the reference the resampling gain and the
+one-hot-versus-cyclic encoding ablation are read against.
 
 Each candidate is one `Pipeline` with `clean`, `encode`, `balance`, and `model` steps. `balance` is
 `SMOTE`, `ADASYN`, or `passthrough`; the sampler fits on the training rows of each fit, including
@@ -72,7 +74,9 @@ the cyclic time encoding, so both samplers see a numeric matrix.
 precision selects the parameters, and `class_weight` stays fixed per candidate. Stage 5 records
 the mean validation scores, fitted estimator parameters, the searched space and its iteration
 count, the library versions, seed, and the worker and thread counts it ran under in
-`models/metrics.json`. Stage 6 uses the locked `test.*` for final scoring.
+`models/metrics.json`, a document with a schema rather than a loose dictionary, so a missing or
+misspelled field fails the stage that wrote it rather than the stage that reads it. Stage 6 uses
+the locked `test.*` for final scoring.
 
 Two properties of this matrix need care when reading `metrics.json`. Resampling can make
 `class_weight` redundant: SMOTE balances the classes exactly, so `class_weight="balanced"` computes

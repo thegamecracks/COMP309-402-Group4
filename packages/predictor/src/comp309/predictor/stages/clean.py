@@ -44,6 +44,18 @@ from comp309.predictor.label import (
 from comp309.predictor.transformers import TEXT_COLUMNS, CollisionCleaner, canonical_values
 from pydantic import model_validator
 
+__all__ = (
+    "CleanStats",
+    "ColumnDecision",
+    "ExclusionStats",
+    "LabelStats",
+    "ShapeStats",
+    "StepStats",
+    "clean",
+    "run",
+    "write",
+)
+
 log = logging.getLogger(__name__)
 
 DROPPED_COLUMNS: Final[dict[str, str]] = {

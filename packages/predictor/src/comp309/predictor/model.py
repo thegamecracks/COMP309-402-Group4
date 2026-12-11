@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from imblearn.pipeline import Pipeline as ImblearnPipeline
 from sklearn.pipeline import Pipeline
 
+__all__ = ("Bounds", "CategoryValue", "FittedPipeline", "ModelBundle", "Node")
+
 type CategoryValue = str | int
 """A value accepted for a categorical feature (a month name, a day name, an hour)."""
 

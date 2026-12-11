@@ -28,6 +28,8 @@ from comp309.predictor.lock import (
 )
 from sklearn.model_selection import StratifiedShuffleSplit
 
+__all__ = ("run",)
+
 log = logging.getLogger(__name__)
 
 TEST_FRACTION: Final = 0.1

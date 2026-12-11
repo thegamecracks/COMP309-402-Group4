@@ -27,6 +27,18 @@ from comp309.predictor.artifacts import (
 )
 from pydantic import Field, ValidationError, model_validator
 
+__all__ = (
+    "PARTITION_FILES",
+    "RANDOM_STATE",
+    "LockError",
+    "LockedPartition",
+    "PartitionLabels",
+    "SplitStats",
+    "digest",
+    "require",
+    "verify",
+)
+
 PARTITION_FILES: Final = (TRAIN_FILE, TEST_FILE)
 """The two partitions stage 4 locks, one digest each."""
 

@@ -29,6 +29,38 @@ from matplotlib.ticker import FuncFormatter
 from pydantic import Field, model_validator
 from scipy.stats import chi2_contingency
 
+__all__ = (
+    "CramersVStats",
+    "ExplorationStats",
+    "KeptStats",
+    "MeanStats",
+    "MissingnessStats",
+    "NeighbourhoodRecord",
+    "NeighbourhoodStats",
+    "NumericCorrStats",
+    "PearsonStats",
+    "RawStats",
+    "column_missing",
+    "cramers_v",
+    "explore",
+    "hood_table",
+    "missingness",
+    "numeric_corr",
+    "pearson_r",
+    "rate_table",
+    "render_by_year",
+    "render_cramers_v",
+    "render_field_table_md",
+    "render_field_table_png",
+    "render_missingness",
+    "render_neighbourhoods",
+    "render_numeric_corr",
+    "render_vru_by_hour",
+    "render_vru_by_month",
+    "run",
+    "v_matrix",
+)
+
 log = logging.getLogger(__name__)
 
 SCHEMA: Final = (

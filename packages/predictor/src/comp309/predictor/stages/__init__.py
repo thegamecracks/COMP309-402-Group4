@@ -14,6 +14,8 @@ from comp309.predictor.stages.features import run as run_features
 from comp309.predictor.stages.split import run as run_split
 from comp309.predictor.stages.train import run as run_train
 
+__all__ = ("STAGES", "Stage")
+
 
 @dataclass(frozen=True)
 class Stage:

@@ -8,6 +8,8 @@ from comp309.lib.logging import console, setup_logging
 from comp309.predictor.stages import STAGES, Stage
 from rich.table import Table
 
+__all__ = ("main",)
+
 log = logging.getLogger(__name__)
 
 

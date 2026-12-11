@@ -21,6 +21,20 @@ from typing import Annotated, Final, Literal, Self
 from comp309.predictor.artifacts import Artifact, Count, Rate, Sha256
 from pydantic import Field, JsonValue, ValidationError, model_validator
 
+__all__ = (
+    "Algorithm",
+    "Balance",
+    "CandidateRecord",
+    "CvScores",
+    "Encoding",
+    "Execution",
+    "Metrics",
+    "MetricsError",
+    "Validation",
+    "candidate_id",
+    "read",
+)
+
 RUN_TRAIN_HINT: Final = "Run `uv run comp309-predictor train` first."
 
 type Algorithm = Literal["logistic_regression", "decision_tree"]

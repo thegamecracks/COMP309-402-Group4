@@ -18,6 +18,20 @@ from comp309.predictor.label import PARTICIPANTS
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.utils.validation import validate_data
 
+__all__ = (
+    "DATE_FORMAT",
+    "FLOAT_COLUMNS",
+    "INTEGER_COLUMNS",
+    "MONTHS",
+    "TEXT_COLUMNS",
+    "UNKNOWN_TOKENS",
+    "WEEKDAYS",
+    "CollisionCleaner",
+    "CyclicTimeEncoder",
+    "canonical_token",
+    "canonical_values",
+)
+
 DATE_FORMAT: Final = "%m/%d/%Y %I:%M:%S %p"
 """`dataset.md` §3.4: a bare ``to_datetime`` guesses on this column."""
 

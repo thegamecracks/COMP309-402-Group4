@@ -25,6 +25,17 @@ from comp309.predictor.evaluation import (
 from comp309.predictor.label import POSITIVE_NAMES
 from comp309.predictor.model import ModelBundle, Node
 
+__all__ = (
+    "SCHEMA_FIELDS",
+    "Registry",
+    "RegistryError",
+    "ServedModel",
+    "load_bundles",
+    "load_manifest",
+    "load_registry",
+    "validate_row",
+)
+
 log = logging.getLogger(__name__)
 
 SCHEMA_FIELDS: Final = ("features", "categories", "bounds", "nodes")

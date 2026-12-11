@@ -10,6 +10,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 
+__all__ = ("apply_style", "save")
+
 
 def apply_style() -> None:
     """Set the figure style both stages draw with."""

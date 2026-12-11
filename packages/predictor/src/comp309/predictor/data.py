@@ -11,6 +11,8 @@ from typing import Final
 
 import pandas as pd
 
+__all__ = ("SNAPSHOT_GLOB", "load_raw", "raw_dir")
+
 SNAPSHOT_GLOB: Final = "Traffic_Collisions_Open_Data_*.csv*"
 """Matches the committed snapshot gzipped or plain (``dataset.md`` §1)."""
 

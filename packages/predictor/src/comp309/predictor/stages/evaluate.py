@@ -65,6 +65,8 @@ from comp309.predictor.report import (
 from comp309.predictor.serving import load_bundles
 from joblib import Parallel, delayed
 
+__all__ = ("run",)
+
 log = logging.getLogger(__name__)
 
 EVALUATE_DIR: Final = "evaluate"

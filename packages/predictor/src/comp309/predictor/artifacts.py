@@ -23,6 +23,28 @@ from typing import Annotated, Final
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+__all__ = (
+    "CLEAN_FILE",
+    "CLEAN_STATS_FILE",
+    "COMPARISON_FILE",
+    "EVALUATION_FILE",
+    "FEATURES_FILE",
+    "FIGURES_DIR",
+    "MANIFEST_FILE",
+    "METRICS_FILE",
+    "MODELS_DIR",
+    "PROCESSED_DIR",
+    "SPLIT_STATS_FILE",
+    "TEST_FILE",
+    "TRAIN_FILE",
+    "Artifact",
+    "Count",
+    "Rate",
+    "Sha256",
+    "staging_dir",
+    "write_gzip_csv",
+)
+
 PROCESSED_DIR: Final = Path("data", "processed")
 """Stage output, ignored by git and rebuilt by ``--all`` (`docs/build/pipeline.md`)."""
 

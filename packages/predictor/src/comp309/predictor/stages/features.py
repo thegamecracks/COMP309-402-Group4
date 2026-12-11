@@ -24,6 +24,8 @@ from comp309.predictor.artifacts import (
 )
 from comp309.predictor.columns import FEATURE_COLUMNS, MATRIX_COLUMNS, SPLIT_COLUMNS
 
+__all__ = ("features", "run", "write")
+
 log = logging.getLogger(__name__)
 
 

@@ -55,6 +55,8 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 from threadpoolctl import threadpool_limits
 
+__all__ = ("CANDIDATES", "Candidate", "run")
+
 log = logging.getLogger(__name__)
 
 CV_FOLDS: Final = 3

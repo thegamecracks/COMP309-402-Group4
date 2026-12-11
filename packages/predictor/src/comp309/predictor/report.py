@@ -27,6 +27,15 @@ from comp309.predictor.evaluation import (
 from comp309.predictor.figures import save
 from sklearn.metrics import roc_curve as sklearn_roc_curve
 
+__all__ = (
+    "MINIMUM_IMPORTANCE",
+    "RocCurve",
+    "render_comparison",
+    "render_confusion",
+    "render_roc",
+    "roc_curve",
+)
+
 MINIMUM_IMPORTANCE: Final = 0.05
 """The share below which the review flags an input as carrying little signal."""
 

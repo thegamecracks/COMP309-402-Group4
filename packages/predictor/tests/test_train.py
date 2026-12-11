@@ -17,7 +17,7 @@ import sklearn
 from comp309.predictor.artifacts import METRICS_FILE, SPLIT_STATS_FILE, TEST_FILE, TRAIN_FILE
 from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
-from comp309.predictor.lock import SplitStats
+from comp309.predictor.lock import RANDOM_STATE, SplitStats
 from comp309.predictor.metrics import Metrics
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import train
@@ -31,7 +31,7 @@ def _write_split_lock(processed: Path, rows: int, positive: int) -> str:
     stats = SplitStats(
         method="StratifiedShuffleSplit",
         n_splits=1,
-        random_state=train.RANDOM_STATE,
+        random_state=RANDOM_STATE,
         stratify_columns=(LABEL,),
         train_fraction=1.0,
         test_fraction=0.0,
@@ -145,7 +145,7 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     assert {record.encoding for record in controls} == {"onehot", "cyclic"}
     assert len(controls) == 2
     assert {path.name for path in models.glob("*.pkl")} == {record.artifact for record in records}
-    assert metrics.random_state == train.RANDOM_STATE
+    assert metrics.random_state == RANDOM_STATE
     assert metrics.train_rows == TRAIN_ROWS
     assert metrics.train_sha256 == trained.digest
     assert metrics.versions == {

@@ -47,7 +47,7 @@ from comp309.predictor.evaluation import (
 from comp309.predictor.execution import N_JOBS, limit_workers
 from comp309.predictor.figures import apply_style
 from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
-from comp309.predictor.lock import SplitStats, verify
+from comp309.predictor.lock import RANDOM_STATE, SplitStats, verify
 from comp309.predictor.metrics import (
     CandidateRecord,
     Metrics,
@@ -63,7 +63,6 @@ from comp309.predictor.report import (
     roc_curve,
 )
 from comp309.predictor.serving import load_bundles
-from comp309.predictor.stages.split import RANDOM_STATE
 from joblib import Parallel, delayed
 
 log = logging.getLogger(__name__)

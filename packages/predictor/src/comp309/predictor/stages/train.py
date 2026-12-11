@@ -25,7 +25,7 @@ from comp309.predictor.execution import (
     limit_workers,
 )
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
-from comp309.predictor.lock import verify
+from comp309.predictor.lock import RANDOM_STATE, verify
 from comp309.predictor.metrics import (
     Algorithm,
     Balance,
@@ -40,7 +40,6 @@ from comp309.predictor.metrics import (
 )
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
 from comp309.predictor.snap import choose_threshold, measure_counts
-from comp309.predictor.stages.split import RANDOM_STATE
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from imblearn.over_sampling import ADASYN, SMOTE
 from imblearn.pipeline import Pipeline as ImblearnPipeline

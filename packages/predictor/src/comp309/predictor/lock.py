@@ -30,6 +30,9 @@ from pydantic import Field, ValidationError, model_validator
 PARTITION_FILES: Final = (TRAIN_FILE, TEST_FILE)
 """The two partitions stage 4 locks, one digest each."""
 
+RANDOM_STATE: Final = 42
+"""The seed ADR 0004 fixes for the split, which stages 5 and 6 fit and resample under."""
+
 RUN_SPLIT_HINT: Final = "Run `uv run comp309-predictor split` first."
 REBUILD_PARTITION_HINT: Final = (
     "Delete it and rerun `uv run comp309-predictor split` to restore the partition."

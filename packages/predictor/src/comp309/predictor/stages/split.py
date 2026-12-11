@@ -19,6 +19,7 @@ from comp309.predictor.columns import FEATURE_COLUMNS, NATURAL_KEY, SPLIT_COLUMN
 from comp309.predictor.label import LABEL
 from comp309.predictor.lock import (
     PARTITION_FILES,
+    RANDOM_STATE,
     PartitionLabels,
     SplitStats,
     digest,
@@ -30,7 +31,6 @@ from sklearn.model_selection import StratifiedShuffleSplit
 log = logging.getLogger(__name__)
 
 TEST_FRACTION: Final = 0.1
-RANDOM_STATE: Final = 42
 STRATIFY_COLUMNS: Final = (LABEL,)
 
 

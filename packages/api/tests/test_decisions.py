@@ -22,12 +22,25 @@ def _post(client: TestClient, row: dict[str, Any], model: str = VRU) -> dict[str
 
 
 def test_decision_returns_the_probability_and_the_name_it_supports(client: TestClient) -> None:
-    """One row scores through the candidate's pipeline, and both values come from it."""
+    """One row scores through the candidate's pipeline, and every value comes from it."""
     body = _post(client, ROW)
 
     assert body["model"] == VRU
+    assert body["threshold"] == 0.2
+    assert body["decision"] == ("VRU" if body["probability"] >= body["threshold"] else "not VRU")
     assert body["decision"] == "VRU"
-    assert 0.5 <= body["probability"] <= 1.0
+
+
+def test_decision_echoes_the_cutoff_the_manifest_published(
+    client: TestClient,
+    manifest: Manifest,
+) -> None:
+    """A caller can reproduce the decision from the response alone (ADR 0010)."""
+    served = {model.id: model.threshold for model in manifest.models}
+
+    body = _post(client, ROW)
+
+    assert body["threshold"] == served[VRU]
 
 
 def test_decision_flips_when_the_row_does(client: TestClient) -> None:
@@ -43,7 +56,9 @@ def test_decision_names_the_cyclist_label_as_bicycle(client: TestClient) -> None
     body = _post(client, ROW, model=CYCLIST)
 
     assert body["model"] == CYCLIST
-    assert body["decision"] == ("BICYCLE" if body["probability"] >= 0.5 else "not BICYCLE")
+    assert body["decision"] == (
+        "BICYCLE" if body["probability"] >= body["threshold"] else "not BICYCLE"
+    )
 
 
 def test_decision_rejects_an_unknown_candidate(client: TestClient) -> None:
@@ -130,6 +145,9 @@ def test_compare_all_answers_with_every_candidate_in_manifest_order(
     decisions = _compare(client, ROW)["decisions"]
 
     assert [decision["model"] for decision in decisions] == [model.id for model in manifest.models]
+    assert [decision["threshold"] for decision in decisions] == [
+        model.threshold for model in manifest.models
+    ]
     assert all(0.0 <= decision["probability"] <= 1.0 for decision in decisions)
 
 

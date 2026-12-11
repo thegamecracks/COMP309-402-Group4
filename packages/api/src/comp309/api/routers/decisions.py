@@ -71,12 +71,14 @@ class ComparisonRequest(FeatureRow):
 
 
 class DecisionResult(BaseModel):
-    """One candidate's decision for one row, and the probability behind it."""
+    """One candidate's decision for one row, and the evidence behind it."""
 
     decision: str
     """The positive class name at or above the threshold, otherwise its negation."""
     probability: float
     """The pipeline's positive-class probability, unrounded."""
+    threshold: float
+    """The cutoff this candidate applied, so the decision reads without a second lookup."""
     model: str
     """The candidate that answered."""
 
@@ -148,6 +150,7 @@ def _score(model: ServedModel, row: Mapping[str, object]) -> DecisionResult:
     return DecisionResult(
         decision=model.decision(probability),
         probability=probability,
+        threshold=model.threshold,
         model=model.id,
     )
 

@@ -5,8 +5,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
+from comp309.predictor.artifacts import MANIFEST_FILE
 from comp309.predictor.evaluation import (
-    MANIFEST_FILE,
     Interval,
     LabelSummary,
     LockedTest,

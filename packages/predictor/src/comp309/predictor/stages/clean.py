@@ -19,10 +19,18 @@ import logging
 from itertools import pairwise
 from pathlib import Path
 from time import perf_counter
-from typing import Annotated, Final, Self
+from typing import Final, Self
 
 import pandas as pd
-from comp309.predictor.artifacts import PROCESSED_DIR, write_gzip_csv
+from comp309.predictor.artifacts import (
+    CLEAN_FILE,
+    CLEAN_STATS_FILE,
+    PROCESSED_DIR,
+    Artifact,
+    Count,
+    Rate,
+    write_gzip_csv,
+)
 from comp309.predictor.columns import COLUMN_ORDER, NATURAL_KEY
 from comp309.predictor.data import load_raw
 from comp309.predictor.label import (
@@ -34,12 +42,9 @@ from comp309.predictor.label import (
     exclusion_reasons,
 )
 from comp309.predictor.transformers import TEXT_COLUMNS, CollisionCleaner, canonical_values
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import model_validator
 
 log = logging.getLogger(__name__)
-
-CLEAN_FILE: Final = "clean.csv.gz"
-STATS_FILE: Final = "clean_stats.json"
 
 DROPPED_COLUMNS: Final[dict[str, str]] = {
     "OBJECTID": "identifier: a portal row id, stable only for this snapshot (§3.3)",
@@ -58,24 +63,15 @@ DROPPED_COLUMNS: Final[dict[str, str]] = {
 }
 """Every column the cleaned file does not carry, with the reason it left."""
 
-type Count = Annotated[int, Field(ge=0)]
-type Rate = Annotated[float, Field(ge=0, le=1)]
 
-
-class _StatsModel(BaseModel):
-    """A stats document: immutable, and closed to keys the schema does not name."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class ShapeStats(_StatsModel):
+class ShapeStats(Artifact):
     """Rows and columns at one end of the stage."""
 
     rows: Count
     columns: Count
 
 
-class StepStats(_StatsModel):
+class StepStats(Artifact):
     """One decision and the row count before and after it."""
 
     step: str
@@ -91,7 +87,7 @@ class StepStats(_StatsModel):
         return self
 
 
-class ExclusionStats(_StatsModel):
+class ExclusionStats(Artifact):
     """ADR 0001's exclusions, each reason counted alone and then together.
 
     The three reasons overlap, so ``overlap`` is what the individual counts share
@@ -122,7 +118,7 @@ class ExclusionStats(_StatsModel):
         return self
 
 
-class LabelStats(_StatsModel):
+class LabelStats(Artifact):
     """The labels' balance on the cleaned frame (`dataset.md` §3.2)."""
 
     vru_positive: Count
@@ -140,14 +136,14 @@ class LabelStats(_StatsModel):
         return self
 
 
-class ColumnDecision(_StatsModel):
+class ColumnDecision(Artifact):
     """One column that did not survive, and why."""
 
     column: str
     reason: str
 
 
-class CleanStats(_StatsModel):
+class CleanStats(Artifact):
     """Every number ``docs/data/cleaning.md`` cites, as written to disk."""
 
     raw: ShapeStats
@@ -319,7 +315,7 @@ def write(frame: pd.DataFrame, stats: CleanStats, out_dir: Path) -> list[Path]:
     frame_path = out_dir / CLEAN_FILE
     write_gzip_csv(frame, frame_path)
     log.info("clean: wrote %s", frame_path)
-    stats_path = out_dir / STATS_FILE
+    stats_path = out_dir / CLEAN_STATS_FILE
     stats_path.write_text(stats.model_dump_json(indent=2) + "\n")
     log.info("clean: wrote %s", stats_path)
     return [frame_path, stats_path]

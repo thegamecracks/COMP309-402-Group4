@@ -12,12 +12,17 @@ from typing import Final, cast
 import imblearn
 import pandas as pd
 import sklearn
-from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
+from comp309.predictor.artifacts import (
+    METRICS_FILE,
+    MODELS_DIR,
+    PROCESSED_DIR,
+    TRAIN_FILE,
+    staging_dir,
+)
 from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
-from comp309.predictor.lock import TRAIN_FILE, verify
+from comp309.predictor.lock import verify
 from comp309.predictor.metrics import (
-    METRICS_FILE,
     Algorithm,
     Balance,
     CandidateRecord,

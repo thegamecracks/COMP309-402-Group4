@@ -20,25 +20,22 @@ from typing import Annotated, Final, Literal, Self
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+from comp309.predictor.artifacts import (
+    Artifact,
+    Count,
+    Rate,
+    Sha256,
+)
 from comp309.predictor.metrics import Algorithm, Balance, Encoding
 from comp309.predictor.model import FittedPipeline
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import Field, model_validator
 from sklearn.metrics import (
     average_precision_score,
     precision_recall_fscore_support,
     roc_auc_score,
 )
 
-MANIFEST_FILE: Final = "manifest.json"
-"""The registry the API serves, in the shape `docs/build/api.md` fixes."""
-
-EVALUATION_FILE: Final = "evaluation.json"
-"""Stage 6's own record of every candidate, including the ones the manifest omits."""
-
-type Count = Annotated[int, Field(ge=0)]
-type Rate = Annotated[float, Field(ge=0, le=1)]
 type Probability = Annotated[float, Field(ge=0, le=1)]
-type Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 type FloatArray = npt.NDArray[np.float64]
 type BoolArray = npt.NDArray[np.bool_]
 type IndexArray = npt.NDArray[np.intp]
@@ -50,13 +47,7 @@ CONFIDENCE: Final = 0.95
 """The share of the bootstrap distribution the published interval covers."""
 
 
-class _Artifact(BaseModel):
-    """An artifact document: immutable, and closed to keys the schema does not name."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class Interval(_Artifact):
+class Interval(Artifact):
     """A bootstrap interval around one candidate's average precision."""
 
     low: Probability
@@ -69,14 +60,14 @@ class Interval(_Artifact):
         return self
 
 
-class LabelSummary(_Artifact):
+class LabelSummary(Artifact):
     """The positives and their share on the locked test set, per label."""
 
     positives: Count
     rate: Rate
 
 
-class LockedTest(_Artifact):
+class LockedTest(Artifact):
     """The rows the scores describe, so a client can caption them without a second read."""
 
     rows: Count
@@ -99,7 +90,7 @@ class LockedTest(_Artifact):
         return self
 
 
-class ModelMetrics(_Artifact):
+class ModelMetrics(Artifact):
     """The scores `docs/build/modeling.md` fixes, measured at the served threshold."""
 
     precision: Rate
@@ -110,7 +101,7 @@ class ModelMetrics(_Artifact):
     roc_auc: Rate
 
 
-class Confusion(_Artifact):
+class Confusion(Artifact):
     """The positive-class confusion matrix behind precision, recall, and F1."""
 
     true_positive: Count
@@ -124,7 +115,7 @@ class Confusion(_Artifact):
         return self.true_positive + self.false_positive + self.true_negative + self.false_negative
 
 
-class ManifestModel(_Artifact):
+class ManifestModel(Artifact):
     """One candidate as `GET /api/models` reports it."""
 
     id: str
@@ -146,7 +137,7 @@ class ManifestModel(_Artifact):
         return self
 
 
-class Manifest(_Artifact):
+class Manifest(Artifact):
     """The served registry: every candidate, ordered so two readers cannot disagree.
 
     Average precision is only comparable within a label, so the ordering groups by
@@ -186,7 +177,7 @@ class Manifest(_Artifact):
         return tuple(model for model in self.models if model.label == label)
 
 
-class Bootstrap(_Artifact):
+class Bootstrap(Artifact):
     """How the intervals were drawn, so a rerun can reproduce them."""
 
     draws: Annotated[int, Field(ge=1)]
@@ -194,7 +185,7 @@ class Bootstrap(_Artifact):
     stratified: bool
 
 
-class CandidateEvaluation(_Artifact):
+class CandidateEvaluation(Artifact):
     """One candidate's measurement, with the evidence behind its verdict."""
 
     id: str
@@ -216,7 +207,7 @@ class CandidateEvaluation(_Artifact):
     """The same shares before aggregation, in the encoder's output-column names."""
 
 
-class Evaluation(_Artifact):
+class Evaluation(Artifact):
     """Stage 6's record of every candidate, from which the manifest and report are derived."""
 
     test: LockedTest

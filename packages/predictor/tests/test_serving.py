@@ -6,9 +6,8 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from comp309.predictor.artifacts import MODELS_DIR
+from comp309.predictor.artifacts import MANIFEST_FILE, MODELS_DIR
 from comp309.predictor.evaluation import (
-    MANIFEST_FILE,
     Interval,
     LabelSummary,
     LockedTest,

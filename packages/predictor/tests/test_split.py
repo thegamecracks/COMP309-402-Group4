@@ -6,12 +6,17 @@ import re
 
 import pandas as pd
 import pytest
+from comp309.predictor.artifacts import (
+    CLEAN_FILE,
+    FEATURES_FILE,
+    SPLIT_STATS_FILE,
+    TEST_FILE,
+    TRAIN_FILE,
+)
 from comp309.predictor.columns import FEATURE_COLUMNS, NATURAL_KEY
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
-from comp309.predictor.lock import SPLIT_STATS_FILE, TEST_FILE, TRAIN_FILE, SplitStats
+from comp309.predictor.lock import SplitStats
 from comp309.predictor.stages import features, split
-from comp309.predictor.stages.clean import CLEAN_FILE
-from comp309.predictor.stages.features import FEATURES_FILE
 from conftest import Repo
 
 DOCUMENTED_RANDOM_STATE = 42

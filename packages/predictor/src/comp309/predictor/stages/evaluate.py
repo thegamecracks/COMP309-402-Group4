@@ -11,11 +11,20 @@ import imblearn
 import numpy as np
 import pandas as pd
 import sklearn
-from comp309.predictor.artifacts import FIGURES_DIR, MODELS_DIR, PROCESSED_DIR, staging_dir
+from comp309.predictor.artifacts import (
+    COMPARISON_FILE,
+    EVALUATION_FILE,
+    FIGURES_DIR,
+    MANIFEST_FILE,
+    METRICS_FILE,
+    MODELS_DIR,
+    PROCESSED_DIR,
+    TEST_FILE,
+    TRAIN_FILE,
+    staging_dir,
+)
 from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.evaluation import (
-    EVALUATION_FILE,
-    MANIFEST_FILE,
     Bootstrap,
     CandidateEvaluation,
     Confusion,
@@ -38,9 +47,8 @@ from comp309.predictor.evaluation import (
 )
 from comp309.predictor.figures import apply_style
 from comp309.predictor.label import LABEL, POSITIVE_NAMES, SECONDARY_LABEL
-from comp309.predictor.lock import TEST_FILE, TRAIN_FILE, SplitStats, verify
+from comp309.predictor.lock import SplitStats, verify
 from comp309.predictor.metrics import (
-    METRICS_FILE,
     CandidateRecord,
     Metrics,
     MetricsError,
@@ -48,7 +56,6 @@ from comp309.predictor.metrics import (
 )
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.report import (
-    COMPARISON_FILE,
     RocCurve,
     render_comparison,
     render_confusion,

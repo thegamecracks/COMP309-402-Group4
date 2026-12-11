@@ -19,14 +19,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from comp309.predictor.artifacts import FIGURES_DIR
+from comp309.predictor.artifacts import FIGURES_DIR, Artifact, Count, Rate
 from comp309.predictor.data import load_raw
 from comp309.predictor.figures import apply_style, save as save_figure
 from comp309.predictor.label import PARTICIPANTS, kept_frame
 from comp309.predictor.transformers import MONTHS, WEEKDAYS
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 from scipy.stats import chi2_contingency
 
 log = logging.getLogger(__name__)
@@ -126,25 +126,17 @@ RATE_COLOR: Final = "#1f6f8b"
 COUNT_COLOR: Final = "#c3ccd3"
 
 
-type Rate = Annotated[float, Field(ge=0, le=1)]
 type Correlation = Annotated[float, Field(ge=-1, le=1)]
-type Count = Annotated[int, Field(ge=0)]
 
 
-class _StatsModel(BaseModel):
-    """A stats document: immutable, and closed to keys the schema does not name."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class RawStats(_StatsModel):
+class RawStats(Artifact):
     """Shape of the raw snapshot."""
 
     rows: Count
     columns: Count
 
 
-class KeptStats(_StatsModel):
+class KeptStats(Artifact):
     """The label's balance on the modelling frame."""
 
     rows: Count
@@ -161,7 +153,7 @@ class KeptStats(_StatsModel):
         return self
 
 
-class MeanStats(_StatsModel):
+class MeanStats(Artifact):
     """Means of the numeric features."""
 
     occ_hour: float = Field(ge=0, le=23)
@@ -169,7 +161,7 @@ class MeanStats(_StatsModel):
     longitude: float = Field(ge=-180, le=180)
 
 
-class PearsonStats(_StatsModel):
+class PearsonStats(Artifact):
     """Pearson correlation between each numeric column and the label."""
 
     occ_hour: float = Field(ge=-1, le=1)
@@ -179,7 +171,7 @@ class PearsonStats(_StatsModel):
     fatalities: float = Field(ge=-1, le=1)
 
 
-class NumericCorrStats(_StatsModel):
+class NumericCorrStats(Artifact):
     """The numeric correlation matrix, as `DataFrame.corr()` returns it."""
 
     labels: list[str]
@@ -199,7 +191,7 @@ class NumericCorrStats(_StatsModel):
         return self
 
 
-class CramersVStats(_StatsModel):
+class CramersVStats(Artifact):
     """The Cramér's V matrix and the labels for its axes."""
 
     labels: list[str]
@@ -217,7 +209,7 @@ class CramersVStats(_StatsModel):
         return self
 
 
-class NeighbourhoodRecord(_StatsModel):
+class NeighbourhoodRecord(Artifact):
     """One ranked neighbourhood."""
 
     neighbourhood: str
@@ -225,7 +217,7 @@ class NeighbourhoodRecord(_StatsModel):
     vru_share: Rate
 
 
-class NeighbourhoodStats(_StatsModel):
+class NeighbourhoodStats(Artifact):
     """The neighbourhood ranking counts and its extremes."""
 
     kept_count: Count
@@ -245,7 +237,7 @@ class NeighbourhoodStats(_StatsModel):
         return self
 
 
-class MissingnessStats(_StatsModel):
+class MissingnessStats(Artifact):
     """Counts behind the missing-data analysis."""
 
     null_cells: Count
@@ -260,7 +252,7 @@ class MissingnessStats(_StatsModel):
     nsa_rows_with_division: Count
 
 
-class ExplorationStats(_StatsModel):
+class ExplorationStats(Artifact):
     """Every number the exploration doc cites, as written to disk."""
 
     raw: RawStats

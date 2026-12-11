@@ -9,13 +9,12 @@ from typing import Any
 
 import pandas as pd
 import pytest
+from comp309.predictor.artifacts import CLEAN_FILE, CLEAN_STATS_FILE
 from comp309.predictor.columns import COLUMN_ORDER
 from comp309.predictor.label import kept_frame
 from comp309.predictor.stages import STAGES, clean as clean_module
 from comp309.predictor.stages.clean import (
-    CLEAN_FILE,
     DROPPED_COLUMNS,
-    STATS_FILE,
     CleanStats,
     ExclusionStats,
     ShapeStats,
@@ -190,7 +189,7 @@ def test_run_announces_the_read_and_closes_with_the_summary(
     assert caplog.messages[0] == "clean: reading the raw snapshot"
     assert re.fullmatch(
         rf"clean: 9 raw rows, 3 kept \(66\.67% VRU\), 12 columns; "
-        rf"{re.escape(str(tmp_path / CLEAN_FILE))}, {re.escape(str(tmp_path / STATS_FILE))} "
+        rf"{re.escape(str(tmp_path / CLEAN_FILE))}, {re.escape(str(tmp_path / CLEAN_STATS_FILE))} "
         rf"in \d+\.\ds",
         caplog.messages[-1],
     )
@@ -329,7 +328,7 @@ def test_the_written_frame_round_trips(tmp_path: Path) -> None:
     assert tuple(reloaded.columns) == COLUMN_ORDER
     assert len(reloaded) == len(frame)
     assert reloaded["EVENT_UNIQUE_ID"].to_list() == frame["EVENT_UNIQUE_ID"].to_list()
-    assert json.loads((tmp_path / STATS_FILE).read_text())["cleaned"]["rows"] == len(frame)
+    assert json.loads((tmp_path / CLEAN_STATS_FILE).read_text())["cleaned"]["rows"] == len(frame)
 
 
 def test_the_cleaner_fits_a_training_frame_and_transforms_a_held_out_one() -> None:

@@ -16,20 +16,19 @@ from hashlib import file_digest
 from pathlib import Path
 from typing import Annotated, Final, Self
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    StringConstraints,
-    ValidationError,
-    model_validator,
+from comp309.predictor.artifacts import (
+    SPLIT_STATS_FILE,
+    TEST_FILE,
+    TRAIN_FILE,
+    Artifact,
+    Count,
+    Rate,
+    Sha256,
 )
+from pydantic import Field, ValidationError, model_validator
 
-TRAIN_FILE: Final = "train.csv.gz"
-TEST_FILE: Final = "test.csv.gz"
 PARTITION_FILES: Final = (TRAIN_FILE, TEST_FILE)
 """The two partitions stage 4 locks, one digest each."""
-SPLIT_STATS_FILE: Final = "split_stats.json"
 
 RUN_SPLIT_HINT: Final = "Run `uv run comp309-predictor split` first."
 REBUILD_PARTITION_HINT: Final = (
@@ -39,29 +38,19 @@ REBUILD_SPLIT_HINT: Final = (
     "Delete the lock and both partitions, then rerun `uv run comp309-predictor split`."
 )
 
-type Count = Annotated[int, Field(ge=0)]
-type Rate = Annotated[float, Field(ge=0, le=1)]
-type Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
-
 
 class LockError(RuntimeError):
     """A lock, a partition, or a proposed split that the lock does not describe."""
 
 
-class _StatsModel(BaseModel):
-    """A stats document: immutable, and closed to keys the schema does not name."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class PartitionLabels(_StatsModel):
+class PartitionLabels(Artifact):
     """The VRU positives in one partition, the share `dataset.md` §3.8 promises to keep."""
 
     vru_positive: Count
     vru_rate: Rate
 
 
-class SplitStats(_StatsModel):
+class SplitStats(Artifact):
     """The split's parameters, its row counts, and each partition's digest.
 
     The lock is the only record of what stage 4 wrote, and a rerun verifies the

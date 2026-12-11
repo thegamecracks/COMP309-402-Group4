@@ -8,19 +8,12 @@ from typing import Any
 
 import pandas as pd
 import pytest
+from comp309.predictor.artifacts import CLEAN_FILE, FEATURES_FILE
 from comp309.predictor.columns import COLUMN_ORDER, NATURAL_KEY
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.stages import STAGES
-from comp309.predictor.stages.clean import (
-    CLEAN_FILE,
-    write as write_clean,
-)
-from comp309.predictor.stages.features import (
-    FEATURES_FILE,
-    features,
-    run,
-    write,
-)
+from comp309.predictor.stages.clean import write as write_clean
+from comp309.predictor.stages.features import features, run, write
 
 DOCUMENTED_FEATURES = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", "LAT_WGS84", "LONG_WGS84")
 """`dataset.md` §3.7 and ADR 0003, written out rather than imported.

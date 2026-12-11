@@ -14,10 +14,11 @@ import numpy as np
 import pandas as pd
 import pytest
 import sklearn
+from comp309.predictor.artifacts import METRICS_FILE, SPLIT_STATS_FILE, TEST_FILE, TRAIN_FILE
 from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
-from comp309.predictor.lock import SPLIT_STATS_FILE, TEST_FILE, SplitStats
-from comp309.predictor.metrics import METRICS_FILE, Metrics
+from comp309.predictor.lock import SplitStats
+from comp309.predictor.metrics import Metrics
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import train
 from conftest import Repo
@@ -26,7 +27,7 @@ from imblearn.pipeline import Pipeline as ImblearnPipeline
 
 def _write_split_lock(processed: Path, rows: int, positive: int) -> str:
     """Write a lock for the synthetic training file and return its digest."""
-    digest = sha256((processed / train.TRAIN_FILE).read_bytes()).hexdigest()
+    digest = sha256((processed / TRAIN_FILE).read_bytes()).hexdigest()
     stats = SplitStats(
         method="StratifiedShuffleSplit",
         n_splits=1,
@@ -39,7 +40,7 @@ def _write_split_lock(processed: Path, rows: int, positive: int) -> str:
         test_rows=0,
         train_labels={"vru_positive": positive, "vru_rate": positive / rows},
         test_labels={"vru_positive": 0, "vru_rate": 0.0},
-        sha256={train.TRAIN_FILE: digest, TEST_FILE: "0" * 64},
+        sha256={TRAIN_FILE: digest, TEST_FILE: "0" * 64},
     )
     (processed / SPLIT_STATS_FILE).write_text(
         stats.model_dump_json(indent=2) + "\n",
@@ -81,7 +82,7 @@ def _train_small_frame(repo: Repo) -> str:
             SECONDARY_LABEL: (row_numbers % 8 == 0).astype(int),
         },
     )
-    frame.to_csv(processed / train.TRAIN_FILE, index=False)
+    frame.to_csv(processed / TRAIN_FILE, index=False)
     return _write_split_lock(processed, TRAIN_ROWS, int(frame[LABEL].sum()))
 
 
@@ -199,7 +200,7 @@ def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) 
     messages = [record.getMessage() for record in trained.records if record.levelno >= logging.INFO]
     scores = {record.id: record.cv_scores for record in metrics.candidates}
     assert messages[0] == (
-        f"train: reading {trained.repo.processed / train.TRAIN_FILE}, "
+        f"train: reading {trained.repo.processed / TRAIN_FILE}, "
         f"sha256 {trained.digest[:12]} (matches the lock)"
     )
     assert messages[1] == "train: 74 snap nodes, 2+ collisions each"
@@ -225,9 +226,9 @@ def test_train_refuses_a_training_file_that_does_not_match_the_split_lock(repo: 
     """A stale training file must not publish metrics under the locked digest."""
     processed = repo.processed
     processed.mkdir()
-    (processed / train.TRAIN_FILE).write_text("stale\n", encoding="utf-8")
+    (processed / TRAIN_FILE).write_text("stale\n", encoding="utf-8")
     _write_split_lock(processed, rows=1, positive=0)
-    (processed / train.TRAIN_FILE).write_text("changed after the lock\n", encoding="utf-8")
+    (processed / TRAIN_FILE).write_text("changed after the lock\n", encoding="utf-8")
 
     with pytest.raises(RuntimeError, match="does not match the digest"):
         train.run(processed_dir=repo.processed, models_dir=repo.models)

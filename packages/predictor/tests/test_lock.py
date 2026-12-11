@@ -5,11 +5,9 @@ from hashlib import sha256
 from pathlib import Path
 
 import pytest
+from comp309.predictor.artifacts import SPLIT_STATS_FILE, TEST_FILE, TRAIN_FILE
 from comp309.predictor.label import LABEL
 from comp309.predictor.lock import (
-    SPLIT_STATS_FILE,
-    TEST_FILE,
-    TRAIN_FILE,
     LockedPartition,
     LockError,
     SplitStats,

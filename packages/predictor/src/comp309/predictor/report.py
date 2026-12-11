@@ -27,9 +27,6 @@ from comp309.predictor.evaluation import (
 from comp309.predictor.figures import save
 from sklearn.metrics import roc_curve as sklearn_roc_curve
 
-COMPARISON_FILE: Final = "comparison.md"
-"""The measured report, generated from `EVALUATION_FILE` rather than hand-written."""
-
 MINIMUM_IMPORTANCE: Final = 0.05
 """The share below which the review flags an input as carrying little signal."""
 

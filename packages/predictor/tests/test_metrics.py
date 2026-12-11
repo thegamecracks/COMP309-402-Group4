@@ -4,10 +4,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from comp309.predictor.artifacts import MODELS_DIR
+from comp309.predictor.artifacts import METRICS_FILE, MODELS_DIR
 from comp309.predictor.label import LABEL
 from comp309.predictor.metrics import (
-    METRICS_FILE,
     CandidateRecord,
     CvScores,
     Execution,

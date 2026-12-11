@@ -13,16 +13,18 @@ to trust the CSV text.
 import logging
 from pathlib import Path
 from time import perf_counter
-from typing import Final
 
 import pandas as pd
-from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir, write_gzip_csv
+from comp309.predictor.artifacts import (
+    CLEAN_FILE,
+    FEATURES_FILE,
+    PROCESSED_DIR,
+    staging_dir,
+    write_gzip_csv,
+)
 from comp309.predictor.columns import FEATURE_COLUMNS, MATRIX_COLUMNS, SPLIT_COLUMNS
-from comp309.predictor.stages.clean import CLEAN_FILE
 
 log = logging.getLogger(__name__)
-
-FEATURES_FILE: Final = "features.csv.gz"
 
 
 def run(*, processed_dir: Path = PROCESSED_DIR) -> None:

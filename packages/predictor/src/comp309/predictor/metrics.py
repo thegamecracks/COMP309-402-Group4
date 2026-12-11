@@ -18,18 +18,8 @@ cyclic encoding ablation are read against (``docs/adr/0004``, ``docs/adr/0007``)
 from pathlib import Path
 from typing import Annotated, Final, Literal, Self
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    JsonValue,
-    StringConstraints,
-    ValidationError,
-    model_validator,
-)
-
-METRICS_FILE: Final = "metrics.json"
-"""Stage 5's record of the candidate matrix, which stage 6 reads instead of refitting."""
+from comp309.predictor.artifacts import Artifact, Count, Rate, Sha256
+from pydantic import Field, JsonValue, ValidationError, model_validator
 
 RUN_TRAIN_HINT: Final = "Run `uv run comp309-predictor train` first."
 
@@ -38,22 +28,12 @@ type Balance = Literal["smote", "adasyn", "passthrough"]
 type Encoding = Literal["onehot", "cyclic"]
 """The factor values a candidate id names, in the order ADR 0004 lists them."""
 
-type Count = Annotated[int, Field(ge=0)]
-type Rate = Annotated[float, Field(ge=0, le=1)]
-type Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
-
 
 class MetricsError(RuntimeError):
     """Stage 5's document is missing, unreadable, or describes another run."""
 
 
-class _Document(BaseModel):
-    """An artifact document: immutable, and closed to keys the schema does not name."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class CvScores(_Document):
+class CvScores(Artifact):
     """The mean validation scores ``RandomizedSearchCV`` selected the parameters on."""
 
     average_precision: Rate
@@ -63,7 +43,7 @@ class CvScores(_Document):
     f1: Rate
 
 
-class CandidateRecord(_Document):
+class CandidateRecord(Artifact):
     """One fitted candidate: the factors, the tuning evidence, and its validation scores."""
 
     id: str
@@ -111,21 +91,21 @@ class CandidateRecord(_Document):
         return self
 
 
-class Execution(_Document):
+class Execution(Artifact):
     """The parallelism the fits ran under, so two runs can be compared (ADR 0006)."""
 
     n_jobs: Annotated[int, Field(ge=1)]
     blas_threads: Annotated[int, Field(ge=1)]
 
 
-class Validation(_Document):
+class Validation(Artifact):
     """How the search scored each candidate on the training partition."""
 
     folds: Annotated[int, Field(ge=2)]
     refit_metric: str
 
 
-class Metrics(_Document):
+class Metrics(Artifact):
     """Stage 5's whole record: the split it fitted on, the run, and every candidate."""
 
     train_rows: Count

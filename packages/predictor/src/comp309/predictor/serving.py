@@ -15,10 +15,9 @@ from pathlib import Path
 from typing import Final
 
 import pandas as pd
-from comp309.predictor.artifacts import MODELS_DIR
+from comp309.predictor.artifacts import MANIFEST_FILE, MODELS_DIR
 from comp309.predictor.evaluation import (
     DECISION_THRESHOLD,
-    MANIFEST_FILE,
     Manifest,
     ManifestModel,
     positive_probabilities,

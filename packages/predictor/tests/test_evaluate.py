@@ -8,11 +8,20 @@ from hashlib import sha256
 import numpy as np
 import pandas as pd
 import pytest
-from comp309.predictor.columns import FEATURE_COLUMNS
-from comp309.predictor.label import LABEL, SECONDARY_LABEL
-from comp309.predictor.lock import SPLIT_STATS_FILE, TEST_FILE, TRAIN_FILE, SplitStats
-from comp309.predictor.metrics import (
+from comp309.predictor.artifacts import (
+    COMPARISON_FILE,
+    EVALUATION_FILE,
+    MANIFEST_FILE,
     METRICS_FILE,
+    SPLIT_STATS_FILE,
+    TEST_FILE,
+    TRAIN_FILE,
+)
+from comp309.predictor.columns import FEATURE_COLUMNS
+from comp309.predictor.figures import apply_style
+from comp309.predictor.label import LABEL, SECONDARY_LABEL
+from comp309.predictor.lock import SplitStats
+from comp309.predictor.metrics import (
     Algorithm,
     Balance,
     CandidateRecord,
@@ -277,7 +286,7 @@ def published(tmp_path_factory: pytest.TempPathFactory) -> Published:
     """Publish one evaluation for the tests that assert a different part of it."""
     repo = Repo(tmp_path_factory.mktemp("evaluate"))
     style_calls: list[None] = []
-    real_style = evaluate.apply_style
+    real_style = apply_style
 
     def _spy() -> None:
         """Record the call and then apply the style, so the figures still match."""
@@ -295,9 +304,9 @@ def test_evaluate_publishes_the_report_registry_and_figures(published: Published
     """One run writes the three artifacts the API and the report read, plus the figures."""
     models = published.repo.models
 
-    manifest = json.loads((models / evaluate.MANIFEST_FILE).read_text())
-    evaluation = json.loads((models / evaluate.EVALUATION_FILE).read_text())
-    report = (models / evaluate.COMPARISON_FILE).read_text()
+    manifest = json.loads((models / MANIFEST_FILE).read_text())
+    evaluation = json.loads((models / EVALUATION_FILE).read_text())
+    report = (models / COMPARISON_FILE).read_text()
 
     assert manifest["test"]["rows"] == TEST_ROWS
     assert "default" not in manifest

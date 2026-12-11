@@ -6,21 +6,25 @@ from time import perf_counter
 from typing import Final
 
 import pandas as pd
-from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir, write_gzip_csv
+from comp309.predictor.artifacts import (
+    FEATURES_FILE,
+    PROCESSED_DIR,
+    SPLIT_STATS_FILE,
+    TEST_FILE,
+    TRAIN_FILE,
+    staging_dir,
+    write_gzip_csv,
+)
 from comp309.predictor.columns import FEATURE_COLUMNS, NATURAL_KEY, SPLIT_COLUMNS
 from comp309.predictor.label import LABEL
 from comp309.predictor.lock import (
     PARTITION_FILES,
-    SPLIT_STATS_FILE,
-    TEST_FILE,
-    TRAIN_FILE,
     PartitionLabels,
     SplitStats,
     digest,
     require,
     verify,
 )
-from comp309.predictor.stages.features import FEATURES_FILE
 from sklearn.model_selection import StratifiedShuffleSplit
 
 log = logging.getLogger(__name__)

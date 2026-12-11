@@ -3,9 +3,8 @@
 from typing import Final, cast
 
 import pandas as pd
-from comp309.predictor.artifacts import PROCESSED_DIR
+from comp309.predictor.artifacts import PROCESSED_DIR, TRAIN_FILE
 from comp309.predictor.snap import choose_threshold, measure_counts
-from comp309.predictor.stages.split import TRAIN_FILE
 
 TRAIN_PATH: Final = PROCESSED_DIR / TRAIN_FILE
 COORDINATES: Final = ["LAT_WGS84", "LONG_WGS84"]

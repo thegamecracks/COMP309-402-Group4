@@ -9,11 +9,9 @@ import pandas as pd
 import pytest
 from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.evaluation import (
-    Balance,
     Bootstrap,
     CandidateEvaluation,
     Confusion,
-    Encoding,
     Evaluation,
     FloatArray,
     Interval,
@@ -22,6 +20,7 @@ from comp309.predictor.evaluation import (
     Manifest,
     ManifestModel,
     ModelMetrics,
+    ablation_pair,
     bootstrap_scores,
     confusion_at,
     degeneracy,
@@ -32,6 +31,7 @@ from comp309.predictor.evaluation import (
     ranking_scores,
     threshold_scores,
 )
+from comp309.predictor.metrics import Encoding, Tier, candidate_id
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from pydantic import ValidationError
 from sklearn.compose import ColumnTransformer
@@ -63,22 +63,18 @@ def _metrics(average_precision: float = 0.5) -> ModelMetrics:
 
 
 def _model(
-    candidate_id: str,
     label: str = "VRU",
     average_precision: float = 0.5,
     *,
-    balance: Balance = "smote",
-    control: bool = False,
+    tier: Tier = "smote",
+    encoding: Encoding = "cyclic",
 ) -> ManifestModel:
-    encoding: Encoding = "onehot" if control else "cyclic"
     return ManifestModel(
-        id=candidate_id,
+        id=candidate_id(label, "logistic_regression", tier, encoding=encoding),
         label=label,
         algorithm="logistic_regression",
-        balance=balance,
-        class_weight=None if control else "balanced",
+        tier=tier,
         encoding=encoding,
-        control=control,
         metrics=_metrics(average_precision),
     )
 
@@ -90,11 +86,15 @@ def _candidate(
     true_positive: int = 10,
     true_negative: int | None = None,
     near_duplicate_of: tuple[str, ...] = (),
+    tier: Tier = "smote",
+    encoding: Encoding = "cyclic",
 ) -> CandidateEvaluation:
     return CandidateEvaluation(
         id=candidate_id,
         label=label,
-        control=False,
+        algorithm="logistic_regression",
+        tier=tier,
+        encoding=encoding,
         metrics=_metrics(),
         confusion=Confusion(
             true_positive=true_positive,
@@ -136,15 +136,15 @@ def test_test_summary_rejects_a_rate_that_contradicts_its_counts() -> None:
 def test_manifest_rejects_a_repeated_id() -> None:
     """Two entries for one id would make the registry ambiguous to select from."""
     with pytest.raises(ValidationError, match="repeats a candidate id"):
-        Manifest(test=_test_summary(), models=(_model("vru-a"), _model("vru-a")))
+        Manifest(test=_test_summary(), models=(_model(), _model()))
 
 
 def test_manifest_rejects_a_group_split_by_another_label() -> None:
     """Interleaving labels compares average precisions across different base rates."""
     models = (
-        _model("vru-a"),
-        _model("bicycle-a", "BICYCLE_LABEL"),
-        _model("vru-b", average_precision=0.4),
+        _model(),
+        _model("BICYCLE"),
+        _model(tier="adasyn", average_precision=0.4),
     )
     with pytest.raises(ValidationError, match="outside its VRU group"):
         Manifest(test=_test_summary(), models=models)
@@ -152,7 +152,10 @@ def test_manifest_rejects_a_group_split_by_another_label() -> None:
 
 def test_manifest_rejects_an_ascending_group() -> None:
     """The order is what lets the client open on the best candidate without sorting."""
-    models = (_model("vru-a", average_precision=0.4), _model("vru-b", average_precision=0.6))
+    models = (
+        _model(tier="smote", average_precision=0.4),
+        _model(tier="adasyn", average_precision=0.6),
+    )
     with pytest.raises(ValidationError, match="must rank descending"):
         Manifest(test=_test_summary(), models=models)
 
@@ -160,26 +163,46 @@ def test_manifest_rejects_an_ascending_group() -> None:
 def test_manifest_groups_candidates_in_ranked_order() -> None:
     """A well-formed registry keeps each label's candidates together and descending."""
     models = (
-        _model("vru-a", average_precision=0.6),
-        _model("vru-b", average_precision=0.4),
-        _model("bicycle-a", "BICYCLE_LABEL", average_precision=0.5),
+        _model(tier="smote", average_precision=0.6),
+        _model(tier="adasyn", average_precision=0.4),
+        _model("BICYCLE", average_precision=0.5),
     )
     manifest = Manifest(test=_test_summary(), models=models)
 
-    assert [model.id for model in manifest.group("VRU")] == ["vru-a", "vru-b"]
-    assert [model.id for model in manifest.group("BICYCLE_LABEL")] == ["bicycle-a"]
+    assert [model.id for model in manifest.group("VRU")] == [
+        "vru-logistic_regression-smote",
+        "vru-logistic_regression-adasyn",
+    ]
+    assert [model.id for model in manifest.group("BICYCLE")] == [
+        "bicycle-logistic_regression-smote",
+    ]
 
 
-def test_manifest_rejects_a_control_that_resamples() -> None:
-    """The controls are the encoding ablation, so their balance is the ablation's control."""
-    with pytest.raises(ValidationError, match="balances with"):
-        _model("vru-control", balance="smote", control=True)
+def test_manifest_rejects_an_id_that_does_not_name_its_factors() -> None:
+    """A client selects by id, so the registry cannot serve one that hides its tier."""
+    with pytest.raises(ValidationError, match="does not name its factors"):
+        ManifestModel(
+            id="vru-logistic_regression-smote",
+            label="VRU",
+            algorithm="logistic_regression",
+            tier="adasyn",
+            encoding="cyclic",
+            metrics=_metrics(),
+        )
 
 
-def test_manifest_rejects_a_sampled_candidate_marked_as_passthrough() -> None:
-    """The inverse mistake would serve a matrix row the report treats as an ablation."""
-    with pytest.raises(ValidationError, match="is not a control"):
-        _model("vru-matrix", balance="passthrough", control=False)
+def test_ablation_pair_is_the_one_hot_candidate_and_its_cyclic_twin() -> None:
+    """The pair is derived from the encoding, so the report cannot name a candidate twice."""
+    onehot = _candidate("vru-logistic_regression-none-onehot", tier="none", encoding="onehot")
+    cyclic = _candidate("vru-logistic_regression-none-cyclic", tier="none")
+    other = _candidate("vru-logistic_regression-smote")
+
+    assert ablation_pair([cyclic, onehot, other]) == (onehot, cyclic)
+
+
+def test_ablation_pair_is_empty_without_a_one_hot_candidate() -> None:
+    """A matrix that encodes everything cyclically has nothing to ablate."""
+    assert ablation_pair([_candidate("vru-logistic_regression-smote")]) == ()
 
 
 def test_evaluation_rejects_a_confusion_matrix_that_misses_rows() -> None:
@@ -190,7 +213,7 @@ def test_evaluation_rejects_a_confusion_matrix_that_misses_rows() -> None:
             random_state=42,
             bootstrap=Bootstrap(draws=10, seed=42, stratified=True),
             versions={"scikit_learn": "1.9.1"},
-            candidates=(_candidate("vru-a", true_negative=50),),
+            candidates=(_candidate("vru-logistic_regression-smote", true_negative=50),),
         )
 
 
@@ -202,7 +225,12 @@ def test_evaluation_rejects_a_degeneracy_flag_for_an_unknown_candidate() -> None
             random_state=42,
             bootstrap=Bootstrap(draws=10, seed=42, stratified=True),
             versions={"scikit_learn": "1.9.1"},
-            candidates=(_candidate("vru-a", near_duplicate_of=("vru-gone",)),),
+            candidates=(
+                _candidate(
+                    "vru-logistic_regression-smote",
+                    near_duplicate_of=("vru-gone",),
+                ),
+            ),
         )
 
 
@@ -213,7 +241,10 @@ def test_evaluation_round_trips_through_json() -> None:
         random_state=42,
         bootstrap=Bootstrap(draws=10, seed=42, stratified=True),
         versions={"scikit_learn": "1.9.1"},
-        candidates=(_candidate("vru-a"), _candidate("vru-b")),
+        candidates=(
+            _candidate("vru-logistic_regression-smote"),
+            _candidate("vru-logistic_regression-adasyn"),
+        ),
     )
 
     assert Evaluation.model_validate_json(evaluation.model_dump_json()) == evaluation

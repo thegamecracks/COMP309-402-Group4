@@ -13,6 +13,7 @@ from comp309.predictor.evaluation import (
     LockedTest,
     ModelMetrics,
 )
+from comp309.predictor.metrics import Encoding, Tier
 from comp309.predictor.report import (
     RocCurve,
     render_comparison,
@@ -26,21 +27,25 @@ SHA256 = "a" * 64
 
 
 def _evaluation() -> Evaluation:
-    """Build a small matrix with a control pair and one degenerate pair, for the renderer."""
-    metrics = {
-        "vru-decision_tree-smote-unweighted": (0.30, 0.28, 0.32),
-        "vru-decision_tree-smote-balanced": (0.30, 0.28, 0.32),
-        "vru-logistic_regression-smote-balanced": (0.20, 0.18, 0.22),
-        "vru-logistic_regression-control-onehot": (0.22, 0.19, 0.25),
-        "vru-logistic_regression-control-cyclic": (0.18, 0.15, 0.21),
+    """Build a small matrix with an ablation pair and one degenerate pair, for the renderer."""
+    metrics: dict[str, tuple[Tier, Encoding, float, float, float]] = {
+        "vru-decision_tree-smote": ("smote", "cyclic", 0.30, 0.28, 0.32),
+        "vru-decision_tree-adasyn": ("adasyn", "cyclic", 0.30, 0.28, 0.32),
+        "vru-logistic_regression-weighted": ("weighted", "cyclic", 0.20, 0.18, 0.22),
+        "vru-logistic_regression-none-onehot": ("none", "onehot", 0.22, 0.19, 0.25),
+        "vru-logistic_regression-none-cyclic": ("none", "cyclic", 0.18, 0.15, 0.21),
     }
     candidates = []
-    for candidate_id, (average_precision, low, high) in metrics.items():
+    for candidate_id, (tier, encoding, average_precision, low, high) in metrics.items():
         candidates.append(
             CandidateEvaluation(
                 id=candidate_id,
                 label="VRU",
-                control="control" in candidate_id,
+                algorithm=(
+                    "decision_tree" if "decision_tree" in candidate_id else "logistic_regression"
+                ),
+                tier=tier,
+                encoding=encoding,
                 metrics=ModelMetrics(
                     precision=0.1,
                     recall=0.5,
@@ -57,8 +62,8 @@ def _evaluation() -> Evaluation:
                 ),
                 cv_average_precision=average_precision - 0.01,
                 duplicate_of=(
-                    "vru-decision_tree-smote-unweighted"
-                    if candidate_id == "vru-decision_tree-smote-balanced"
+                    "vru-decision_tree-smote"
+                    if candidate_id == "vru-decision_tree-adasyn"
                     else None
                 ),
                 near_duplicate_of=(),
@@ -98,7 +103,7 @@ def test_comparison_report_states_what_the_measurement_shows() -> None:
     for candidate in evaluation.candidates:
         assert f"`{candidate.id}`" in report
     assert "## Recommendation" in report
-    assert "`vru-decision_tree-smote-unweighted`" in report.split("## Recommendation")[1]
+    assert "`vru-decision_tree-smote`" in report.split("## Recommendation")[1]
     assert "cannot separate them" in report
     assert "## Encoding ablation" in report
     assert "## Degenerate pairs" in report

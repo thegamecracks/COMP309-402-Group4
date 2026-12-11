@@ -23,6 +23,7 @@ from comp309.predictor.evaluation import (
     Evaluation,
     FloatArray,
     Interval,
+    ablation_pair,
 )
 from comp309.predictor.figures import save
 from sklearn.metrics import roc_curve as sklearn_roc_curve
@@ -136,6 +137,10 @@ def render_comparison(evaluation: Evaluation, validation: dict[str, float]) -> s
         "",
         "## Matrix",
         "",
+        "Each candidate is named for its tier: `smote` and `adasyn` resample, `weighted` sets",
+        "`class_weight` on the estimator without resampling, and `none` does neither. Weights",
+        "are never paired with a sampler.",
+        "",
         "Average precision and ROC AUC are threshold-free; precision, recall, and F1 use",
         f"the {DECISION_THRESHOLD} threshold `POST /api/decisions` serves. `Gap` is the test",
         "score minus stage 5's mean validation score, so a large positive gap is a ranking",
@@ -243,13 +248,13 @@ def _recommendation(candidates: list[CandidateEvaluation], labels: list[str]) ->
 
 
 def _ablation(candidates: list[CandidateEvaluation]) -> list[str]:
-    controls = [candidate for candidate in candidates if candidate.control]
-    if len(controls) < 2:
+    pair = ablation_pair(candidates)
+    if len(pair) < 2:
         return []
     return [
         "## Encoding ablation",
         "",
-        "The two controls differ only in the time encoding, so the difference between them is",
+        "The two candidates differ only in the time encoding, so the difference between them is",
         "the encoding's contribution and nothing else.",
         "",
         _table(
@@ -257,12 +262,12 @@ def _ablation(candidates: list[CandidateEvaluation]) -> list[str]:
             [
                 (
                     f"`{candidate.id}`",
-                    candidate.id.rsplit("-", 1)[-1],
+                    candidate.encoding,
                     f"{candidate.metrics.average_precision:.4f}",
                     _interval_text(candidate.metrics.average_precision_ci),
                     f"{candidate.metrics.roc_auc:.4f}",
                 )
-                for candidate in controls
+                for candidate in pair
             ],
         ),
         "",
@@ -275,10 +280,10 @@ def _degeneracy(candidates: list[CandidateEvaluation]) -> list[str]:
     lines = [
         "## Degenerate pairs",
         "",
-        "Resampling can make `class_weight` redundant, so a pair of candidates can fit the same",
-        "function twice. A bit-identical prediction vector means the sampler balanced the classes",
-        "exactly and the weight setting was a no-op; a difference interval that contains zero",
-        "means the pair differs without differing measurably. Neither is an independent result.",
+        "A pair of candidates can fit the same function twice when the factor they differ in",
+        "turns out to be a no-op on the fitted rows. A bit-identical prediction vector means",
+        "the two are the same result twice; a difference interval that contains zero means the",
+        "pair differs without differing measurably. Neither is an independent result.",
         "",
     ]
     if not duplicates and not near:
@@ -321,7 +326,7 @@ def _importance(candidates: list[CandidateEvaluation], labels: list[str]) -> lis
         f"signal. A share under {MINIMUM_IMPORTANCE:.0%} is flagged as a candidate for removal",
         "in a later iteration.",
         "",
-        "Shares are comparable within an encoding, not across one: the one-hot control spends",
+        "Shares are comparable within an encoding, not across one: the one-hot candidate spends",
         "24 columns on the hour where the cyclic encoding spends two, so a coefficient sum",
         "cannot be read as the same quantity in both rows.",
         "",
@@ -395,9 +400,10 @@ def _figures(candidates: list[CandidateEvaluation]) -> list[str]:
         lines.append(
             f"- `figures/evaluate/roc-{slug}.png` — every {label} candidate",
         )
-    if any(candidate.control for candidate in candidates):
+    if len(ablation_pair(candidates)) > 1:
         lines.append(
-            "- `figures/evaluate/roc-control-ablation.png` — one-hot versus cyclic on the control",
+            "- `figures/evaluate/roc-encoding-ablation.png` — one-hot versus cyclic on the "
+            "`none` tier",
         )
     lines.append("")
     return lines

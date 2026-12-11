@@ -18,18 +18,19 @@ from comp309.predictor.metrics import (
 )
 from pydantic import ValidationError
 
-MATRIX_ID = "vru-logistic_regression-smote-unweighted"
-CONTROL_ID = "vru-logistic_regression-control-onehot"
+RESAMPLED_ID = "vru-logistic_regression-smote"
+BASELINE_ID = "vru-logistic_regression-none-cyclic"
+ONEHOT_ID = "vru-logistic_regression-none-onehot"
 
 
 def _record(**overrides: Any) -> CandidateRecord:
-    """Build one valid matrix candidate, letting a test break one field at a time."""
+    """Build one valid resampled candidate, letting a test break one field at a time."""
     fields: dict[str, Any] = {
-        "id": MATRIX_ID,
-        "artifact": f"{MATRIX_ID}.pkl",
+        "id": RESAMPLED_ID,
+        "artifact": f"{RESAMPLED_ID}.pkl",
         "label": LABEL,
         "algorithm": "logistic_regression",
-        "balance": "smote",
+        "tier": "smote",
         "class_weight": None,
         "encoding": "cyclic",
         "random_state": 42,
@@ -49,15 +50,36 @@ def _record(**overrides: Any) -> CandidateRecord:
     return CandidateRecord(**fields)
 
 
-def _control(**overrides: Any) -> CandidateRecord:
-    """Build one valid control candidate, the one-hot half of the encoding ablation."""
+def _baseline(**overrides: Any) -> CandidateRecord:
+    """Build one valid baseline candidate, the cyclic half of the encoding ablation."""
     fields: dict[str, Any] = {
-        "id": CONTROL_ID,
-        "artifact": f"{CONTROL_ID}.pkl",
-        "balance": "passthrough",
+        "id": BASELINE_ID,
+        "artifact": f"{BASELINE_ID}.pkl",
+        "tier": "none",
+        "sampling": None,
+    }
+    fields.update(overrides)
+    return _record(**fields)
+
+
+def _onehot(**overrides: Any) -> CandidateRecord:
+    """Build the one-hot half of the encoding ablation."""
+    fields: dict[str, Any] = {
+        "id": ONEHOT_ID,
+        "artifact": f"{ONEHOT_ID}.pkl",
         "encoding": "onehot",
-        "search_space": {"model__C": [1.0]},
-        "search_iterations": 1,
+    }
+    fields.update(overrides)
+    return _baseline(**fields)
+
+
+def _weighted(**overrides: Any) -> CandidateRecord:
+    """Build one valid weighting candidate: no sampler, and the estimator reweights."""
+    fields: dict[str, Any] = {
+        "id": "vru-logistic_regression-weighted",
+        "artifact": "vru-logistic_regression-weighted.pkl",
+        "tier": "weighted",
+        "class_weight": "balanced",
         "sampling": None,
     }
     fields.update(overrides)
@@ -79,38 +101,46 @@ def _document(*candidates: CandidateRecord) -> Metrics:
 
 
 def test_candidate_id_names_the_factors_that_separate_the_candidates() -> None:
-    """The matrix row and the control are named differently, from the same derivation."""
+    """A tier cell is named for its tier; the baseline also names its encoding."""
     assert (
         candidate_id(
             LABEL,
             "logistic_regression",
             "smote",
-            weighted=False,
             encoding="cyclic",
         )
-        == MATRIX_ID
+        == RESAMPLED_ID
     )
     assert (
         candidate_id(
             LABEL,
             "logistic_regression",
-            "passthrough",
-            weighted=False,
+            "none",
+            encoding="cyclic",
+        )
+        == BASELINE_ID
+    )
+    assert (
+        candidate_id(
+            LABEL,
+            "logistic_regression",
+            "none",
             encoding="onehot",
         )
-        == CONTROL_ID
+        == ONEHOT_ID
     )
 
 
-def test_a_control_is_the_no_resampling_candidate() -> None:
-    """The role stage 6 reports is the balance the record was fitted with."""
-    assert _record().control is False
-    assert _control().control is True
+def test_resampled_is_the_tier_that_balances_with_a_sampler() -> None:
+    """The property stage 6 and the pipeline class both branch on."""
+    assert _record().resampled is True
+    assert _weighted().resampled is False
+    assert _baseline().resampled is False
 
 
 def test_the_document_round_trips_through_json() -> None:
     """What stage 5 writes is what stage 6 validates, values and all."""
-    document = _document(_record(), _control())
+    document = _document(_record(), _weighted(), _baseline(), _onehot())
 
     assert Metrics.model_validate_json(document.model_dump_json()) == document
 
@@ -124,19 +154,25 @@ def test_a_record_rejects_a_key_the_schema_does_not_name() -> None:
 def test_a_record_rejects_an_id_that_does_not_name_its_factors() -> None:
     """An id that disagrees with the factors would key the pickle under another name."""
     with pytest.raises(ValidationError, match="does not name its factors"):
-        _record(id="vru-logistic_regression-smote-balanced", artifact="other.pkl")
+        _record(id="vru-logistic_regression-adasyn", artifact="other.pkl")
 
 
 def test_a_record_rejects_an_artifact_that_is_not_its_id() -> None:
     """Stage 6 loads the pickle the record names, so the two cannot disagree."""
     with pytest.raises(ValidationError, match="does not name"):
-        _record(artifact="vru-logistic_regression-smote-unweighted-copy.pkl")
+        _record(artifact="vru-logistic_regression-smote-copy.pkl")
 
 
-def test_a_record_rejects_a_control_that_weights_its_classes() -> None:
-    """ADR 0004's control is no-resampling *and* unweighted, so both halves are checked."""
+def test_a_record_rejects_weights_paired_with_a_sampler() -> None:
+    """ADR 0008 keeps the two apart, because SMOTE makes the weights a no-op."""
     with pytest.raises(ValidationError, match="weights its classes"):
-        _control(class_weight="balanced")
+        _record(class_weight="balanced")
+
+
+def test_a_record_rejects_a_weighting_candidate_without_weights() -> None:
+    """The other half of the same rule: the tier and the estimator cannot disagree."""
+    with pytest.raises(ValidationError, match="records None"):
+        _weighted(class_weight=None)
 
 
 def test_a_record_rejects_a_resampled_candidate_in_the_onehot_encoding() -> None:

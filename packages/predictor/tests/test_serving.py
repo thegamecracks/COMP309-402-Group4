@@ -3,6 +3,7 @@
 import pickle
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
 import pytest
@@ -15,6 +16,7 @@ from comp309.predictor.evaluation import (
     ManifestModel,
     ModelMetrics,
 )
+from comp309.predictor.metrics import Algorithm, Encoding, Tier, candidate_id
 from comp309.predictor.model import Bounds, CategoryValue, ModelBundle
 from comp309.predictor.serving import (
     Registry,
@@ -36,7 +38,7 @@ CATEGORIES: dict[str, tuple[CategoryValue, ...]] = {
 }
 BOUNDS = {"LAT_WGS84": (43.5, 43.7), "LONG_WGS84": (-79.6, -79.4)}
 NODES = ((43.6, -79.5), (43.65, -79.45))
-CANDIDATE = "vru-logistic_regression-smote-unweighted"
+CANDIDATE = "vru-logistic_regression-smote"
 
 
 def _training_rows() -> pd.DataFrame:
@@ -80,8 +82,23 @@ def _bundle(*, bounds: dict[str, Bounds] | None = None) -> ModelBundle:
     )
 
 
-def _manifest(ids: Sequence[str] = (CANDIDATE,), *, label: str = "VRU") -> Manifest:
+def _factors(candidate: str) -> tuple[Algorithm, Tier, Encoding]:
+    """Split an id into the algorithm, tier, and encoding ``candidate_id`` wrote into it."""
+    _, algorithm, tier, *rest = candidate.split("-")
+    return (
+        cast("Algorithm", algorithm),
+        cast("Tier", tier),
+        cast("Encoding", rest[0] if rest else "cyclic"),
+    )
+
+
+def _manifest(ids: Sequence[str] | None = None, *, label: str = "VRU") -> Manifest:
     """Build a valid manifest naming ``ids``, all scored the same so the ranking holds."""
+    ids = (
+        (candidate_id(label, "logistic_regression", "smote", encoding="cyclic"),)
+        if ids is None
+        else ids
+    )
     return Manifest(
         test=LockedTest(
             rows=20,
@@ -90,13 +107,11 @@ def _manifest(ids: Sequence[str] = (CANDIDATE,), *, label: str = "VRU") -> Manif
         ),
         models=tuple(
             ManifestModel(
-                id=candidate_id,
+                id=candidate,
                 label=label,
-                algorithm="logistic_regression",
-                balance="smote",
-                class_weight=None,
-                encoding="cyclic",
-                control=False,
+                algorithm=_factors(candidate)[0],
+                tier=_factors(candidate)[1],
+                encoding=_factors(candidate)[2],
                 metrics=ModelMetrics(
                     precision=0.5,
                     recall=0.5,
@@ -106,7 +121,7 @@ def _manifest(ids: Sequence[str] = (CANDIDATE,), *, label: str = "VRU") -> Manif
                     roc_auc=0.7,
                 ),
             )
-            for candidate_id in ids
+            for candidate in ids
         ),
     )
 
@@ -119,9 +134,9 @@ def _publish(
     bundles: Mapping[str, ModelBundle] | None = None,
 ) -> None:
     """Write a manifest and one pickle per id, so ``load_registry`` has something to read."""
-    published = bundles or {candidate_id: _bundle() for candidate_id in ids}
-    for candidate_id, bundle in published.items():
-        with (directory / f"{candidate_id}.pkl").open("wb") as handle:
+    published = bundles or {name: _bundle() for name in ids}
+    for name, bundle in published.items():
+        with (directory / f"{name}.pkl").open("wb") as handle:
             pickle.dump(bundle, handle)
     (directory / MANIFEST_FILE).write_text((manifest or _manifest(ids)).model_dump_json())
 
@@ -239,8 +254,8 @@ def test_decision_names_the_positive_class_at_the_threshold() -> None:
 
 
 def test_decision_names_the_cyclist_label_as_bicycle() -> None:
-    """The manifest label is ``BICYCLE_LABEL``; the decision the client shows is ``BICYCLE``."""
-    model = ServedModel(_manifest(label="BICYCLE_LABEL").models[0], _bundle())
+    """The manifest label and the decision the client shows agree on ``BICYCLE``."""
+    model = ServedModel(_manifest(label="BICYCLE").models[0], _bundle())
 
     assert model.decision(0.9) == "BICYCLE"
     assert model.decision(0.1) == "not BICYCLE"
@@ -249,7 +264,7 @@ def test_decision_names_the_cyclist_label_as_bicycle() -> None:
 def test_registry_refuses_a_label_without_a_decision_name(tmp_path: Path) -> None:
     """A new label must be given a decision name rather than leaking its column name."""
     manifest = _manifest(label="PEDESTRIAN")
-    _publish(tmp_path, manifest=manifest)
+    _publish(tmp_path, manifest=manifest, bundles={manifest.models[0].id: _bundle()})
 
     with pytest.raises(RegistryError, match="PEDESTRIAN"):
         load_registry(tmp_path)
@@ -262,7 +277,7 @@ def test_registry_is_absent_before_the_manifest_exists(tmp_path: Path) -> None:
 
 def test_registry_refuses_a_candidate_without_a_pickle(tmp_path: Path) -> None:
     """A manifest that names a missing bundle cannot be served as if it were whole."""
-    missing = "vru-decision_tree-smote-balanced"
+    missing = "vru-logistic_regression-adasyn"
     _publish(tmp_path, ids=(CANDIDATE, missing), bundles={CANDIDATE: _bundle()})
 
     with pytest.raises(RegistryError, match=missing):
@@ -271,7 +286,7 @@ def test_registry_refuses_a_candidate_without_a_pickle(tmp_path: Path) -> None:
 
 def test_registry_refuses_a_pickle_no_candidate_names(tmp_path: Path) -> None:
     """A stray pickle means the directory and the manifest came from different runs."""
-    stray = "vru-decision_tree-smote-balanced"
+    stray = "vru-logistic_regression-adasyn"
     _publish(tmp_path, bundles={CANDIDATE: _bundle(), stray: _bundle()})
 
     with pytest.raises(RegistryError, match=stray):
@@ -280,7 +295,7 @@ def test_registry_refuses_a_pickle_no_candidate_names(tmp_path: Path) -> None:
 
 def test_registry_refuses_bundles_from_different_fits(tmp_path: Path) -> None:
     """Two candidates fitted on different matrices cannot answer for one another."""
-    other = "vru-decision_tree-smote-balanced"
+    other = "vru-logistic_regression-adasyn"
     _publish(
         tmp_path,
         ids=(CANDIDATE, other),
@@ -321,7 +336,7 @@ def test_committed_artifacts_load_and_score() -> None:
     registry = load_registry(MODELS_DIR)
 
     assert registry is not None
-    assert len(registry.models) == 18
+    assert len(registry.models) == 17
     model = registry.models[0]
     latitude, longitude = registry.nodes[0]
     row = {

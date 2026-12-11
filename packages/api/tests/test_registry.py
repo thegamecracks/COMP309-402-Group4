@@ -21,7 +21,7 @@ def test_models_returns_the_manifest_in_its_own_order(
     assert [model["id"] for model in body["models"]] == [model.id for model in manifest.models]
     assert body["test"] == manifest.test.model_dump(mode="json")
     assert "default" not in body
-    assert body["models"][1]["label"] == "BICYCLE_LABEL"
+    assert body["models"][1]["label"] == "BICYCLE"
     assert body["models"][0]["metrics"]["average_precision_ci"] == {"low": 0.4, "high": 0.6}
 
 

@@ -1,4 +1,4 @@
-"""Stage 5 — fit and serialize the ADR 0004 model matrix using the locked training split."""
+"""Stage 5 — fit and serialize the ADR 0008 model matrix using the locked training split."""
 
 import logging
 import pickle
@@ -23,14 +23,15 @@ from comp309.predictor.execution import BLAS_THREADS, N_JOBS, pinned
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import RANDOM_STATE, verify
 from comp309.predictor.metrics import (
+    RESAMPLED_TIERS,
     Algorithm,
-    Balance,
     CandidateRecord,
     CvScores,
     Encoding,
     Execution,
     JsonValue,
     Metrics,
+    Tier,
     Validation,
     candidate_id,
 )
@@ -59,6 +60,8 @@ SEARCH_ITERATIONS: Final = 3
 SAMPLER_NEIGHBORS: Final = 5
 REFIT_METRIC: Final = "average_precision"
 LABELS: Final = (LABEL, SECONDARY_LABEL)
+TIERS: Final = ("smote", "adasyn", "weighted", "none")
+"""ADR 0008's balance axis, strongest intervention first."""
 TIME_COLUMNS: Final = FEATURE_COLUMNS[:3]
 COORDINATE_COLUMNS: Final = FEATURE_COLUMNS[3:]
 SCORING: Final = {
@@ -72,18 +75,17 @@ SCORING: Final = {
 
 @dataclass(frozen=True)
 class Candidate:
-    """One factor combination, or one encoding in the control pair."""
+    """One factor combination, or one encoding in the ablation pair."""
 
     label: str
     algorithm: Algorithm
-    balance: Balance
-    weighted: bool
+    tier: Tier
     encoding: Encoding = "cyclic"
 
     @property
     def resampled(self) -> bool:
         """Whether the candidate balances its classes with a sampler."""
-        return self.balance != "passthrough"
+        return self.tier in RESAMPLED_TIERS
 
     @property
     def id(self) -> str:
@@ -91,29 +93,27 @@ class Candidate:
         return candidate_id(
             self.label,
             self.algorithm,
-            self.balance,
-            weighted=self.weighted,
+            self.tier,
             encoding=self.encoding,
         )
 
 
 CANDIDATES: Final = (
     *(
-        Candidate(label, algorithm, sampler, weighted)
-        for label, algorithm, sampler, weighted in product(
+        Candidate(label, algorithm, tier)
+        for label, algorithm, tier in product(
             LABELS,
             ("logistic_regression", "decision_tree"),
-            ("smote", "adasyn"),
-            (False, True),
+            TIERS,
         )
     ),
-    Candidate(LABEL, "logistic_regression", "passthrough", weighted=False, encoding="onehot"),
-    Candidate(LABEL, "logistic_regression", "passthrough", weighted=False),
+    # The one-hot half of the encoding ablation; its cyclic partner is the `none` cell.
+    Candidate(LABEL, "logistic_regression", "none", encoding="onehot"),
 )
 
 
 def run(*, processed_dir: Path = PROCESSED_DIR, models_dir: Path = MODELS_DIR) -> None:
-    """Read the training split, fit the matrix and controls, and publish their artifacts."""
+    """Read the training split, fit the matrix, and publish their artifacts."""
     started = perf_counter()
     locked = verify(TRAIN_FILE, processed_dir)
     source, train_sha256 = locked.path, locked.sha256
@@ -148,8 +148,8 @@ def run(*, processed_dir: Path = PROCESSED_DIR, models_dir: Path = MODELS_DIR) -
     )
 
     with staging_dir(models_dir) as output, pinned():
-        # The same fold's preprocessing and resampling can be reused by each search trial
-        # and by the matching weighted/unweighted candidate.
+        # A fold's preprocessing can be reused by each search trial and by the candidates
+        # that differ only in their tier.
         memory = Memory(output / "cache", verbose=0)
         log.debug(
             "train: %s workers, %s BLAS thread each; caching fitted steps in %s",
@@ -308,22 +308,22 @@ def _fit(
     target: pd.Series,
     memory: Memory,
 ) -> tuple[FittedPipeline, CandidateRecord]:
-    class_weight = "balanced" if candidate.weighted else None
+    class_weight = "balanced" if candidate.tier == "weighted" else None
     if candidate.algorithm == "logistic_regression":
         estimator = LogisticRegression(
             class_weight=class_weight,
             max_iter=300,
             random_state=RANDOM_STATE,
         )
-        params = {"model__C": [0.1, 1.0, 10.0] if candidate.resampled else [1.0]}
+        params = {"model__C": [0.1, 1.0, 10.0]}
     else:
         estimator = DecisionTreeClassifier(class_weight=class_weight, random_state=RANDOM_STATE)
         params = {"model__max_depth": [6, 10, 14], "model__min_samples_leaf": [50, 100, 200]}
     # Imbalanced-learn excludes the query row itself from the neighbor estimator's results.
     neighbors = NearestNeighbors(n_neighbors=SAMPLER_NEIGHBORS + 1, algorithm="kd_tree")
-    if candidate.balance == "smote":
+    if candidate.tier == "smote":
         balance = SMOTE(k_neighbors=neighbors, random_state=RANDOM_STATE)
-    elif candidate.balance == "adasyn":
+    elif candidate.tier == "adasyn":
         balance = ADASYN(n_neighbors=neighbors, random_state=RANDOM_STATE)
     else:
         balance = "passthrough"
@@ -341,7 +341,7 @@ def _fit(
     search = RandomizedSearchCV(
         pipeline,
         params,
-        n_iter=SEARCH_ITERATIONS if candidate.resampled else 1,
+        n_iter=SEARCH_ITERATIONS,
         scoring=SCORING,
         refit=REFIT_METRIC,
         cv=StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE),
@@ -356,7 +356,7 @@ def _fit(
         artifact=f"{candidate.id}.pkl",
         label=candidate.label,
         algorithm=candidate.algorithm,
-        balance=candidate.balance,
+        tier=candidate.tier,
         class_weight=class_weight,
         encoding=candidate.encoding,
         random_state=RANDOM_STATE,

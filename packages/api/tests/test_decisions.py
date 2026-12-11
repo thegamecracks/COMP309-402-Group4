@@ -39,7 +39,7 @@ def test_decision_flips_when_the_row_does(client: TestClient) -> None:
 
 
 def test_decision_names_the_cyclist_label_as_bicycle(client: TestClient) -> None:
-    """The manifest label is ``BICYCLE_LABEL``; the decision the client shows is ``BICYCLE``."""
+    """The manifest label and the decision the client shows agree on ``BICYCLE``."""
     body = _post(client, ROW, model=CYCLIST)
 
     assert body["model"] == CYCLIST

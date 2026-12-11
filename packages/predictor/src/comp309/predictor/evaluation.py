@@ -1,7 +1,7 @@
 """Stage 6's measurements: the evaluation record and the served registry.
 
 Stage 6 measures every bundle on the locked test set once. ``evaluation.json`` is the
-stage's own record — every candidate, the controls included, with confusion counts,
+stage's own record — every candidate, the encoding ablation included, with confusion counts,
 bootstrap intervals, degenerate pairs, and feature importances. ``manifest.json`` is the
 subset the API serves, in the shape ``docs/build/api.md`` fixes. Both are written through
 the models here and the API reads the manifest through the same ones, so the wire shape
@@ -15,7 +15,7 @@ schema without loading the plotting stack.
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from typing import Annotated, Final, Literal, Self
+from typing import Annotated, Final, Self
 
 import numpy as np
 import numpy.typing as npt
@@ -26,7 +26,7 @@ from comp309.predictor.artifacts import (
     Rate,
     Sha256,
 )
-from comp309.predictor.metrics import Algorithm, Balance, Encoding
+from comp309.predictor.metrics import Algorithm, Encoding, Tier, candidate_id
 from comp309.predictor.model import FittedPipeline
 from pydantic import Field, model_validator
 from sklearn.metrics import (
@@ -53,6 +53,7 @@ __all__ = (
     "ManifestModel",
     "ModelMetrics",
     "Probability",
+    "ablation_pair",
     "bootstrap_scores",
     "confusion_at",
     "degeneracy",
@@ -150,19 +151,20 @@ class ManifestModel(Artifact):
     id: str
     label: str
     algorithm: Algorithm
-    balance: Balance
-    class_weight: Literal["balanced"] | None
+    tier: Tier
     encoding: Encoding
-    control: bool
-    """Whether this is one of the two encoding-ablation candidates rather than a matrix row."""
     metrics: ModelMetrics
 
     @model_validator(mode="after")
-    def _control_is_unbalanced(self) -> Self:
-        if self.control and self.balance != "passthrough":
-            raise ValueError(f"{self.id} is a control but balances with {self.balance!r}")
-        if not self.control and self.balance == "passthrough":
-            raise ValueError(f"{self.id} balances with passthrough but is not a control")
+    def _named_by_its_factors(self) -> Self:
+        expected = candidate_id(
+            self.label,
+            self.algorithm,
+            self.tier,
+            encoding=self.encoding,
+        )
+        if self.id != expected:
+            raise ValueError(f"id {self.id!r} does not name its factors; expected {expected!r}")
         return self
 
 
@@ -219,7 +221,9 @@ class CandidateEvaluation(Artifact):
 
     id: str
     label: str
-    control: bool
+    algorithm: Algorithm
+    tier: Tier
+    encoding: Encoding
     metrics: ModelMetrics
     confusion: Confusion
     cv_average_precision: Rate
@@ -276,6 +280,30 @@ class Degeneracy:
     """Candidates whose paired difference interval contains zero, if any."""
     max_probability_delta: float
     """The largest absolute probability difference from the closest other candidate."""
+
+
+def ablation_pair(candidates: Sequence[CandidateEvaluation]) -> tuple[CandidateEvaluation, ...]:
+    """Return the two candidates that differ only in the time encoding.
+
+    One is the matrix's one-hot candidate and the other is the candidate sharing its
+    label, algorithm, and tier. The pair is derived rather than named, so the report and
+    the ablation figure cannot point at a candidate the matrix no longer contains; an
+    empty tuple means there is nothing to compare.
+    """
+    onehot = [candidate for candidate in candidates if candidate.encoding != "cyclic"]
+    if len(onehot) != 1:
+        return ()
+    (single,) = onehot
+    twin = [
+        candidate
+        for candidate in candidates
+        if candidate.encoding == "cyclic"
+        and (candidate.label, candidate.algorithm, candidate.tier)
+        == (single.label, single.algorithm, single.tier)
+    ]
+    if len(twin) != 1:
+        return ()
+    return (single, *twin)
 
 
 def positive_probabilities(pipeline: FittedPipeline, features: pd.DataFrame) -> FloatArray:
@@ -392,13 +420,11 @@ def degeneracy(
 ) -> dict[str, Degeneracy]:
     """Flag candidates that repeat another's function rather than adding a result.
 
-    Two tiers, because resampling makes ``class_weight`` redundant in two different
-    ways. A sampler that balances the classes exactly leaves ``class_weight`` as a
-    no-op, so the pair fits the same function and scores bit-identically: that is
-    ``duplicate_of``. A sampler that overshoots — ADASYN rounds its per-point sample
-    counts — leaves a small reweighting, so the pair differs without differing
-    measurably: that is ``near_duplicate_of``, and the paired difference interval is
-    what decides it, not a threshold on the probability gap.
+    A matrix can still fit the same function twice when two candidates differ only in a
+    factor that turns out to be a no-op on the fitted rows. A pair whose test
+    probabilities are bit-identical is ``duplicate_of``; a pair whose difference interval
+    contains zero is ``near_duplicate_of``, and the interval decides that, not a threshold
+    on the probability gap. Neither is an independent result.
     """
     ids = list(probabilities)
     duplicates: dict[str, str] = {}

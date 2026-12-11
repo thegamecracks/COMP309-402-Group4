@@ -7,7 +7,9 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from hashlib import sha256
+from itertools import product
 from pathlib import Path
+from typing import Final
 
 import imblearn
 import numpy as np
@@ -49,15 +51,24 @@ def _write_split_lock(processed: Path, rows: int, positive: int) -> str:
     return digest
 
 
-def _expected_search_space(
-    algorithm: str,
-    *,
-    served: bool,
-) -> dict[str, list[float] | list[int]]:
-    """Return the documented grid for one algorithm, or a single control value."""
+def _expected_search_space(algorithm: str) -> dict[str, list[float] | list[int]]:
+    """Return the documented grid for one algorithm, which every tier searches."""
     if algorithm == "decision_tree":
         return {"model__max_depth": [6, 10, 14], "model__min_samples_leaf": [50, 100, 200]}
-    return {"model__C": [0.1, 1.0, 10.0] if served else [1.0]}
+    return {"model__C": [0.1, 1.0, 10.0]}
+
+
+FIXTURE_CANDIDATES: Final = (
+    *(train.Candidate(LABEL, "decision_tree", tier) for tier in train.TIERS),
+    *(train.Candidate(SECONDARY_LABEL, "logistic_regression", tier) for tier in train.TIERS),
+    train.Candidate(LABEL, "logistic_regression", "none", encoding="onehot"),
+)
+"""One candidate per tier and algorithm, both labels, and the encoding ablation.
+
+The full matrix is the same fits four times over for the coverage this fixture exists to
+give, so the subset keeps every tier, both samplers, both estimators, both labels, and the
+one-hot half of the ablation without paying for the rest twice.
+"""
 
 
 TRAIN_ROWS = 240
@@ -108,12 +119,14 @@ def trained(
     The fits run in this process so the coverage gate sees ``_fit`` and the steps
     it builds: a joblib worker reports nothing, which left stage 5's core at 73%.
     Both tests that read this fixture are marked ``slow``, so the extra seconds
-    stay off the default run.
+    stay off the default run. ``CANDIDATES`` is the subset ``FIXTURE_CANDIDATES``
+    names, because the matrix repeats what it covers.
     """
     repo = Repo(tmp_path_factory.mktemp("train"))
     with pytest.MonkeyPatch.context() as patch:
         digest = _train_small_frame(repo)
         patch.setattr(train, "N_JOBS", 1)
+        patch.setattr(train, "CANDIDATES", FIXTURE_CANDIDATES)
         workers = train.N_JOBS
         with recording(train.log) as records:
             train.run(processed_dir=repo.processed, models_dir=repo.models)
@@ -134,16 +147,18 @@ def trained(
 def test_train_writes_reproducible_bundles_using_only_the_training_file(
     trained: Trained,
 ) -> None:
-    """Exercise both samplers, both targets, the control pair, and pickle prediction."""
+    """Exercise every tier, both targets, the ablation pair, and pickle prediction."""
     models = trained.repo.models
 
     metrics = Metrics.model_validate_json(trained.first_metrics)
     records = metrics.candidates
-    served = [record for record in records if not record.control]
-    controls = [record for record in records if record.control]
-    assert len(served) == 16
-    assert {record.encoding for record in controls} == {"onehot", "cyclic"}
-    assert len(controls) == 2
+    assert {record.id for record in records} == {candidate.id for candidate in FIXTURE_CANDIDATES}
+    assert {record.tier for record in records} == set(train.TIERS)
+    assert {record.encoding for record in records if record.tier == "none"} == {
+        "onehot",
+        "cyclic",
+    }
+    assert {record.label for record in records} == set(train.LABELS)
     assert {path.name for path in models.glob("*.pkl")} == {record.artifact for record in records}
     assert metrics.random_state == RANDOM_STATE
     assert metrics.train_rows == TRAIN_ROWS
@@ -170,19 +185,17 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         assert isinstance(bundle, ModelBundle)
         assert bundle.features == FEATURE_COLUMNS
         assert tuple(bundle.pipeline.named_steps) == ("clean", "encode", "balance", "model")
-        assert isinstance(bundle.pipeline, ImblearnPipeline) == (not record.control)
+        assert isinstance(bundle.pipeline, ImblearnPipeline) == record.resampled
         assert bundle.pipeline.memory is None
         before = bundle.pipeline.predict_proba(held_out)
         restored = pickle.loads(pickle.dumps(bundle))  # noqa: S301 - this test's artifact
         after = restored.pipeline.predict_proba(held_out)
         np.testing.assert_array_equal(before, after)
         assert set(record.cv_scores.model_dump()) == set(train.SCORING)
-        assert record.search_space == _expected_search_space(
-            record.algorithm,
-            served=not record.control,
-        )
-        assert record.search_iterations == (3 if not record.control else 1)
-        if not record.control:
+        assert record.search_space == _expected_search_space(record.algorithm)
+        assert record.search_iterations == train.SEARCH_ITERATIONS
+        assert record.class_weight == ("balanced" if record.tier == "weighted" else None)
+        if record.resampled:
             assert record.sampling == {
                 "strategy": "auto",
                 "neighbors": train.SAMPLER_NEIGHBORS,
@@ -220,6 +233,33 @@ def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) 
         rf"under {re.escape(str(trained.repo.models))}/",
         messages[-1],
     )
+
+
+def test_the_matrix_covers_every_cell_once_and_one_encoding_ablation() -> None:
+    """ADR 0008's matrix, checked without fitting, because a run may legitimately be a subset."""
+    cells = [
+        (candidate.label, candidate.algorithm, candidate.tier) for candidate in train.CANDIDATES
+    ]
+
+    assert set(cells) == set(
+        product(train.LABELS, ("logistic_regression", "decision_tree"), train.TIERS),
+    )
+    assert len(train.CANDIDATES) == 17
+    assert cells.count((LABEL, "logistic_regression", "none")) == 2
+    assert [candidate.id for candidate in train.CANDIDATES if candidate.encoding != "cyclic"] == [
+        "vru-logistic_regression-none-onehot",
+    ]
+    assert {candidate.encoding for candidate in train.CANDIDATES} == {"onehot", "cyclic"}
+
+
+def test_no_candidate_pairs_weights_with_a_sampler() -> None:
+    """ADR 0008's rule, stated where the matrix is built rather than only in the schema."""
+    assert not [
+        candidate
+        for candidate in train.CANDIDATES
+        if candidate.resampled and candidate.tier == "weighted"
+    ]
+    assert {candidate.tier for candidate in train.CANDIDATES} == set(train.TIERS)
 
 
 def test_train_refuses_a_training_file_that_does_not_match_the_split_lock(repo: Repo) -> None:

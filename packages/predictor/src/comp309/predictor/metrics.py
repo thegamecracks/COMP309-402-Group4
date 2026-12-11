@@ -10,9 +10,11 @@ key is a schema error at the seam rather than a ``KeyError`` at report time.
 The document is pydantic only. Both stages import it, so it carries no pandas, numpy, or
 scikit-learn import of its own.
 
-A **control** is the no-resampling, unweighted candidate: a fitted model, not a
-``DummyClassifier`` baseline, and the reference the resampling gain and the one-hot versus
-cyclic encoding ablation are read against (``docs/adr/0004``, ``docs/adr/0007``).
+A **tier** is how a candidate handles the class imbalance: ``smote`` and ``adasyn``
+resample, ``weighted`` sets ``class_weight="balanced"`` on the estimator, and ``none``
+does neither and is the baseline the other three are read against. Weights are never
+paired with a sampler, because a sampler that balances the classes exactly makes
+``class_weight="balanced"`` a no-op (``docs/adr/0008``).
 """
 
 from pathlib import Path
@@ -22,14 +24,15 @@ from comp309.predictor.artifacts import Artifact, Count, Rate, Sha256
 from pydantic import Field, JsonValue, ValidationError, model_validator
 
 __all__ = (
+    "RESAMPLED_TIERS",
     "Algorithm",
-    "Balance",
     "CandidateRecord",
     "CvScores",
     "Encoding",
     "Execution",
     "Metrics",
     "MetricsError",
+    "Tier",
     "Validation",
     "candidate_id",
     "read",
@@ -38,9 +41,12 @@ __all__ = (
 RUN_TRAIN_HINT: Final = "Run `uv run comp309-predictor train` first."
 
 type Algorithm = Literal["logistic_regression", "decision_tree"]
-type Balance = Literal["smote", "adasyn", "passthrough"]
+type Tier = Literal["smote", "adasyn", "weighted", "none"]
 type Encoding = Literal["onehot", "cyclic"]
-"""The factor values a candidate id names, in the order ADR 0004 lists them."""
+"""The factor values a candidate id names, in the order ADR 0008 lists them."""
+
+RESAMPLED_TIERS: Final = ("smote", "adasyn")
+"""The tiers that balance with a sampler, which is also the set that cannot weight."""
 
 
 class MetricsError(RuntimeError):
@@ -64,7 +70,7 @@ class CandidateRecord(Artifact):
     artifact: str
     label: str
     algorithm: Algorithm
-    balance: Balance
+    tier: Tier
     class_weight: Literal["balanced"] | None
     encoding: Encoding
     random_state: int
@@ -75,17 +81,16 @@ class CandidateRecord(Artifact):
     cv_scores: CvScores
 
     @property
-    def control(self) -> bool:
-        """Whether this is one of the no-resampling, unweighted controls."""
-        return self.balance == "passthrough"
+    def resampled(self) -> bool:
+        """Whether this candidate balances its classes with a sampler."""
+        return self.tier in RESAMPLED_TIERS
 
     @model_validator(mode="after")
     def _named_by_its_factors(self) -> Self:
         expected = candidate_id(
             self.label,
             self.algorithm,
-            self.balance,
-            weighted=self.class_weight is not None,
+            self.tier,
             encoding=self.encoding,
         )
         if self.id != expected:
@@ -96,12 +101,18 @@ class CandidateRecord(Artifact):
 
     @model_validator(mode="after")
     def _factors_reconcile(self) -> Self:
-        if self.control and self.class_weight is not None:
+        if self.tier == "weighted":
+            if self.class_weight != "balanced":
+                raise ValueError(
+                    f"{self.id} weights its classes but records {self.class_weight!r}",
+                )
+        elif self.class_weight is not None:
             raise ValueError(
-                f"{self.id} is a control but weights its classes with {self.class_weight!r}",
+                f"{self.id} is a {self.tier!r} candidate but weights its classes "
+                f"with {self.class_weight!r}",
             )
-        if not self.control and self.encoding != "cyclic":
-            raise ValueError(f"{self.id} resamples with {self.balance!r} but encodes one-hot")
+        if self.resampled and self.encoding != "cyclic":
+            raise ValueError(f"{self.id} resamples with {self.tier!r} but encodes one-hot")
         return self
 
 
@@ -165,18 +176,18 @@ def read(path: Path) -> Metrics:
 def candidate_id(
     label: str,
     algorithm: str,
-    balance: str,
+    tier: str,
     *,
-    weighted: bool,
     encoding: str,
 ) -> str:
     """Return the stable id that names a candidate's factors.
 
     The id is the pickle's stem, the metrics entry's key, and the manifest's key, so one
-    derivation serves all three: a control is named for its encoding rather than its
-    sampler, and a matrix row names its sampler and whether it weights its classes.
+    derivation serves all three. A resampled or weighted candidate is named for its tier
+    alone, because every one of them encodes cyclically; the ``none`` tier names its
+    encoding too, because it is the only tier with two, the baseline and the one-hot half
+    of the encoding ablation.
     """
-    if balance == "passthrough":
-        return f"{label.lower()}-{algorithm}-control-{encoding}"
-    weights = "balanced" if weighted else "unweighted"
-    return f"{label.lower()}-{algorithm}-{balance}-{weights}"
+    if tier == "none":
+        return f"{label.lower()}-{algorithm}-none-{encoding}"
+    return f"{label.lower()}-{algorithm}-{tier}"

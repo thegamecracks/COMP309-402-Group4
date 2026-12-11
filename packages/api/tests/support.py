@@ -28,8 +28,8 @@ CATEGORIES: dict[str, tuple[CategoryValue, ...]] = {
 }
 BOUNDS: dict[str, Bounds] = {"LAT_WGS84": (43.5, 43.7), "LONG_WGS84": (-79.6, -79.4)}
 NODES = ((43.6, -79.5), (43.65, -79.45))
-VRU = "vru-logistic_regression-smote-unweighted"
-CYCLIST = "bicycle_label-logistic_regression-smote-unweighted"
+VRU = "vru-logistic_regression-smote"
+CYCLIST = "bicycle-logistic_regression-smote"
 
 
 def build_bundle() -> ModelBundle:
@@ -63,14 +63,14 @@ def build_bundle() -> ModelBundle:
 
 def build_manifest(ids: Sequence[str] = (VRU, CYCLIST)) -> Manifest:
     """Build a two-group manifest: the vulnerable-road-user candidates, then the cyclists."""
-    labels = {VRU: "VRU", CYCLIST: "BICYCLE_LABEL"}
+    labels = {VRU: "VRU", CYCLIST: "BICYCLE"}
     return Manifest(
         test=LockedTest(
             rows=20,
             sha256="a" * 64,
             labels={
                 "VRU": LabelSummary(positives=10, rate=0.5),
-                "BICYCLE_LABEL": LabelSummary(positives=4, rate=0.2),
+                "BICYCLE": LabelSummary(positives=4, rate=0.2),
             },
         ),
         models=tuple(
@@ -78,10 +78,8 @@ def build_manifest(ids: Sequence[str] = (VRU, CYCLIST)) -> Manifest:
                 id=candidate_id,
                 label=labels[candidate_id],
                 algorithm="logistic_regression",
-                balance="smote",
-                class_weight=None,
+                tier="smote",
                 encoding="cyclic",
-                control=False,
                 metrics=ModelMetrics(
                     precision=0.5,
                     recall=0.5,

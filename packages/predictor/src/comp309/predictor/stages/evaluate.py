@@ -35,6 +35,7 @@ from comp309.predictor.evaluation import (
     Manifest,
     ManifestModel,
     ModelMetrics,
+    ablation_pair,
     bootstrap_scores,
     confusion_at,
     degeneracy,
@@ -113,9 +114,9 @@ def run(
         },
     )
 
-    controls = sum(1 for record in records if record.control)
+    controls = sum(1 for record in records if record.tier == "none")
     log.info(
-        "evaluate: scoring %s bundles (%s candidates + %s controls)",
+        "evaluate: scoring %s bundles (%s tier cells + %s baseline cells)",
         len(records),
         len(records) - controls,
         controls,
@@ -151,7 +152,7 @@ def run(
         },
         candidates=candidates,
     )
-    manifest = _manifest(evaluation, records)
+    manifest = _manifest(evaluation)
 
     started_figures = perf_counter()
     with staging_dir(figures_dir) as staging:
@@ -354,7 +355,9 @@ def _candidate(
     return CandidateEvaluation(
         id=candidate_id,
         label=record.label,
-        control=record.control,
+        algorithm=record.algorithm,
+        tier=record.tier,
+        encoding=record.encoding,
         metrics=scores.model_copy(update={"average_precision_ci": interval(draws[candidate_id])}),
         confusion=confusion,
         cv_average_precision=validation[candidate_id],
@@ -366,27 +369,25 @@ def _candidate(
     )
 
 
-def _manifest(evaluation: Evaluation, records: tuple[CandidateRecord, ...]) -> Manifest:
+def _manifest(evaluation: Evaluation) -> Manifest:
     """Derive the served registry from the evaluation, ranked within each label."""
     metrics = {candidate.id: candidate.metrics for candidate in evaluation.candidates}
     models: list[ManifestModel] = []
     for label in LABELS:
         group = sorted(
-            (record for record in records if record.label == label),
-            key=lambda record: -metrics[record.id].average_precision,
+            (candidate for candidate in evaluation.candidates if candidate.label == label),
+            key=lambda candidate: -metrics[candidate.id].average_precision,
         )
         models.extend(
             ManifestModel(
-                id=record.id,
-                label=record.label,
-                algorithm=record.algorithm,
-                balance=record.balance,
-                class_weight=record.class_weight,
-                encoding=record.encoding,
-                control=record.control,
-                metrics=metrics[record.id],
+                id=candidate.id,
+                label=candidate.label,
+                algorithm=candidate.algorithm,
+                tier=candidate.tier,
+                encoding=candidate.encoding,
+                metrics=metrics[candidate.id],
             )
-            for record in group
+            for candidate in group
         )
     return Manifest(test=evaluation.test, models=tuple(models))
 
@@ -430,11 +431,11 @@ def _write_figures(
             title=f"{label} ROC",
         )
         written += 1
-    controls = [candidate.id for candidate in candidates if candidate.control]
-    if len(controls) > 1:
+    ablation = [candidate.id for candidate in ablation_pair(candidates)]
+    if len(ablation) > 1:
         render_roc(
-            out_dir / "roc-control-ablation.png",
-            [curves[candidate_id] for candidate_id in controls],
+            out_dir / "roc-encoding-ablation.png",
+            [curves[candidate_id] for candidate_id in ablation],
             title="Encoding ablation ROC",
         )
         written += 1

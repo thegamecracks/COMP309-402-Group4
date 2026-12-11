@@ -24,13 +24,13 @@ from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import SplitStats
 from comp309.predictor.metrics import (
     Algorithm,
-    Balance,
     CandidateRecord,
     CvScores,
     Encoding,
     Execution,
     Metrics,
     MetricsError,
+    Tier,
     Validation,
 )
 from comp309.predictor.model import ModelBundle
@@ -50,11 +50,11 @@ COORDINATES = ("LAT_WGS84", "LONG_WGS84")
 TIME_COLUMNS = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH")
 
 MATRIX_IDS = (
-    "vru-decision_tree-smote-unweighted",
-    "vru-decision_tree-smote-balanced",
+    "vru-decision_tree-smote",
+    "vru-decision_tree-adasyn",
 )
-CONTROL_ID = "vru-logistic_regression-control-onehot"
-CONTROL_CYCLIC_ID = "vru-logistic_regression-control-cyclic"
+BASELINE_ID = "vru-logistic_regression-none-cyclic"
+ONEHOT_ID = "vru-logistic_regression-none-onehot"
 
 
 def _frame(rows: int, *, seed: int) -> pd.DataFrame:
@@ -136,17 +136,16 @@ def _record(
     candidate_id: str,
     *,
     algorithm: Algorithm,
-    balance: Balance,
+    tier: Tier,
     encoding: Encoding,
-    weighted: bool,
 ) -> CandidateRecord:
     return CandidateRecord(
         id=candidate_id,
         artifact=f"{candidate_id}.pkl",
         label=LABEL,
         algorithm=algorithm,
-        balance=balance,
-        class_weight="balanced" if weighted else None,
+        tier=tier,
+        class_weight="balanced" if tier == "weighted" else None,
         encoding=encoding,
         random_state=42,
         search_space={},
@@ -216,12 +215,12 @@ def _small_repo(
     trained = _frame(TRAIN_ROWS, seed=11)
     cyclic = _bundle(_pipeline(trained, onehot=False), features=bundle_features)
     onehot = _bundle(_pipeline(trained, onehot=True))
-    cyclic_control = _bundle(_pipeline(_frame(TRAIN_ROWS, seed=12), onehot=False))
-    # The two matrix candidates share one fitted pipeline, so their predictions are
+    baseline = _bundle(_pipeline(_frame(TRAIN_ROWS, seed=12), onehot=False))
+    # The two resampled candidates share one fitted pipeline, so their predictions are
     # bit-identical: that is the degenerate pair the report has to flag.
     bundles = dict.fromkeys(MATRIX_IDS, cyclic) | {
-        CONTROL_ID: onehot,
-        CONTROL_CYCLIC_ID: cyclic_control,
+        BASELINE_ID: baseline,
+        ONEHOT_ID: onehot,
     }
     for candidate_id, bundle in bundles.items():
         if candidate_id in drop:
@@ -244,30 +243,26 @@ def _small_repo(
             _record(
                 MATRIX_IDS[0],
                 algorithm="decision_tree",
-                balance="smote",
+                tier="smote",
                 encoding="cyclic",
-                weighted=False,
             ),
             _record(
                 MATRIX_IDS[1],
                 algorithm="decision_tree",
-                balance="smote",
+                tier="adasyn",
                 encoding="cyclic",
-                weighted=True,
             ),
             _record(
-                CONTROL_ID,
+                BASELINE_ID,
                 algorithm="logistic_regression",
-                balance="passthrough",
+                tier="none",
+                encoding="cyclic",
+            ),
+            _record(
+                ONEHOT_ID,
+                algorithm="logistic_regression",
+                tier="none",
                 encoding="onehot",
-                weighted=False,
-            ),
-            _record(
-                CONTROL_CYCLIC_ID,
-                algorithm="logistic_regression",
-                balance="passthrough",
-                encoding="cyclic",
-                weighted=False,
             ),
         ),
     )
@@ -312,10 +307,13 @@ def test_evaluate_publishes_the_report_registry_and_figures(published: Published
     assert manifest["test"]["rows"] == TEST_ROWS
     assert "default" not in manifest
     ids = [model["id"] for model in manifest["models"]]
-    assert sorted(ids) == sorted((*MATRIX_IDS, CONTROL_ID, CONTROL_CYCLIC_ID))
+    assert sorted(ids) == sorted((*MATRIX_IDS, BASELINE_ID, ONEHOT_ID))
     average_precisions = [model["metrics"]["average_precision"] for model in manifest["models"]]
     assert average_precisions == sorted(average_precisions, reverse=True)
-    assert [model["control"] for model in manifest["models"]].count(True) == 2
+    assert all("tier" in model for model in manifest["models"])
+    assert all(
+        "class_weight" not in model and "control" not in model for model in manifest["models"]
+    )
     assert all("average_precision_ci" in model["metrics"] for model in manifest["models"])
 
     assert len(evaluation["candidates"]) == 4
@@ -333,11 +331,11 @@ def test_evaluate_publishes_the_report_registry_and_figures(published: Published
     assert duplicates == {MATRIX_IDS[1]: MATRIX_IDS[0]}
 
     assert "## Recommendation" in report
-    assert f"`{CONTROL_ID}`" in report
+    assert f"`{ONEHOT_ID}`" in report
     figures = published.repo.figures / "evaluate"
     assert (figures / "roc-vru.png").is_file()
-    assert (figures / "roc-control-ablation.png").is_file()
-    for candidate_id in (*MATRIX_IDS, CONTROL_ID, CONTROL_CYCLIC_ID):
+    assert (figures / "roc-encoding-ablation.png").is_file()
+    for candidate_id in (*MATRIX_IDS, BASELINE_ID, ONEHOT_ID):
         assert (figures / candidate_id / "confusion.png").is_file()
         assert (figures / candidate_id / "roc.png").is_file()
 

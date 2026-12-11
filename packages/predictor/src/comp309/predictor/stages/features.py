@@ -32,10 +32,10 @@ FEATURES_FILE: Final = "features.csv.gz"
 MATRIX_COLUMNS: Final = (*FEATURE_COLUMNS, *SPLIT_COLUMNS)
 
 
-def run() -> None:
+def run(*, processed_dir: Path = PROCESSED_DIR) -> None:
     """Write the model inputs, both labels, and the row key in cleaned row order."""
     started = perf_counter()
-    source = PROCESSED_DIR / CLEAN_FILE
+    source = processed_dir / CLEAN_FILE
     if not source.is_file():
         raise FileNotFoundError(f"{source} is missing. Run `uv run comp309-predictor clean` first.")
 
@@ -55,7 +55,7 @@ def run() -> None:
         len(SPLIT_COLUMNS),
         f"{len(matrix):,}",
     )
-    destination = write(matrix, PROCESSED_DIR)
+    destination = write(matrix, processed_dir)
     log.info(
         "features: %s rows, %s model inputs; %s in %.1fs",
         f"{len(matrix):,}",

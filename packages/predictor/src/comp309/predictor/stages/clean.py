@@ -212,14 +212,14 @@ class CleanStats(_StatsModel):
         return self
 
 
-def run() -> None:
-    """Stage entry point: read the snapshot and write ``data/processed/``."""
+def run(*, processed_dir: Path = PROCESSED_DIR) -> None:
+    """Stage entry point: read the snapshot and write ``processed_dir``."""
     started = perf_counter()
     # The read is the stage's longest single step, so it announces itself before it
     # starts rather than after: a silent terminal would look like a hung one.
     log.info("clean: reading the raw snapshot")
     frame, stats = clean(load_raw())
-    written = write(frame, stats, PROCESSED_DIR)
+    written = write(frame, stats, processed_dir)
     paths = ", ".join(str(path) for path in written)
     log.info(
         "clean: %s raw rows, %s kept (%.2f%% VRU), %s columns; %s in %.1fs",

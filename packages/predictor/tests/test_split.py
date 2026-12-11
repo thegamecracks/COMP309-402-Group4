@@ -25,9 +25,8 @@ DOCUMENTED_METHOD = "StratifiedShuffleSplit"
 """`dataset.md` §3.8 and ADR 0004 fix the splitter, not only its seed."""
 
 
-def _prepare_features(repo: Repo, monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+def _prepare_features(repo: Repo) -> pd.DataFrame:
     """Run a 50-row frame through stage 3 and return it."""
-    monkeypatch.setattr(features, "PROCESSED_DIR", repo.processed)
     repo.processed.mkdir()
     rows = [
         {
@@ -41,24 +40,23 @@ def _prepare_features(repo: Repo, monkeypatch: pytest.MonkeyPatch) -> pd.DataFra
     ]
     frame = pd.DataFrame(rows)
     frame.to_csv(repo.processed / CLEAN_FILE, index=False)
-    features.run()
+    features.run(processed_dir=repo.processed)
     return frame
 
 
-def _split_small_frame(repo: Repo, monkeypatch: pytest.MonkeyPatch) -> pd.DataFrame:
+def _split_small_frame(repo: Repo) -> pd.DataFrame:
     """Run the 50-row frame through stages 3 and 4 and return it."""
-    frame = _prepare_features(repo, monkeypatch)
+    frame = _prepare_features(repo)
     split.run(processed_dir=repo.processed)
     return frame
 
 
 def test_a_first_run_reports_the_split_and_publishes_both_partitions(
     repo: Repo,
-    monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Show the parameters being locked, the digests being locked, and each publish."""
-    _prepare_features(repo, monkeypatch)
+    _prepare_features(repo)
     caplog.clear()
 
     with caplog.at_level(logging.DEBUG, logger="comp309.predictor.stages.split"):
@@ -83,11 +81,10 @@ def test_a_first_run_reports_the_split_and_publishes_both_partitions(
 
 def test_a_rerun_reports_the_lock_as_verified_and_keeps_the_partitions(
     repo: Repo,
-    monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Tell a run that adopted an intact split apart from one that wrote a new one."""
-    _split_small_frame(repo, monkeypatch)
+    _split_small_frame(repo)
     caplog.clear()
 
     with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.split"):
@@ -101,12 +98,9 @@ def test_a_rerun_reports_the_lock_as_verified_and_keeps_the_partitions(
     ]
 
 
-def test_split_preserves_strata_and_locks_membership(
-    repo: Repo,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_split_preserves_strata_and_locks_membership(repo: Repo) -> None:
     """Carry both labels through a reproducible, disjoint split stratified on VRU."""
-    frame = _split_small_frame(repo, monkeypatch)
+    frame = _split_small_frame(repo)
     train_path, test_path = repo.processed / TRAIN_FILE, repo.processed / TEST_FILE
     train, test = pd.read_csv(train_path), pd.read_csv(test_path)
     assert set(train[NATURAL_KEY]).isdisjoint(test[NATURAL_KEY])
@@ -138,12 +132,9 @@ def test_split_preserves_strata_and_locks_membership(
     assert test_path.read_bytes() == original_test
 
 
-def test_split_refuses_a_partition_that_no_longer_matches_the_lock(
-    repo: Repo,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_split_refuses_a_partition_that_no_longer_matches_the_lock(repo: Repo) -> None:
     """An edited held-out file fails a rerun instead of passing on its manifest alone."""
-    _split_small_frame(repo, monkeypatch)
+    _split_small_frame(repo)
     test_path = repo.processed / TEST_FILE
     tampered = test_path.read_bytes() + b"\n"
     test_path.write_bytes(tampered)
@@ -153,12 +144,9 @@ def test_split_refuses_a_partition_that_no_longer_matches_the_lock(
     assert test_path.read_bytes() == tampered
 
 
-def test_split_refuses_a_lock_it_cannot_verify(
-    repo: Repo,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_split_refuses_a_lock_it_cannot_verify(repo: Repo) -> None:
     """A lock written by an older schema is named, not trusted or silently replaced."""
-    _split_small_frame(repo, monkeypatch)
+    _split_small_frame(repo)
     lock = repo.processed / SPLIT_STATS_FILE
     document = json.loads(lock.read_text(encoding="utf-8"))
     del document["rows"]
@@ -168,12 +156,9 @@ def test_split_refuses_a_lock_it_cannot_verify(
         split.run(processed_dir=repo.processed)
 
 
-def test_split_refuses_partitions_that_have_no_lock_beside_them(
-    repo: Repo,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_split_refuses_partitions_that_have_no_lock_beside_them(repo: Repo) -> None:
     """A partition nobody recorded cannot be verified, so it is not adopted as the split."""
-    _split_small_frame(repo, monkeypatch)
+    _split_small_frame(repo)
     (repo.processed / SPLIT_STATS_FILE).unlink()
 
     with pytest.raises(RuntimeError, match="no split stats"):

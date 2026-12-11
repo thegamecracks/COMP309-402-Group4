@@ -124,7 +124,6 @@ def test_write_reports_the_artifact(
 
 def test_run_reports_the_read_the_columns_and_the_artifact(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Trace the stage from its input to its output, naming what it carried across."""
@@ -133,10 +132,8 @@ def test_run_reports_the_read_the_columns_and_the_artifact(
             handle,
             index=False,
         )
-    monkeypatch.setattr("comp309.predictor.stages.features.PROCESSED_DIR", tmp_path)
-
     with caplog.at_level(logging.DEBUG, logger="comp309.predictor.stages.features"):
-        run()
+        run(processed_dir=tmp_path)
 
     assert caplog.messages[:3] == [
         f"features: reading {tmp_path / CLEAN_FILE}",
@@ -150,15 +147,10 @@ def test_run_reports_the_read_the_columns_and_the_artifact(
     )
 
 
-def test_a_missing_cleaned_file_names_the_stage_to_run_first(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_missing_cleaned_file_names_the_stage_to_run_first(tmp_path: Path) -> None:
     """Fail with the stage that produces the input, not with a bare path error."""
-    monkeypatch.setattr("comp309.predictor.stages.features.PROCESSED_DIR", tmp_path)
-
     with pytest.raises(FileNotFoundError, match="comp309-predictor clean"):
-        run()
+        run(processed_dir=tmp_path)
 
 
 def test_features_is_registered_between_clean_and_split() -> None:
@@ -171,15 +163,13 @@ def test_features_is_registered_between_clean_and_split() -> None:
 @pytest.mark.slow
 def test_the_artifact_is_built_from_the_committed_snapshot(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     cleaned_snapshot: tuple[pd.DataFrame, Any],
 ) -> None:
     """The wiring from `clean.csv.gz` to the artifact, over the real rows."""
     frame, stats = cleaned_snapshot
     write_clean(frame, stats, tmp_path)
-    monkeypatch.setattr("comp309.predictor.stages.features.PROCESSED_DIR", tmp_path)
 
-    run()
+    run(processed_dir=tmp_path)
 
     matrix = pd.read_csv(tmp_path / FEATURES_FILE, dtype=str, keep_default_na=False)
     assert tuple(matrix.columns) == (*DOCUMENTED_FEATURES, *STAGE_4_COLUMNS)

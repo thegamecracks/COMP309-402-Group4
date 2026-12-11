@@ -311,10 +311,9 @@ def test_run_announces_the_read_and_closes_with_the_summary(
 
     backend = mpl.get_backend()
     monkeypatch.setattr(explore_module, "load_raw", fake_load_raw)
-    monkeypatch.setattr(explore_module, "FIGURES_DIR", tmp_path)
     try:
         with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.explore"):
-            explore_module.run()
+            explore_module.run(figures_dir=tmp_path)
     finally:
         mpl.use(backend)
 

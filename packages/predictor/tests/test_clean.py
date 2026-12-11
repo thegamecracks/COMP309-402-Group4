@@ -183,9 +183,8 @@ def test_run_announces_the_read_and_closes_with_the_summary(
         return _raw()
 
     monkeypatch.setattr(clean_module, "load_raw", fake_load_raw)
-    monkeypatch.setattr(clean_module, "PROCESSED_DIR", tmp_path)
     with caplog.at_level(logging.INFO, logger="comp309.predictor.stages.clean"):
-        clean_module.run()
+        clean_module.run(processed_dir=tmp_path)
 
     assert reads == [1]
     assert caplog.messages[0] == "clean: reading the raw snapshot"

@@ -282,8 +282,8 @@ class ExplorationStats(_StatsModel):
     figures: list[str]
 
 
-def run() -> None:
-    """Stage entry point: read the snapshot and write ``figures/``."""
+def run(*, figures_dir: Path = FIGURES_DIR) -> None:
+    """Stage entry point: read the snapshot and write ``figures_dir``."""
     # Only the CLI forces headless; doing it at import time would override the
     # backend of anything that imports these helpers, such as a notebook.
     mpl.use("Agg")
@@ -291,7 +291,7 @@ def run() -> None:
     # The read is the stage's longest single step, so it announces itself before it
     # starts rather than after: a silent terminal would look like a hung one.
     log.info("explore: reading the raw snapshot")
-    payload = explore(load_raw(), FIGURES_DIR)
+    payload = explore(load_raw(), figures_dir)
     kept = payload.kept
     log.info(
         "explore: %s raw rows, %s kept (%.2f%% VRU), %s files under %s/ in %.1fs",
@@ -299,7 +299,7 @@ def run() -> None:
         f"{kept.rows:,}",
         kept.vru_rate * 100,
         len(payload.figures),
-        FIGURES_DIR,
+        figures_dir,
         perf_counter() - started,
     )
 

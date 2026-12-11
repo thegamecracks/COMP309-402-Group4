@@ -359,6 +359,12 @@ def test_an_unreachable_precision_floor_has_no_entry() -> None:
     assert floor_scores(target, probabilities, [0.9]) == ()
 
 
+def test_a_precision_floor_needs_a_positive_row() -> None:
+    """Recall is undefined with no positive class, so no floor can be measured."""
+    with pytest.raises(ValueError, match="no positive rows"):
+        floor_scores(np.array([False, False]), np.array([0.9, 0.1]), [0.5])
+
+
 def test_threshold_scores_are_zero_when_no_probability_clears_the_threshold() -> None:
     """The control pair's zero recall at 0.5 is a threshold effect, not a scoring bug."""
     target = _target(200, 0.2)

@@ -1,6 +1,8 @@
 # Modeling
 
-Status: **protocol fixed 2026-12-10** — [ADR 0004](../adr/0004-stratified-split-and-model-matrix.md)
+Status: **protocol fixed 2026-12-10**, with the served threshold revised the same day by
+[ADR 0010](../adr/0010-tune-the-served-threshold.md) —
+[ADR 0004](../adr/0004-stratified-split-and-model-matrix.md)
 fixes the stratified split and [ADR 0008](../adr/0008-balance-tiers-instead-of-a-weights-axis.md)
 the candidate matrix. Stage 6 writes the measured comparison to `models/comparison.md`; this page
 records the protocol and reads what that table measured.
@@ -88,12 +90,14 @@ count, the library versions, seed, and the worker and thread counts it ran under
 misspelled field fails the stage that wrote it rather than the stage that reads it. Stage 6 uses
 the locked `test.*` for final scoring.
 
-Two properties of this matrix need care when reading `metrics.json`. First, stage 5's precision,
-recall, and F1 use the default 0.5 probability threshold. The unweighted candidates can score zero
-there while their average precision sits in the same range as the rest, so the zero is a threshold
-effect rather than evidence that a candidate carries no signal; the report shows both. Second, the
-four tiers per cell make each label and algorithm a four-way comparison, and the paired bootstrap
-intervals are unadjusted for multiplicity. The primary comparison is `weighted` versus `smote` per
+Two properties of this matrix need care when reading `metrics.json`. First, the precision,
+recall, and F1 it records are measured at the reference 0.5 threshold, while the cutoff each
+candidate serves at is selected separately from out-of-fold predictions (ADR 0010, and
+§Served decision threshold below). The unweighted candidates score zero at the reference
+threshold while their average precision sits in the same range as the rest, so the zero is a
+threshold effect rather than evidence that a candidate carries no signal; the report shows both
+operating points. Second, the four tiers per cell make each label and algorithm a four-way
+comparison, and the paired bootstrap intervals are unadjusted for multiplicity. The primary comparison is `weighted` versus `smote` per
 label — resampling against reweighting, the question the tier axis exists to answer — and the rest
 are read as descriptive. Stage 6 still flags any pair whose predictions are bit-identical or whose
 difference interval contains zero, because a tier can turn out to be a no-op on the fitted rows and
@@ -102,9 +106,10 @@ that pair is not an independent result.
 ## Evaluation protocol
 
 Score every candidate on the same locked `test.*` at the observed class balance. Report
-positive-class precision, recall, and F1 from the confusion matrices at the 0.5 threshold the API
-serves, plus average precision and ROC AUC; stage 6 writes the figures, `models/comparison.md`,
-`models/evaluation.json`, and `models/manifest.json`. Average precision arrives with a paired
+positive-class precision, recall, and F1 from the confusion matrices at each candidate's served
+cutoff, with the 0.5 measurement beside it as the reference, plus average precision and ROC AUC;
+stage 6 writes the figures, `models/comparison.md`, `models/evaluation.json`, and
+`models/manifest.json`. Average precision arrives with a paired
 bootstrap interval, so two candidates whose intervals overlap are reported as indistinguishable
 rather than ranked. The encoding ablation (one-hot versus cyclic on the `none` tier) is reported
 beside the matrix, so the feature-selection evidence is a measured table rather than a claim. It is
@@ -114,6 +119,29 @@ question is asked once.
 Stage 6 names a recommendation per label from that table rather than copying a winner to a
 pickle. Average precision is comparable only within a label, because the two labels have different
 positive rates, so the recommendation is per label and never a single winner across both.
+
+## Served decision threshold
+
+A probability becomes a decision at a cutoff, and that cutoff is a fitted statistic rather than a
+constant (ADR 0010). Stage 5 selects one per candidate on out-of-fold predictions from `train.*`:
+the pipeline is refitted on the search's own folds, every training row is scored by a fold that did
+not fit on it, and the cutoff that maximizes F1 there is the one the candidate serves at. A tie
+breaks toward the lower cutoff, and the value is recorded unrounded in `metrics.json` beside the
+folds it was selected on. No `test.*` row informs it, and stage 6 never selects a cutoff — it only
+measures the one it was handed.
+
+The refit selected cutoffs from **0.038 to 0.808**. The spread is the finding: the unweighted
+candidates sit far below 0.5 because their probabilities are left at the base rate, and the trees
+sit well above it because their leaves are already concentrated. One constant cannot be right for
+both, which is what the reference column measured. At their own cutoffs the five candidates that
+scored zero at 0.5 serve between 5% and 25% of the test rows, and every candidate's F1 improves on
+its 0.5 value.
+
+The objective is F1 because the brief prices nothing: a missed vulnerable road user and a false
+alarm have no stated costs (A6), so a symmetric objective is the only defensible one. The report
+also states what a stricter policy would cost, as recall at precision floors of two and four times
+each label's positive rate, so a reader who would price a miss differently can see the trade before
+reopening the objective.
 
 ## Reading the comparison
 
@@ -134,11 +162,13 @@ exist at prediction time.
 vulnerable-road-user average precision is the weighted decision tree, and the weighted tree is
 inside the leading group on the cyclist label too. The same is true for logistic regression, where
 weighting and SMOTE land within a thousandth of each other. Resampling changes the operating point
-rather than the ranking: SMOTE and ADASYN move mass into the positive class, so a resampled
-candidate clears the served threshold far more often than the unweighted baseline does, which is a
-recall gain at a precision cost. On the cyclist label the unweighted tree leads on average precision
-and serves nothing at all at the 0.5 threshold, so the ranking and the served decision are two
-different questions and the report answers both.
+rather than the ranking: SMOTE and ADASYN move mass into the positive class, so their served
+cutoffs land near 0.55 while the unweighted logistic baseline's lands at 0.055, and both flag
+about a quarter of the test rows at a comparable F1. The two questions now have different answers:
+the weighted tree leads the vulnerable-road-user ranking, and the unweighted tree — which served
+nothing at all at 0.5 — leads the served F1 on both labels at its own cutoff. A reader who read
+only the reference column would have concluded the unweighted tree carried no signal, when the
+zero was a property of the constant rather than of the model.
 
 **Weighting is the cheap tier, not the strong one.** It reweights the same fit instead of
 synthesising rows, so it costs a fraction of the sampler's runtime and never puts a synthetic row in

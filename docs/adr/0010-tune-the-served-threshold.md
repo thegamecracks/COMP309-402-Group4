@@ -7,7 +7,7 @@ matrix stand.**
 
 The service turned a probability into a decision with a constant: `DECISION_THRESHOLD = 0.5`. That
 is scikit-learn's default rather than a choice about this problem, and the matrix measures what it
-costs. At 0.5, four of seventeen candidates call no row positive on the locked test set, so their
+costs. At 0.5, five of the seventeen candidates call no row positive on the locked test set, so their
 precision, recall, and F1 are all zero while their average precision sits at the top of its label
 group: `bicycle-decision_tree-none-cyclic` has the best BICYCLE ranking in the matrix (0.0602) and
 serves nothing. The zeros are a threshold effect, not a scoring defect — the report already says

@@ -55,6 +55,10 @@ person or address (C1).
   and unverified.
 - **A5** The data is historical, so advice describes patterns in observed years. A stratified
   split tests interpolation among those years, not a forecast; no output claims a future year.
+- **A6** The brief prices nothing: a missed vulnerable road user and a false alarm have no stated
+  costs, so the served decision threshold maximizes F1 rather than a cost-weighted score
+  (`../adr/0010-tune-the-served-threshold.md`). An iteration that prices a miss changes the
+  objective, not the protocol.
 
 ## Constraints
 

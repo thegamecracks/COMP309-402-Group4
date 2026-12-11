@@ -16,6 +16,7 @@ data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see datas
   → 3 features    data/processed/features.*    deterministic; inspection only
   → 4 split       data/processed/train.* , test.* , split_stats.json   locked before any fit
   → 5 train       RandomizedSearchCV per candidate → models/<candidate>.pkl + models/metrics.json
+                  (with each candidate's served cutoff, selected out of fold)
   → 6 evaluate    test.* through every bundle → figures/evaluate/<candidate>/{confusion,roc}.png ,
                   figures/evaluate/roc-<label>.png , models/comparison.md ,
                   models/manifest.json , models/evaluation.json
@@ -91,8 +92,11 @@ notebook, figure script, or API handler applies a transform outside it.
   (`SplitStats`), the partition names, and the one verification stages 4–6 call; a failure
   names the stage that rebuilds the lock.
 - `packages/predictor/src/comp309/predictor/metrics.py` — the `metrics.json` document stage 5
-  publishes and stage 6 reads: each candidate's factors, tuning evidence, and validation
-  scores, the run they were fitted under, and the checks that keep the two consistent.
+  publishes and stage 6 reads: each candidate's factors, tuning evidence, validation scores, and
+  served cutoff, the run they were fitted under, and the checks that keep the two consistent.
+- `packages/predictor/src/comp309/predictor/threshold.py` — the served-cutoff rule stage 5 applies:
+  the F1 scan over out-of-fold probabilities, with a tie broken toward the lower cutoff, and the
+  score a cutoff reports.
 - `packages/predictor/src/comp309/predictor/cli.py` — the `comp309-predictor` entry point:
 
   ```sh
@@ -119,7 +123,11 @@ notebook, figure script, or API handler applies a transform outside it.
   The data artifacts stages 1–4 write are byte-identical on a rerun; the fitted artifacts under
   `models/` are only deterministic.
 - The test set is locked the moment stage 4 writes it. Touch it in stage 6 only, and only for
-  final scoring — no tuning against it.
+  final scoring — no tuning against it. The served cutoff is no exception: stage 5 selects it from
+  out-of-fold predictions on `train.*` and records it in `metrics.json`, and stage 6 only measures
+  the cutoff it was handed (`../adr/0010-tune-the-served-threshold.md`). Selecting a cutoff in
+  stage 6 would make the locked partition a tuning set and the reported precision and recall a
+  maximum over cutoffs rather than a measurement.
 - Stage 5 fits each candidate's Pipeline on `train.*` and pickles one `ModelBundle` per candidate
   plus `metrics.json`; stage 6 reads those bundles' pipelines rather than retraining, so the
   numbers an iteration shows and the API's models cannot diverge.
@@ -128,7 +136,9 @@ notebook, figure script, or API handler applies a transform outside it.
   numeric feature, and the training nodes the client snaps a click to. Stage 5 assembles it from the fitted pipeline and the training matrix, so
   the validation data is derived from the model rather than kept in a file beside it. Every
   candidate plus the manifest is served, and none of them is the default
-  ([ADR 0007](../adr/0007-serve-every-candidate.md)).
+  ([ADR 0007](../adr/0007-serve-every-candidate.md)). The cutoff is not part of the bundle: it is a
+  per-candidate measurement, so it travels in `metrics.json` and reaches the API through the
+  manifest.
 - Serving loads through the predictor. `comp309.predictor.serving.load_registry` is the one
   definition of a servable directory: the manifest names a bundle per candidate, nothing else sits
   in `models/`, and every bundle was fitted on the same matrix. A `ServedModel` pairs a manifest

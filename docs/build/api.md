@@ -76,6 +76,7 @@ table above; this file remains the written contract and the one a change is revi
       "algorithm": "logistic_regression",
       "tier": "smote",
       "encoding": "cyclic",
+      "threshold": 0.0,
       "metrics": {
         "precision": 0.0,
         "recall": 0.0,
@@ -93,7 +94,9 @@ The id names the label, algorithm, and tier, so a caller can pick a candidate wi
 lookup. `tier` is `smote`, `adasyn`, `weighted`, or `none`, and `encoding` is `onehot` or `cyclic`:
 every tier encodes cyclically except the single one-hot candidate, which is the ablation partner of
 the `none` cell. `class_weight` and `control` are not on the wire because both follow from those
-two fields (`adr/0008`). `average_precision_ci` is the
+two fields (`adr/0008`). `threshold` is the cutoff the candidate turns a probability into a
+decision at: stage 5 selects it on out-of-fold training predictions, so it differs per candidate
+and is not 0.5 (`adr/0010`). `average_precision_ci` is the
 paired bootstrap interval on the locked test set: two candidates whose intervals overlap cannot be
 ranked by this test, and a client that sorts by `average_precision` should say so rather than
 present the ordering as decisive.
@@ -130,22 +133,25 @@ against each other (`../adr/0007-serve-every-candidate.md`). A client that wants
 best-scoring candidate reads the first entry of its label's group in `GET /api/models`. Response:
 
 ```json
-{ "decision": "VRU", "probability": 0.0, "model": "<candidate id>" }
+{ "decision": "VRU", "probability": 0.0, "threshold": 0.0, "model": "<candidate id>" }
 ```
 
-`decision` is the positive class name (`VRU` or `BICYCLE`) when the probability is at least 0.5,
-otherwise the negative class (`not VRU` or `not BICYCLE`). `probability` is the model's confidence
-in that decision, unrounded, so the value a `curl` shows is the value the pipeline returned.
+`decision` is the positive class name (`VRU` or `BICYCLE`) when the probability is at least the
+candidate's `threshold`, otherwise the negative class (`not VRU` or `not BICYCLE`). `probability`
+is the model's confidence in that decision, unrounded, so the value a `curl` shows is the value the
+pipeline returned. `threshold` is the cutoff that decision was taken at, echoed so a response
+reads without a second lookup into `GET /api/models`; two candidates disagreeing on one row can
+differ in the probability, the cutoff, or both.
 `ServedModel.probability` builds a one-row frame in the bundle's `features` order and reads the
-positive class's `predict_proba` column; `ServedModel.decision` names it at the threshold. The app
-contains no transform code.
+positive class's `predict_proba` column; `ServedModel.decision` names it at the manifest row's
+cutoff. The app contains no transform code.
 
 `POST /api/decisions/all` takes the same feature object without `model` and returns every served
 candidate:
 
 ```json
 {
-  "decisions": [{ "decision": "VRU", "probability": 0.0, "model": "<candidate id>" }]
+  "decisions": [{ "decision": "VRU", "probability": 0.0, "threshold": 0.0, "model": "<candidate id>" }]
 }
 ```
 
@@ -184,7 +190,10 @@ disagree about the accepted values.
 
 Stage 5 pickles each candidate. Stage 6 scores every bundle on the locked test set and writes two
 files: `models/evaluation.json`, its own record of all seventeen candidates, and
-`models/manifest.json`, the served subset in the shape above. The app loads both through
+`models/manifest.json`, the served subset in the shape above. The manifest carries each candidate's
+cutoff, because the API cannot decide without it and a sidecar file could fall out of step with a
+refit; the bundle does not, because the cutoff is a per-candidate measurement rather than a
+property of the training matrix. The app loads both through
 `comp309.predictor.serving.load_registry`, the same rule stage 6 loads by, so the served subset and
 the directory it lives in cannot disagree without the load failing. `pickle` is version-sensitive
 across scikit-learn and `imbalanced-learn` releases, so `uv.lock` pins the versions and the demo
@@ -202,10 +211,11 @@ produce the bundle in `packages/api/src/comp309/api/frontend/`, which the API se
 When that bundle is absent, the app logs a warning and serves only the API routes.
 
 The client populates a candidate selector from `GET /api/models`, opening on the first entry of the
-VRU group and showing each candidate's average precision and its interval. Submitting posts to
-`POST /api/decisions` with the selected id; a "compare all" control
-posts the same row to `POST /api/decisions/all` and shows each candidate's decision and probability
-side by side. A click on the map is snapped to the nearest of the nodes `GET /api/nodes` returns. The
+VRU group and showing each candidate's average precision, its interval, and its cutoff. Submitting
+posts to `POST /api/decisions` with the selected id; a "compare all" control
+posts the same row to `POST /api/decisions/all` and shows each candidate's decision, probability,
+and cutoff side by side, so a disagreement reads as a difference in operating point rather than as
+a bug. A click on the map is snapped to the nearest of the nodes `GET /api/nodes` returns. The
 bundle contains training nodes that meet the
 [minimum collision count](modeling.md#map-snap-threshold), so the pin lands on a training
 intersection and the client posts that node's coordinates.

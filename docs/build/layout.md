@@ -17,6 +17,12 @@ Python imports `comp309.predictor`. `comp309-frontend` is the client's Bun works
 name `bun run --filter` matches — not a Python distribution. `comp309` is a namespace package split across both Python
 distributions — there is no `comp309/__init__.py`, and adding one would hide the other half.
 
+Every module in both Python packages declares `__all__`. Functions, classes, and type aliases
+are public; constants are public only in the modules whose purpose is to state a fact
+(`artifacts`, `columns`, `execution`, `label`, `transformers`), because a stage's interface is
+its `run` and its tunables are not. The declaration is documentation rather than enforcement: no
+test checks that it is complete, so adding a public name is a reviewable omission.
+
 The root `pyproject.toml` is the workspace: `comp309` holds no code and depends only on the two
 members, so one `uv sync` at the root installs both into one `.venv` behind one `uv.lock`. The API
 depends on the predictor package, so the artifact's class — and the validation data it carries —

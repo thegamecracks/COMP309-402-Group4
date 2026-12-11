@@ -75,6 +75,13 @@ notebook, figure script, or API handler applies a transform outside it.
 - `packages/predictor/src/comp309/predictor/stages/` — one module per stage, one stage per
   module. The order lives in the registry in `stages/__init__.py`; read it rather than a list
   kept here, and add a stage by adding a module and its registry entry.
+- `packages/predictor/src/comp309/predictor/artifacts.py` — the artifact contract: the three
+  roots, every artifact's file name beside the root it is joined to, the `Artifact` base every
+  document inherits, and the deterministic writer.
+- `packages/predictor/src/comp309/predictor/columns.py` — the dataset's column names: the
+  cleaned file's schema, the five model inputs, and the row key stage 4 joins on.
+- `packages/predictor/src/comp309/predictor/execution.py` — the worker and thread limits stages
+  5 and 6 run under, and the `pinned()` context that applies both halves of the pin.
 - `packages/predictor/src/comp309/predictor/report.py` — stage 6's renderers and markdown,
   beside `figures.py`; `evaluation.py` holds the schema, metrics, and bootstrap the report
   reads, so the API imports the wire schema without loading matplotlib.
@@ -141,6 +148,11 @@ notebook, figure script, or API handler applies a transform outside it.
   after unpickling.
 - Every artifact path above is the single source of truth for where a thing lives; docs and code
   point at these paths rather than describing them again.
+- A fact two stages need lives in the module that owns it — `artifacts`, `columns`, `execution`,
+  or the document module that records it (`lock`, `metrics`, `evaluation`) — never in another
+  stage. Stages import downward only, because a stage's identity is its order in the chain and an
+  import between two stages would turn that order into the import graph. `tests/test_stages.py`
+  fails on a stage module that imports a stage.
 - A stage's entry point takes the roots it reads and writes, keyword-only and defaulting to the
   constants in `comp309.predictor.artifacts`. The CLI calls every stage with no arguments; a test
   passes a temporary directory. The argument is the seam — patching a module constant is not.

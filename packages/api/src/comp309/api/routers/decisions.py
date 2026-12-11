@@ -10,6 +10,17 @@ from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, field_validator
 from pydantic_core import PydanticCustomError
 
+__all__ = (
+    "ComparisonRequest",
+    "DecisionBatch",
+    "DecisionRequest",
+    "DecisionResult",
+    "FeatureRow",
+    "make_decision_with_all_models",
+    "make_decision_with_model",
+    "router",
+)
+
 router = APIRouter(tags=["Classification"])
 log = logging.getLogger(__name__)
 

@@ -6,6 +6,8 @@ from comp309.api import registry
 from comp309.predictor.evaluation import Manifest
 from fastapi import APIRouter, Request
 
+__all__ = ("list_models", "router")
+
 router = APIRouter(tags=["Models"])
 log = logging.getLogger(__name__)
 

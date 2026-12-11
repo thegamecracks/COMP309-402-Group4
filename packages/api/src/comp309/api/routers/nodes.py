@@ -6,6 +6,8 @@ from comp309.api import registry
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
+__all__ = ("NodesResponse", "SnapNode", "list_nodes", "router")
+
 router = APIRouter(tags=["Map"])
 log = logging.getLogger(__name__)
 

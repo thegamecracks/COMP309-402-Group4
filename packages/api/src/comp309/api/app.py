@@ -17,6 +17,8 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+__all__ = ("app", "create_app")
+
 log = logging.getLogger(__name__)
 
 _frontend_dir = Path(__file__).parent / "frontend"

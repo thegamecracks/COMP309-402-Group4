@@ -7,6 +7,8 @@ from comp309.api import registry
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
+__all__ = ("HealthResponse", "health", "router")
+
 router = APIRouter(tags=["Metrics"])
 log = logging.getLogger(__name__)
 

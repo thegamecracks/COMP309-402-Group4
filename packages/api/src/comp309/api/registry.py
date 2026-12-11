@@ -5,6 +5,8 @@ from typing import Final, cast
 from comp309.predictor.serving import Registry
 from fastapi import HTTPException, Request, status
 
+__all__ = ("UNBUILT", "loaded", "required")
+
 UNBUILT: Final = "Model manifest not found; run `uv run comp309-predictor evaluate`."
 """The message an unevaluated checkout gets, naming the stage that builds the manifest."""
 

@@ -7,6 +7,8 @@ from pathlib import Path
 import click
 from click import Context
 
+__all__ = ("main", "openapi")
+
 _packages_dir = Path(__file__).parents[4]  # packages/
 _packages = [p for p in _packages_dir.iterdir() if (p / "pyproject.toml").exists()]
 

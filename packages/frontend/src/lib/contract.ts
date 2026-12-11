@@ -11,12 +11,14 @@
 
 /**
  * One candidate's row in the compare-all table. `api.md`'s envelope carries a
- * decision and probability; the scaffold answers only a raw `value`.
+ * decision, its probability, and the cutoff that produced it; the scaffold
+ * answers only a raw `value`.
  */
 export interface CandidateDecision {
   model: string;
   decision: string | null;
   probability: number | null;
+  threshold: number | null;
   value: number | null;
 }
 

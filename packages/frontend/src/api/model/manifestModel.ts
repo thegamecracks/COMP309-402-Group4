@@ -7,6 +7,7 @@
 import type { Algorithm } from './algorithm.ts';
 import type { Encoding } from './encoding.ts';
 import type { ModelMetrics } from './modelMetrics.ts';
+import type { Probability } from './probability.ts';
 import type { Tier } from './tier.ts';
 
 /**
@@ -18,5 +19,6 @@ export interface ManifestModel {
   algorithm: Algorithm;
   tier: Tier;
   encoding: Encoding;
+  threshold: Probability;
   metrics: ModelMetrics;
 }

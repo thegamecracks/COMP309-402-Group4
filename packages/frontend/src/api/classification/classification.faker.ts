@@ -13,6 +13,7 @@ export const getMakeDecisionWithModelResponseMock = (
 ): DecisionResult => ({
   decision: faker.string.alpha({ length: { min: 10, max: 20 } }),
   probability: faker.number.float({ fractionDigits: 2 }),
+  threshold: faker.number.float({ fractionDigits: 2 }),
   model: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
@@ -23,6 +24,7 @@ export const getMakeDecisionWithAllModelsResponseMock = (
   decisions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     decision: faker.string.alpha({ length: { min: 10, max: 20 } }),
     probability: faker.number.float({ fractionDigits: 2 }),
+    threshold: faker.number.float({ fractionDigits: 2 }),
     model: faker.string.alpha({ length: { min: 10, max: 20 } }),
   })),
   ...overrideResponse,

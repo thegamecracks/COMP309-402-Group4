@@ -82,9 +82,9 @@ export const normalizeNodes = (body: unknown): LatLng[] => {
 
 /**
  * Parse `POST /decisions/all`. `api.md`'s envelope is
- * `{decisions: [{decision, probability, model}]}`; the scaffold answers a
- * `{model: {value}}` map, so both are read and the map's rows carry only the
- * raw value. A body that is neither yields `null`.
+ * `{decisions: [{decision, probability, threshold, model}]}`; the scaffold
+ * answers a `{model: {value}}` map, so both are read and the map's rows carry
+ * only the raw value. A body that is neither yields `null`.
  */
 export const parseAllDecisions = (body: unknown): CandidateDecision[] | null => {
   if (!isRecord(body)) return null;
@@ -92,14 +92,22 @@ export const parseAllDecisions = (body: unknown): CandidateDecision[] | null => 
   if (Array.isArray(decisions)) {
     return decisions.flatMap((entry) => {
       if (!isRecord(entry)) return [];
-      const { decision, probability, model } = entry;
+      const { decision, probability, threshold, model } = entry;
       if (typeof model !== 'string' || typeof probability !== 'number') return [];
-      return [{ model, decision: typeof decision === 'string' ? decision : null, probability, value: null }];
+      return [
+        {
+          model,
+          decision: typeof decision === 'string' ? decision : null,
+          probability,
+          threshold: typeof threshold === 'number' ? threshold : null,
+          value: null,
+        },
+      ];
     });
   }
   const rows = Object.entries(body).flatMap(([model, entry]) =>
     isRecord(entry) && typeof entry.value === 'number'
-      ? [{ model, decision: null, probability: null, value: entry.value }]
+      ? [{ model, decision: null, probability: null, threshold: null, value: entry.value }]
       : [],
   );
   return rows.length > 0 ? rows : null;

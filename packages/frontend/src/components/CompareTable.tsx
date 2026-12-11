@@ -30,6 +30,7 @@ const CompareTable = (props: { state: CompareState; candidates: ManifestModel[] 
                 <th class={cell}>Candidate</th>
                 <th class={cell}>Decision</th>
                 <th class={cell}>Probability</th>
+                <th class={cell}>Cutoff</th>
               </tr>
             </thead>
             <tbody>
@@ -39,6 +40,7 @@ const CompareTable = (props: { state: CompareState; candidates: ManifestModel[] 
                     <td class={cell}>{labelOf(row.model)}</td>
                     <td class={cell}>{row.decision ?? '—'}</td>
                     <td class={`${cell} tabular-nums`}>{(row.probability ?? row.value)?.toFixed(3) ?? '—'}</td>
+                    <td class={`${cell} tabular-nums`}>{row.threshold?.toFixed(3) ?? '—'}</td>
                   </tr>
                 )}
               </For>
@@ -48,8 +50,8 @@ const CompareTable = (props: { state: CompareState; candidates: ManifestModel[] 
           {/* The scaffold answers one float per candidate; the envelope adds these. */}
           <Show when={state.decisions.some((row) => row.decision === null)}>
             <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              The scaffold returns one value per candidate; the decision and probability arrive with the documented
-              envelope.
+              The scaffold returns one value per candidate; the decision, probability, and cutoff arrive with the
+              documented envelope.
             </p>
           </Show>
         </div>

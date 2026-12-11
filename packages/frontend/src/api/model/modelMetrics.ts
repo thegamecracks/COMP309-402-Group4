@@ -8,7 +8,7 @@ import type { Interval } from './interval.ts';
 import type { Rate } from './rate.ts';
 
 /**
- * The scores `docs/build/modeling.md` fixes, measured at the served threshold.
+ * The scores `docs/build/modeling.md` fixes, measured at the reference threshold.
  */
 export interface ModelMetrics {
   precision: Rate;

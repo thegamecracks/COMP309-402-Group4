@@ -25,6 +25,7 @@ export const getListModelsResponseMock = (overrideResponse: Partial<Extract<Mani
     algorithm: faker.helpers.arrayElement(Object.values(Algorithm)),
     tier: faker.helpers.arrayElement(Object.values(Tier)),
     encoding: faker.helpers.arrayElement(Object.values(Encoding)),
+    threshold: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Probability,
     metrics: {
       precision: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,
       recall: faker.number.float({ min: 0, max: 1, fractionDigits: 2 }) as Rate,

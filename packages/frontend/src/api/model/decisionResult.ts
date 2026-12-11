@@ -6,10 +6,11 @@
  */
 
 /**
- * One candidate's decision for one row, and the probability behind it.
+ * One candidate's decision for one row, and the evidence behind it.
  */
 export interface DecisionResult {
   decision: string;
   probability: number;
+  threshold: number;
   model: string;
 }

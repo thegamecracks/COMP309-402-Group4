@@ -19,7 +19,6 @@
     {
       "id": "vru-logistic_regression-smote-unweighted",
       "artifact": "vru-logistic_regression-smote-unweighted.pkl",
-      "served": true,
       "label": "VRU",
       "algorithm": "logistic_regression",
       "balance": "smote",
@@ -61,7 +60,6 @@
     {
       "id": "vru-logistic_regression-smote-balanced",
       "artifact": "vru-logistic_regression-smote-balanced.pkl",
-      "served": true,
       "label": "VRU",
       "algorithm": "logistic_regression",
       "balance": "smote",
@@ -103,7 +101,6 @@
     {
       "id": "vru-logistic_regression-adasyn-unweighted",
       "artifact": "vru-logistic_regression-adasyn-unweighted.pkl",
-      "served": true,
       "label": "VRU",
       "algorithm": "logistic_regression",
       "balance": "adasyn",
@@ -145,7 +142,6 @@
     {
       "id": "vru-logistic_regression-adasyn-balanced",
       "artifact": "vru-logistic_regression-adasyn-balanced.pkl",
-      "served": true,
       "label": "VRU",
       "algorithm": "logistic_regression",
       "balance": "adasyn",
@@ -187,7 +183,6 @@
     {
       "id": "vru-decision_tree-smote-unweighted",
       "artifact": "vru-decision_tree-smote-unweighted.pkl",
-      "served": true,
       "label": "VRU",
       "algorithm": "decision_tree",
       "balance": "smote",
@@ -229,7 +224,6 @@
     {
       "id": "vru-decision_tree-smote-balanced",
       "artifact": "vru-decision_tree-smote-balanced.pkl",
-      "served": true,
       "label": "VRU",
       "algorithm": "decision_tree",
       "balance": "smote",
@@ -271,7 +265,6 @@
     {
       "id": "vru-decision_tree-adasyn-unweighted",
       "artifact": "vru-decision_tree-adasyn-unweighted.pkl",
-      "served": true,
       "label": "VRU",
       "algorithm": "decision_tree",
       "balance": "adasyn",
@@ -313,7 +306,6 @@
     {
       "id": "vru-decision_tree-adasyn-balanced",
       "artifact": "vru-decision_tree-adasyn-balanced.pkl",
-      "served": true,
       "label": "VRU",
       "algorithm": "decision_tree",
       "balance": "adasyn",
@@ -355,7 +347,6 @@
     {
       "id": "bicycle_label-logistic_regression-smote-unweighted",
       "artifact": "bicycle_label-logistic_regression-smote-unweighted.pkl",
-      "served": true,
       "label": "BICYCLE_LABEL",
       "algorithm": "logistic_regression",
       "balance": "smote",
@@ -397,7 +388,6 @@
     {
       "id": "bicycle_label-logistic_regression-smote-balanced",
       "artifact": "bicycle_label-logistic_regression-smote-balanced.pkl",
-      "served": true,
       "label": "BICYCLE_LABEL",
       "algorithm": "logistic_regression",
       "balance": "smote",
@@ -439,7 +429,6 @@
     {
       "id": "bicycle_label-logistic_regression-adasyn-unweighted",
       "artifact": "bicycle_label-logistic_regression-adasyn-unweighted.pkl",
-      "served": true,
       "label": "BICYCLE_LABEL",
       "algorithm": "logistic_regression",
       "balance": "adasyn",
@@ -481,7 +470,6 @@
     {
       "id": "bicycle_label-logistic_regression-adasyn-balanced",
       "artifact": "bicycle_label-logistic_regression-adasyn-balanced.pkl",
-      "served": true,
       "label": "BICYCLE_LABEL",
       "algorithm": "logistic_regression",
       "balance": "adasyn",
@@ -523,7 +511,6 @@
     {
       "id": "bicycle_label-decision_tree-smote-unweighted",
       "artifact": "bicycle_label-decision_tree-smote-unweighted.pkl",
-      "served": true,
       "label": "BICYCLE_LABEL",
       "algorithm": "decision_tree",
       "balance": "smote",
@@ -565,7 +552,6 @@
     {
       "id": "bicycle_label-decision_tree-smote-balanced",
       "artifact": "bicycle_label-decision_tree-smote-balanced.pkl",
-      "served": true,
       "label": "BICYCLE_LABEL",
       "algorithm": "decision_tree",
       "balance": "smote",
@@ -607,7 +593,6 @@
     {
       "id": "bicycle_label-decision_tree-adasyn-unweighted",
       "artifact": "bicycle_label-decision_tree-adasyn-unweighted.pkl",
-      "served": true,
       "label": "BICYCLE_LABEL",
       "algorithm": "decision_tree",
       "balance": "adasyn",
@@ -649,7 +634,6 @@
     {
       "id": "bicycle_label-decision_tree-adasyn-balanced",
       "artifact": "bicycle_label-decision_tree-adasyn-balanced.pkl",
-      "served": true,
       "label": "BICYCLE_LABEL",
       "algorithm": "decision_tree",
       "balance": "adasyn",
@@ -691,7 +675,6 @@
     {
       "id": "vru-logistic_regression-control-onehot",
       "artifact": "vru-logistic_regression-control-onehot.pkl",
-      "served": false,
       "label": "VRU",
       "algorithm": "logistic_regression",
       "balance": "passthrough",
@@ -730,7 +713,6 @@
     {
       "id": "vru-logistic_regression-control-cyclic",
       "artifact": "vru-logistic_regression-control-cyclic.pkl",
-      "served": false,
       "label": "VRU",
       "algorithm": "logistic_regression",
       "balance": "passthrough",

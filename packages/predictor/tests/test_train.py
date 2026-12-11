@@ -1,6 +1,5 @@
 """Stage 5 trains, publishes, and reloads the documented candidate matrix."""
 
-import json
 import logging
 import pickle
 import re
@@ -17,6 +16,7 @@ import pytest
 import sklearn
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import SPLIT_STATS_FILE, TEST_FILE, SplitStats
+from comp309.predictor.metrics import METRICS_FILE, Metrics
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import train
 from comp309.predictor.stages.features import FEATURE_COLUMNS
@@ -123,9 +123,9 @@ def trained(
         workers = train.N_JOBS
         with recording(train.log) as records:
             train.run()
-        first_metrics = (models / train.METRICS_FILE).read_bytes()
+        first_metrics = (models / METRICS_FILE).read_bytes()
         train.run()
-        second_metrics = (models / train.METRICS_FILE).read_bytes()
+        second_metrics = (models / METRICS_FILE).read_bytes()
     return Trained(
         root,
         models,
@@ -144,20 +144,18 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
     """Exercise both samplers, both targets, the control pair, and pickle prediction."""
     models = trained.models
 
-    metrics = json.loads(trained.first_metrics)
-    records = metrics["candidates"]
-    served = [record for record in records if record["served"]]
-    controls = [record for record in records if not record["served"]]
+    metrics = Metrics.model_validate_json(trained.first_metrics)
+    records = metrics.candidates
+    served = [record for record in records if not record.control]
+    controls = [record for record in records if record.control]
     assert len(served) == 16
-    assert {record["encoding"] for record in controls} == {"onehot", "cyclic"}
+    assert {record.encoding for record in controls} == {"onehot", "cyclic"}
     assert len(controls) == 2
-    assert {path.name for path in models.glob("*.pkl")} == {
-        record["artifact"] for record in records
-    }
-    assert metrics["random_state"] == train.RANDOM_STATE
-    assert metrics["train_rows"] == TRAIN_ROWS
-    assert metrics["train_sha256"] == trained.digest
-    assert metrics["versions"] == {
+    assert {path.name for path in models.glob("*.pkl")} == {record.artifact for record in records}
+    assert metrics.random_state == train.RANDOM_STATE
+    assert metrics.train_rows == TRAIN_ROWS
+    assert metrics.train_sha256 == trained.digest
+    assert metrics.versions == {
         "scikit_learn": sklearn.__version__,
         "imbalanced_learn": imblearn.__version__,
     }
@@ -174,30 +172,30 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
         ],
     )
     for record in records:
-        with (models / record["artifact"]).open("rb") as file:
+        with (models / record.artifact).open("rb") as file:
             bundle = pickle.load(file)  # noqa: S301 - artifacts created by this test
         assert isinstance(bundle, ModelBundle)
         assert bundle.features == FEATURE_COLUMNS
         assert tuple(bundle.pipeline.named_steps) == ("clean", "encode", "balance", "model")
-        assert isinstance(bundle.pipeline, ImblearnPipeline) == record["served"]
+        assert isinstance(bundle.pipeline, ImblearnPipeline) == (not record.control)
         assert bundle.pipeline.memory is None
         before = bundle.pipeline.predict_proba(held_out)
         restored = pickle.loads(pickle.dumps(bundle))  # noqa: S301 - this test's artifact
         after = restored.pipeline.predict_proba(held_out)
         np.testing.assert_array_equal(before, after)
-        assert set(record["cv_scores"]) == set(train.SCORING)
-        assert record["search_space"] == _expected_search_space(
-            record["algorithm"],
-            served=record["served"],
+        assert set(record.cv_scores.model_dump()) == set(train.SCORING)
+        assert record.search_space == _expected_search_space(
+            record.algorithm,
+            served=not record.control,
         )
-        assert record["search_iterations"] == (3 if record["served"] else 1)
-        if record["served"]:
-            assert record["sampling"] == {
+        assert record.search_iterations == (3 if not record.control else 1)
+        if not record.control:
+            assert record.sampling == {
                 "strategy": "auto",
                 "neighbors": train.SAMPLER_NEIGHBORS,
             }
         else:
-            assert record["sampling"] is None
+            assert record.sampling is None
 
     assert trained.second_metrics == trained.first_metrics
 
@@ -205,9 +203,9 @@ def test_train_writes_reproducible_bundles_using_only_the_training_file(
 @pytest.mark.slow
 def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) -> None:
     """Report a fit as it lands, then close with the total the matrix took."""
-    metrics = json.loads(trained.first_metrics)
+    metrics = Metrics.model_validate_json(trained.first_metrics)
     messages = [record.getMessage() for record in trained.records if record.levelno >= logging.INFO]
-    scores = {record["id"]: record["cv_scores"] for record in metrics["candidates"]}
+    scores = {record.id: record.cv_scores for record in metrics.candidates}
     assert messages[0] == (
         f"train: reading {trained.root / 'processed' / train.TRAIN_FILE}, "
         f"sha256 {trained.digest[:12]} (matches the lock)"
@@ -221,11 +219,11 @@ def test_run_streams_each_candidate_and_closes_with_the_total(trained: Trained) 
     assert sorted(dispatch.partition("workers: ")[2].split(", ")) == sorted(scores)
     assert sorted(messages[3:-1]) == sorted(
         f"train: finished {name} "
-        f"(average precision {record[train.REFIT_METRIC]:.3f}, f1 {record['f1']:.3f})"
+        f"(average precision {record.average_precision:.3f}, f1 {record.f1:.3f})"
         for name, record in scores.items()
     )
     assert re.fullmatch(
-        rf"train: fitted {len(scores)} candidates in \d+\.\ds; bundles and {train.METRICS_FILE} "
+        rf"train: fitted {len(scores)} candidates in \d+\.\ds; bundles and {METRICS_FILE} "
         rf"under {re.escape(str(trained.models))}/",
         messages[-1],
     )

@@ -1,6 +1,5 @@
 """Stage 5 — fit and serialize the ADR 0004 model matrix using the locked training split."""
 
-import json
 import logging
 import os
 import pickle
@@ -16,6 +15,19 @@ import sklearn
 from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import TRAIN_FILE, verify
+from comp309.predictor.metrics import (
+    METRICS_FILE,
+    Algorithm,
+    Balance,
+    CandidateRecord,
+    CvScores,
+    Encoding,
+    Execution,
+    JsonValue,
+    Metrics,
+    Validation,
+    candidate_id,
+)
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
 from comp309.predictor.snap import choose_threshold, measure_counts
 from comp309.predictor.stages.features import FEATURE_COLUMNS
@@ -37,7 +49,6 @@ from threadpoolctl import threadpool_limits
 
 log = logging.getLogger(__name__)
 
-METRICS_FILE: Final = "metrics.json"
 CV_FOLDS: Final = 3
 SEARCH_ITERATIONS: Final = 3
 N_JOBS: Final = max(1, min(8, os.process_cpu_count() or 1))
@@ -64,26 +75,29 @@ SCORING: Final = {
 
 @dataclass(frozen=True)
 class Candidate:
-    """One factor combination, or one encoding in the report-only control pair."""
+    """One factor combination, or one encoding in the control pair."""
 
     label: str
-    algorithm: str
-    balance: str
+    algorithm: Algorithm
+    balance: Balance
     weighted: bool
-    encoding: str = "cyclic"
+    encoding: Encoding = "cyclic"
 
     @property
-    def served(self) -> bool:
-        """Whether the candidate belongs to the served model matrix."""
+    def resampled(self) -> bool:
+        """Whether the candidate balances its classes with a sampler."""
         return self.balance != "passthrough"
 
     @property
     def id(self) -> str:
         """A stable id used for the pickle and its metrics entry."""
-        if not self.served:
-            return f"{self.label.lower()}-{self.algorithm}-control-{self.encoding}"
-        weights = "balanced" if self.weighted else "unweighted"
-        return f"{self.label.lower()}-{self.algorithm}-{self.balance}-{weights}"
+        return candidate_id(
+            self.label,
+            self.algorithm,
+            self.balance,
+            weighted=self.weighted,
+            encoding=self.encoding,
+        )
 
 
 CANDIDATES: Final = (
@@ -157,7 +171,7 @@ def run() -> None:
         # Streamed rather than collected: the fits take minutes, and a candidate's score
         # is worth reading before the next one finishes. Only the parent logs, because a
         # worker process cannot carry this process's handler.
-        by_id: dict[str, dict[str, object]] = {}
+        by_id: dict[str, CandidateRecord] = {}
         for record in Parallel(n_jobs=N_JOBS, batch_size=1, return_as="generator_unordered")(
             delayed(_fit_bundle)(
                 candidate,
@@ -171,31 +185,30 @@ def run() -> None:
             )
             for candidate in order
         ):
-            scores = cast("dict[str, float]", record["cv_scores"])
             log.info(
                 "train: finished %s (average precision %.3f, f1 %.3f)",
-                record["id"],
-                scores[REFIT_METRIC],
-                scores["f1"],
+                record.id,
+                record.cv_scores.average_precision,
+                record.cv_scores.f1,
             )
-            by_id[str(record["id"])] = record
+            by_id[record.id] = record
         records = [by_id[candidate.id] for candidate in CANDIDATES]
 
-        metrics = {
-            "train_rows": len(train),
-            "train_sha256": train_sha256,
-            "random_state": RANDOM_STATE,
-            "versions": {
+        metrics = Metrics(
+            train_rows=len(train),
+            train_sha256=train_sha256,
+            random_state=RANDOM_STATE,
+            versions={
                 "scikit_learn": sklearn.__version__,
                 "imbalanced_learn": imblearn.__version__,
             },
-            "execution": {"n_jobs": N_JOBS, "blas_threads": BLAS_THREADS},
-            "minimum_node_collisions": minimum_node_collisions,
-            "validation": {"folds": CV_FOLDS, "refit_metric": REFIT_METRIC},
-            "candidates": records,
-        }
+            execution=Execution(n_jobs=N_JOBS, blas_threads=BLAS_THREADS),
+            minimum_node_collisions=minimum_node_collisions,
+            validation=Validation(folds=CV_FOLDS, refit_metric=REFIT_METRIC),
+            candidates=tuple(records),
+        )
         (output / METRICS_FILE).write_text(
-            json.dumps(metrics, indent=2, allow_nan=False) + "\n",
+            metrics.model_dump_json(indent=2) + "\n",
             encoding="utf-8",
         )
         for candidate in CANDIDATES:
@@ -223,7 +236,7 @@ def _dispatch_order() -> tuple[Candidate, ...]:
     return tuple(
         sorted(
             CANDIDATES,
-            key=lambda candidate: (algorithm_cost[candidate.algorithm], not candidate.served),
+            key=lambda candidate: (algorithm_cost[candidate.algorithm], not candidate.resampled),
         ),
     )
 
@@ -249,7 +262,7 @@ def _fit_bundle(
     categories: dict[str, tuple[CategoryValue, ...]],
     bounds: dict[str, tuple[float, float]],
     nodes: tuple[Node, ...],
-) -> dict[str, object]:
+) -> CandidateRecord:
     """Fit one candidate, pickle its bundle into ``output``, and return its metrics record."""
     pipeline, record = _fit(candidate, features, target, memory)
     bundle = ModelBundle(pipeline, FEATURE_COLUMNS, categories, bounds, nodes)
@@ -258,7 +271,7 @@ def _fit_bundle(
     return record
 
 
-def _sampling(pipeline: FittedPipeline) -> dict[str, object] | None:
+def _sampling(pipeline: FittedPipeline) -> dict[str, JsonValue] | None:
     """Read the fitted balance step instead of restating its settings."""
     sampler = pipeline.named_steps["balance"]
     if sampler == "passthrough":
@@ -310,7 +323,7 @@ def _fit(
     features: pd.DataFrame,
     target: pd.Series,
     memory: Memory,
-) -> tuple[FittedPipeline, dict[str, object]]:
+) -> tuple[FittedPipeline, CandidateRecord]:
     class_weight = "balanced" if candidate.weighted else None
     if candidate.algorithm == "logistic_regression":
         estimator = LogisticRegression(
@@ -318,7 +331,7 @@ def _fit(
             max_iter=300,
             random_state=RANDOM_STATE,
         )
-        params = {"model__C": [0.1, 1.0, 10.0] if candidate.served else [1.0]}
+        params = {"model__C": [0.1, 1.0, 10.0] if candidate.resampled else [1.0]}
     else:
         estimator = DecisionTreeClassifier(class_weight=class_weight, random_state=RANDOM_STATE)
         params = {"model__max_depth": [6, 10, 14], "model__min_samples_leaf": [50, 100, 200]}
@@ -338,13 +351,13 @@ def _fit(
     ]
     pipeline = (
         ImblearnPipeline(steps, memory=memory)
-        if candidate.served
+        if candidate.resampled
         else Pipeline(steps, memory=memory)
     )
     search = RandomizedSearchCV(
         pipeline,
         params,
-        n_iter=SEARCH_ITERATIONS if candidate.served else 1,
+        n_iter=SEARCH_ITERATIONS if candidate.resampled else 1,
         scoring=SCORING,
         refit=REFIT_METRIC,
         cv=StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE),
@@ -354,22 +367,23 @@ def _fit(
     search.fit(features, target)
     fitted = search.best_estimator_
     fitted.memory = None
-    return fitted, {
-        "id": candidate.id,
-        "artifact": f"{candidate.id}.pkl",
-        "served": candidate.served,
-        "label": candidate.label,
-        "algorithm": candidate.algorithm,
-        "balance": candidate.balance,
-        "class_weight": class_weight,
-        "encoding": candidate.encoding,
-        "random_state": RANDOM_STATE,
-        "search_space": params,
-        "search_iterations": search.n_iter,
-        "parameters": fitted.named_steps["model"].get_params(deep=False),
-        "sampling": _sampling(fitted),
-        "cv_scores": {
-            metric: float(search.cv_results_[f"mean_test_{metric}"][search.best_index_])
-            for metric in SCORING
-        },
-    }
+    return fitted, CandidateRecord(
+        id=candidate.id,
+        artifact=f"{candidate.id}.pkl",
+        label=candidate.label,
+        algorithm=candidate.algorithm,
+        balance=candidate.balance,
+        class_weight=class_weight,
+        encoding=candidate.encoding,
+        random_state=RANDOM_STATE,
+        search_space=params,
+        search_iterations=search.n_iter,
+        parameters=fitted.named_steps["model"].get_params(deep=False),
+        sampling=_sampling(fitted),
+        cv_scores=CvScores(
+            **{
+                metric: float(search.cv_results_[f"mean_test_{metric}"][search.best_index_])
+                for metric in SCORING
+            },
+        ),
+    )

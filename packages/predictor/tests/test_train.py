@@ -14,12 +14,12 @@ import numpy as np
 import pandas as pd
 import pytest
 import sklearn
+from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import SPLIT_STATS_FILE, TEST_FILE, SplitStats
 from comp309.predictor.metrics import METRICS_FILE, Metrics
 from comp309.predictor.model import ModelBundle
 from comp309.predictor.stages import train
-from comp309.predictor.stages.features import FEATURE_COLUMNS
 from conftest import Repo
 from imblearn.pipeline import Pipeline as ImblearnPipeline
 

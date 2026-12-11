@@ -23,6 +23,7 @@ from typing import Annotated, Final, Self
 
 import pandas as pd
 from comp309.predictor.artifacts import PROCESSED_DIR, write_gzip_csv
+from comp309.predictor.columns import COLUMN_ORDER, NATURAL_KEY
 from comp309.predictor.data import load_raw
 from comp309.predictor.label import (
     LABEL,
@@ -39,25 +40,6 @@ log = logging.getLogger(__name__)
 
 CLEAN_FILE: Final = "clean.csv.gz"
 STATS_FILE: Final = "clean_stats.json"
-
-NATURAL_KEY: Final = "EVENT_UNIQUE_ID"
-"""`dataset.md` §3.3: unique per occurrence, and compared case-insensitively."""
-
-COLUMN_ORDER: Final = (
-    "EVENT_UNIQUE_ID",
-    "OCC_DATE",
-    "OCC_YEAR",
-    "OCC_MONTH",
-    "OCC_DOW",
-    "OCC_HOUR",
-    "DIVISION",
-    "NEIGHBOURHOOD_158",
-    "LAT_WGS84",
-    "LONG_WGS84",
-    LABEL,
-    SECONDARY_LABEL,
-)
-"""The cleaned file's columns, in order. Stage 3 selects its five from here."""
 
 DROPPED_COLUMNS: Final[dict[str, str]] = {
     "OBJECTID": "identifier: a portal row id, stable only for this snapshot (§3.3)",

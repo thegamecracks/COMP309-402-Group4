@@ -17,19 +17,12 @@ from typing import Final
 
 import pandas as pd
 from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir, write_gzip_csv
-from comp309.predictor.label import LABEL, SECONDARY_LABEL
-from comp309.predictor.stages.clean import CLEAN_FILE, NATURAL_KEY
+from comp309.predictor.columns import FEATURE_COLUMNS, MATRIX_COLUMNS, SPLIT_COLUMNS
+from comp309.predictor.stages.clean import CLEAN_FILE
 
 log = logging.getLogger(__name__)
 
-FEATURE_COLUMNS: Final = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", "LAT_WGS84", "LONG_WGS84")
-"""The five model inputs `dataset.md` §3.7 and ADR 0003 fix."""
-
-SPLIT_COLUMNS: Final = (NATURAL_KEY, LABEL, SECONDARY_LABEL)
-"""What stage 4 joins on and stratifies by; not model inputs (`modeling.md`)."""
-
 FEATURES_FILE: Final = "features.csv.gz"
-MATRIX_COLUMNS: Final = (*FEATURE_COLUMNS, *SPLIT_COLUMNS)
 
 
 def run(*, processed_dir: Path = PROCESSED_DIR) -> None:

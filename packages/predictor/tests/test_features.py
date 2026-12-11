@@ -8,12 +8,11 @@ from typing import Any
 
 import pandas as pd
 import pytest
+from comp309.predictor.columns import COLUMN_ORDER, NATURAL_KEY
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.stages import STAGES
 from comp309.predictor.stages.clean import (
     CLEAN_FILE,
-    COLUMN_ORDER,
-    NATURAL_KEY,
     write as write_clean,
 )
 from comp309.predictor.stages.features import (

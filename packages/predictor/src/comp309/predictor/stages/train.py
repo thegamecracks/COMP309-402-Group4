@@ -13,6 +13,7 @@ import imblearn
 import pandas as pd
 import sklearn
 from comp309.predictor.artifacts import MODELS_DIR, PROCESSED_DIR, staging_dir
+from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
 from comp309.predictor.lock import TRAIN_FILE, verify
 from comp309.predictor.metrics import (
@@ -30,7 +31,6 @@ from comp309.predictor.metrics import (
 )
 from comp309.predictor.model import CategoryValue, FittedPipeline, ModelBundle, Node
 from comp309.predictor.snap import choose_threshold, measure_counts
-from comp309.predictor.stages.features import FEATURE_COLUMNS
 from comp309.predictor.stages.split import RANDOM_STATE
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from imblearn.over_sampling import ADASYN, SMOTE

@@ -7,6 +7,7 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 import pytest
+from comp309.predictor.columns import FEATURE_COLUMNS
 from comp309.predictor.evaluation import (
     Balance,
     Bootstrap,
@@ -31,7 +32,6 @@ from comp309.predictor.evaluation import (
     ranking_scores,
     threshold_scores,
 )
-from comp309.predictor.stages.features import FEATURE_COLUMNS
 from comp309.predictor.transformers import MONTHS, WEEKDAYS, CollisionCleaner, CyclicTimeEncoder
 from pydantic import ValidationError
 from sklearn.compose import ColumnTransformer

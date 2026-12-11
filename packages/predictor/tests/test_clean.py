@@ -9,11 +9,11 @@ from typing import Any
 
 import pandas as pd
 import pytest
+from comp309.predictor.columns import COLUMN_ORDER
 from comp309.predictor.label import kept_frame
 from comp309.predictor.stages import STAGES, clean as clean_module
 from comp309.predictor.stages.clean import (
     CLEAN_FILE,
-    COLUMN_ORDER,
     DROPPED_COLUMNS,
     STATS_FILE,
     CleanStats,

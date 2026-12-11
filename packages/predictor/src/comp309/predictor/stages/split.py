@@ -7,6 +7,7 @@ from typing import Final
 
 import pandas as pd
 from comp309.predictor.artifacts import PROCESSED_DIR, staging_dir, write_gzip_csv
+from comp309.predictor.columns import FEATURE_COLUMNS, NATURAL_KEY, SPLIT_COLUMNS
 from comp309.predictor.label import LABEL
 from comp309.predictor.lock import (
     PARTITION_FILES,
@@ -19,8 +20,7 @@ from comp309.predictor.lock import (
     require,
     verify,
 )
-from comp309.predictor.stages.clean import NATURAL_KEY
-from comp309.predictor.stages.features import FEATURE_COLUMNS, FEATURES_FILE, SPLIT_COLUMNS
+from comp309.predictor.stages.features import FEATURES_FILE
 from sklearn.model_selection import StratifiedShuffleSplit
 
 log = logging.getLogger(__name__)

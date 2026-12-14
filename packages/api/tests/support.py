@@ -95,9 +95,13 @@ def build_manifest(ids: Sequence[str] = (VRU, CYCLIST)) -> Manifest:
     )
 
 
-def publish(directory: Path, manifest: Manifest) -> None:
-    """Write the manifest and one pickle per candidate it names."""
-    bundle = build_bundle()
+def publish(directory: Path, manifest: Manifest, bundle: ModelBundle | None = None) -> None:
+    """Write the manifest and one pickle per candidate it names.
+
+    :param bundle: The bundle to serve for every candidate, for a test that publishes a
+        registry the app should refuse rather than one it should serve.
+    """
+    bundle = bundle or build_bundle()
     for model in manifest.models:
         with (directory / f"{model.id}.pkl").open("wb") as handle:
             pickle.dump(bundle, handle)

@@ -15,5 +15,11 @@ export const getListNodesResponseMock = (
     lat: faker.number.float({ fractionDigits: 2 }),
     lng: faker.number.float({ fractionDigits: 2 }),
   })),
+  bounds: {
+    south: faker.number.float({ fractionDigits: 2 }),
+    north: faker.number.float({ fractionDigits: 2 }),
+    west: faker.number.float({ fractionDigits: 2 }),
+    east: faker.number.float({ fractionDigits: 2 }),
+  },
   ...overrideResponse,
 });

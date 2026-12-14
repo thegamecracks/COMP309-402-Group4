@@ -20,6 +20,7 @@ export * from './lockedTest.ts';
 export * from './lockedTestLabels.ts';
 export * from './manifest.ts';
 export * from './manifestModel.ts';
+export * from './mapBounds.ts';
 export * from './modelMetrics.ts';
 export * from './nodesResponse.ts';
 export * from './probability.ts';

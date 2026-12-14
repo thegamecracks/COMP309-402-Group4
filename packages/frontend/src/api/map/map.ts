@@ -29,11 +29,13 @@ type MaybeAccessor<T> = T | (() => T);
 const resolveAccessor = <T>(value: MaybeAccessor<T>): T => (typeof value === 'function' ? (value as () => T)() : value);
 
 /**
- * List the training nodes that meet the snap threshold.
+ * List the training nodes that meet the snap threshold, and the trained bounding box.
  *
  * The list travels with the bundle rather than being rebuilt by the client, so a
  * click lands on an intersection the model was trained around and the client
- * posts coordinates the model has seen neighbours of (ADR 0003).
+ * posts coordinates the model has seen neighbours of (ADR 0003). The box is the one
+ * ``validate_row`` accepts a point inside, so the client's drawn region and the
+ * server's rule are one definition rather than a copy that can drift.
  *
  * :raises HTTPException: With 503 when no registry was published.
  * @summary List Nodes
@@ -80,11 +82,13 @@ export type ListNodesQueryResult = NonNullable<Awaited<ReturnType<typeof listNod
 export type ListNodesQueryError = AxiosError<unknown>;
 
 /**
- * List the training nodes that meet the snap threshold.
+ * List the training nodes that meet the snap threshold, and the trained bounding box.
  *
  * The list travels with the bundle rather than being rebuilt by the client, so a
  * click lands on an intersection the model was trained around and the client
- * posts coordinates the model has seen neighbours of (ADR 0003).
+ * posts coordinates the model has seen neighbours of (ADR 0003). The box is the one
+ * ``validate_row`` accepts a point inside, so the client's drawn region and the
+ * server's rule are one definition rather than a copy that can drift.
  *
  * :raises HTTPException: With 503 when no registry was published.
  * @summary List Nodes
@@ -100,11 +104,13 @@ export function useListNodes<TData = Awaited<ReturnType<typeof listNodes>>, TErr
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNodes>>, TError>;
 };
 /**
- * List the training nodes that meet the snap threshold.
+ * List the training nodes that meet the snap threshold, and the trained bounding box.
  *
  * The list travels with the bundle rather than being rebuilt by the client, so a
  * click lands on an intersection the model was trained around and the client
- * posts coordinates the model has seen neighbours of (ADR 0003).
+ * posts coordinates the model has seen neighbours of (ADR 0003). The box is the one
+ * ``validate_row`` accepts a point inside, so the client's drawn region and the
+ * server's rule are one definition rather than a copy that can drift.
  *
  * :raises HTTPException: With 503 when no registry was published.
  * @summary List Nodes
@@ -121,11 +127,13 @@ export function useListNodes<TData = Awaited<ReturnType<typeof listNodes>>, TErr
   queryClient?: () => QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNodes>>, TError> };
 /**
- * List the training nodes that meet the snap threshold.
+ * List the training nodes that meet the snap threshold, and the trained bounding box.
  *
  * The list travels with the bundle rather than being rebuilt by the client, so a
  * click lands on an intersection the model was trained around and the client
- * posts coordinates the model has seen neighbours of (ADR 0003).
+ * posts coordinates the model has seen neighbours of (ADR 0003). The box is the one
+ * ``validate_row`` accepts a point inside, so the client's drawn region and the
+ * server's rule are one definition rather than a copy that can drift.
  *
  * :raises HTTPException: With 503 when no registry was published.
  * @summary List Nodes
@@ -138,11 +146,13 @@ export function useListNodes<TData = Awaited<ReturnType<typeof listNodes>>, TErr
   queryClient?: () => QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNodes>>, TError> };
 /**
- * List the training nodes that meet the snap threshold.
+ * List the training nodes that meet the snap threshold, and the trained bounding box.
  *
  * The list travels with the bundle rather than being rebuilt by the client, so a
  * click lands on an intersection the model was trained around and the client
- * posts coordinates the model has seen neighbours of (ADR 0003).
+ * posts coordinates the model has seen neighbours of (ADR 0003). The box is the one
+ * ``validate_row`` accepts a point inside, so the client's drawn region and the
+ * server's rule are one definition rather than a copy that can drift.
  *
  * :raises HTTPException: With 503 when no registry was published.
  * @summary List Nodes

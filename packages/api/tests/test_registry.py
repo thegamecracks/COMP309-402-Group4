@@ -5,8 +5,10 @@ from pathlib import Path
 import pytest
 from comp309.api.app import create_app
 from comp309.predictor.evaluation import Manifest
+from comp309.predictor.model import ModelBundle
 from comp309.predictor.serving import RegistryError
 from fastapi.testclient import TestClient
+from support import build_bundle, publish
 
 
 def test_models_returns_the_manifest_in_its_own_order(
@@ -52,6 +54,28 @@ def test_app_refuses_a_registry_missing_a_bundle(models_dir: Path, manifest: Man
 
     with (
         pytest.raises(RegistryError),
+        TestClient(
+            create_app(models_dir=models_dir),
+            base_url="http://127.0.0.1",
+        ),
+    ):
+        pass
+
+
+def test_app_refuses_a_registry_without_a_coordinate_box(
+    models_dir: Path,
+    manifest: Manifest,
+) -> None:
+    """A bundle that bounds no coordinates has no box to draw, so startup stops.
+
+    The map draws the box the API validates against, so a registry without one would
+    fail the request that asks for it rather than a boot.
+    """
+    boxless = ModelBundle(build_bundle().pipeline, ("OCC_HOUR",), {"OCC_HOUR": (0, 1)}, {}, ())
+    publish(models_dir, manifest, boxless)
+
+    with (
+        pytest.raises(RegistryError, match="does not bound"),
         TestClient(
             create_app(models_dir=models_dir),
             base_url="http://127.0.0.1",

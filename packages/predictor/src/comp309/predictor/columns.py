@@ -18,6 +18,7 @@ from comp309.predictor.label import LABEL, SECONDARY_LABEL
 
 __all__ = (
     "COLUMN_ORDER",
+    "COORDINATE_COLUMNS",
     "FEATURE_COLUMNS",
     "MATRIX_COLUMNS",
     "NATURAL_KEY",
@@ -45,6 +46,9 @@ COLUMN_ORDER: Final = (
 
 FEATURE_COLUMNS: Final = ("OCC_HOUR", "OCC_DOW", "OCC_MONTH", "LAT_WGS84", "LONG_WGS84")
 """The five model inputs `dataset.md` §3.7 and ADR 0003 fix."""
+
+COORDINATE_COLUMNS: Final = ("LAT_WGS84", "LONG_WGS84")
+"""The two inputs that place a collision, as `(latitude, longitude)` (ADR 0003)."""
 
 SPLIT_COLUMNS: Final = (NATURAL_KEY, LABEL, SECONDARY_LABEL)
 """What stage 4 joins on and stratifies by; not model inputs (`modeling.md`)."""

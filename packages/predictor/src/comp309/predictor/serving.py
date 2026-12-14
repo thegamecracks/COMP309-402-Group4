@@ -16,6 +16,7 @@ from typing import Final
 
 import pandas as pd
 from comp309.predictor.artifacts import MANIFEST_FILE, MODELS_DIR
+from comp309.predictor.columns import COORDINATE_COLUMNS
 from comp309.predictor.evaluation import (
     Manifest,
     ManifestModel,
@@ -23,9 +24,11 @@ from comp309.predictor.evaluation import (
 )
 from comp309.predictor.label import POSITIVE_NAMES
 from comp309.predictor.model import ModelBundle, Node
+from pydantic import BaseModel, ConfigDict
 
 __all__ = (
     "SCHEMA_FIELDS",
+    "MapBounds",
     "Registry",
     "RegistryError",
     "ServedModel",
@@ -39,6 +42,22 @@ log = logging.getLogger(__name__)
 
 SCHEMA_FIELDS: Final = ("features", "categories", "bounds", "nodes")
 """The bundle fields every candidate must agree on, because they describe the matrix."""
+
+
+class MapBounds(BaseModel):
+    """The trained coordinate box, named by compass edge so a client cannot transpose it.
+
+    The bundle holds the box as one ``(low, high)`` pair per coordinate column, which a
+    reader has to know is ``(latitude, longitude)`` order to draw. Naming the four edges
+    here is the same choice ``SnapNode`` makes for a single pair, one level up.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    south: float
+    north: float
+    west: float
+    east: float
 
 
 class RegistryError(RuntimeError):
@@ -100,6 +119,19 @@ class Registry:
     def nodes(self) -> tuple[Node, ...]:
         """The training coordinate pairs a client may snap a click to."""
         return self.models[0].bundle.nodes
+
+    @property
+    def bounds(self) -> MapBounds:
+        """The training bounding box a client may post a point inside (ADR 0003).
+
+        Read from one bundle because ``_require_one_matrix`` refuses a directory whose
+        bundles disagree about it, and ``_require_bounds`` refuses one that bounds no
+        coordinates, so this property cannot fail.
+        """
+        (south, north), (west, east) = (
+            self.models[0].bundle.bounds[name] for name in COORDINATE_COLUMNS
+        )
+        return MapBounds(south=south, north=north, west=west, east=east)
 
     @property
     def features(self) -> tuple[str, ...]:
@@ -168,6 +200,7 @@ def load_registry(models_dir: Path = MODELS_DIR) -> Registry | None:
     bundles = load_bundles((model.id for model in manifest.models), models_dir)
     models = tuple(ServedModel(model, bundles[model.id]) for model in manifest.models)
     _require_one_matrix(models)
+    _require_bounds(models)
     _require_decision_names(models)
     log.debug("loaded %s bundles from %s/", len(models), models_dir)
     return Registry(manifest=manifest, models=models)
@@ -219,6 +252,24 @@ def _require_one_matrix(models: Sequence[ServedModel]) -> None:
                     f"{model.id}.pkl disagrees with {first.id}.pkl on {field}; "
                     "the directory holds bundles from more than one fit.",
                 )
+
+
+def _require_bounds(models: Sequence[ServedModel]) -> None:
+    """Refuse a bundle whose bounds do not describe both coordinate columns.
+
+    ``Registry.bounds`` names the served box's edges from ``LAT_WGS84`` and ``LONG_WGS84``,
+    so a bundle that bounds some other pair of features has no box to serve. Refusing it
+    here keeps that out of every request that reads one: ``ModelBundle`` allows a bundle
+    whose coordinates are categorical instead, which is how a feature-set change would
+    arrive.
+    """
+    for model in models:
+        missing = [name for name in COORDINATE_COLUMNS if name not in model.bundle.bounds]
+        if missing:
+            raise RegistryError(
+                f"{model.id}.pkl does not bound {', '.join(missing)}; "
+                "the registry has no trained box to serve.",
+            )
 
 
 def _require_decision_names(models: Sequence[ServedModel]) -> None:

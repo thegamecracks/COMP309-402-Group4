@@ -24,7 +24,7 @@ from comp309.predictor.artifacts import (
     TRAIN_FILE,
     staging_dir,
 )
-from comp309.predictor.columns import FEATURE_COLUMNS
+from comp309.predictor.columns import COORDINATE_COLUMNS, FEATURE_COLUMNS
 from comp309.predictor.evaluation import FloatArray
 from comp309.predictor.execution import BLAS_THREADS, N_JOBS, pinned
 from comp309.predictor.label import LABEL, SECONDARY_LABEL
@@ -72,7 +72,6 @@ LABELS: Final = (LABEL, SECONDARY_LABEL)
 TIERS: Final = ("smote", "adasyn", "weighted", "none")
 """ADR 0008's balance axis, strongest intervention first."""
 TIME_COLUMNS: Final = FEATURE_COLUMNS[:3]
-COORDINATE_COLUMNS: Final = FEATURE_COLUMNS[3:]
 SCORING: Final = {
     REFIT_METRIC: "average_precision",
     "roc_auc": "roc_auc",

@@ -4,11 +4,17 @@
  * COMP309
  * OpenAPI spec version: 1.0.0
  */
+import type { MapBounds } from './mapBounds.ts';
 import type { SnapNode } from './snapNode.ts';
 
 /**
- * The nodes the client snaps to, which are the ones the bundles were fitted on.
+ * Everything the client's map needs: the nodes it snaps to, and the box it draws.
+ *
+ * Both travel with the bundle rather than being rebuilt by the client, so a click lands
+ * on an intersection the model was trained around and the map cannot draw a region the
+ * API would reject.
  */
 export interface NodesResponse {
   nodes: SnapNode[];
+  bounds: MapBounds;
 }

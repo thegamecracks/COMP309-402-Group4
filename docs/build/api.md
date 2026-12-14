@@ -48,14 +48,14 @@ restated on the serving side.
 
 ## Endpoints
 
-| Method | Path                 | Purpose                                                                                   |
-| ------ | -------------------- | ----------------------------------------------------------------------------------------- |
-| `GET`  | `/`                  | The built client, which calls `/api/models`, `/api/nodes`, and `/api/decisions`           |
-| `GET`  | `/api/health`        | `{"status": "ok", "models": 17}` — first thing the demo hits                              |
-| `GET`  | `/api/models`        | The candidate registry: ids, labels, algorithms, tiers, encodings, cutoffs, and scores    |
-| `GET`  | `/api/nodes`         | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
-| `POST` | `/api/decisions`     | One candidate's decision for one row                                                      |
-| `POST` | `/api/decisions/all` | Every served candidate's decision for the same row                                        |
+| Method | Path                 | Purpose                                                                                     |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------- |
+| `GET`  | `/`                  | The built client, which calls `/api/models`, `/api/nodes`, and `/api/decisions`             |
+| `GET`  | `/api/health`        | `{"status": "ok", "models": 17}` — first thing the demo hits                                |
+| `GET`  | `/api/models`        | The candidate registry: ids, labels, algorithms, tiers, encodings, cutoffs, and scores      |
+| `GET`  | `/api/nodes`         | The bundle's snap nodes and trained bounding box, so the map needs no second copy of either |
+| `POST` | `/api/decisions`     | One candidate's decision for one row                                                        |
+| `POST` | `/api/decisions/all` | Every served candidate's decision for the same row                                          |
 
 FastAPI also serves the OpenAPI description at `GET /api/openapi.json`, an interactive page at
 `GET /api/docs`, and the same description rendered by ReDoc at `GET /api/redoc`. All three are
@@ -164,11 +164,27 @@ The client uses this to show where the matrix agrees and where it does not. The 
 once, against the first candidate's bundle, because the registry refuses a directory whose bundles
 disagree about the accepted values.
 
-`GET /api/nodes` returns the bundle's snap nodes, named so a client cannot transpose the pair:
+`GET /api/nodes` returns the bundle's snap nodes and the bounding box the API validates a point
+against, both named so a client cannot transpose a pair:
 
 ```json
-{ "nodes": [{ "lat": 43.586487, "lng": -79.540454 }] }
+{
+  "nodes": [{ "lat": 43.586487, "lng": -79.540454 }],
+  "bounds": {
+    "south": 43.5864869503928,
+    "north": 43.8531638931327,
+    "west": -79.6392473469942,
+    "east": -79.1220439585855
+  }
+}
 ```
+
+`bounds` is the box `POST /api/decisions` accepts a point inside, taken from the bundle the app
+loaded rather than from a copy the client keeps, so a retrain moves the map's region and the
+server's rule together. Its edges are the bundle's `(low, high)` pair per coordinate column,
+named by compass direction; the values are unrounded, because a comparison against a rounded edge
+would reject a point the API accepts. The client draws no region and accepts no click until this
+response arrives.
 
 ## Validation
 
@@ -236,8 +252,9 @@ VRU group and showing each candidate's average precision, its interval, and its 
 posts to `POST /api/decisions` with the selected id; a "compare all" control
 posts the same row to `POST /api/decisions/all` and shows each candidate's decision, probability,
 and cutoff side by side, so a disagreement reads as a difference in operating point rather than as
-a bug. A click on the map is snapped to the nearest of the nodes `GET /api/nodes` returns. The
-bundle contains training nodes that meet the
+a bug. A click on the map is snapped to the nearest of the nodes `GET /api/nodes` returns, and the
+blue box around them is the `bounds` from the same response, so the region the map draws is the one
+the API validates against. The bundle contains training nodes that meet the
 [minimum collision count](modeling.md#map-snap-threshold), so the pin lands on a training
 intersection and the client posts that node's coordinates.
 

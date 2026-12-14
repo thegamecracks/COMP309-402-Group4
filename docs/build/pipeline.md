@@ -104,7 +104,10 @@ notebook, figure script, or API handler applies a transform outside it.
   uv run comp309-predictor <stage>    # run one stage
   uv run comp309-predictor --all      # run the chain in registry order
   ```
-- `scripts/` — standalone entry points outside every package (`scripts/verify_adr_0001.py`).
+- `scripts/` — standalone entry points outside every package: `scripts/verify_adr_0001.py` and
+  `scripts/verify_adr_0003.py` re-derive their ADR's figures from `data/raw/`, and
+  `scripts/measure_snap_threshold.py` reproduces `modeling.md`'s map snap threshold table from
+  `data/processed/train.*`.
 - `data/raw/`, `data/processed/`, `models/`, `figures/` — artifacts at the repository root,
   addressed relative to the working directory, so every stage runs from the root. `data/raw/` is
   committed, and so is `models/` while the submission archive stays under Luminate's 100 MB cap

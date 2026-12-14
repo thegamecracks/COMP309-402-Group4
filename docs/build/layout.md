@@ -89,8 +89,11 @@ model: the pipeline rules in `pipeline.md` still apply.
 
 Standalone entry points that belong to no package, run as `uv run python scripts/<name>.py`.
 `scripts/verify_adr_0001.py` and `scripts/verify_adr_0003.py` are the C5 guards: each re-derives
-its ADR's figures from `data/raw/` and fails when the prose goes stale. Ruff's per-file ignores
-treat `scripts/` as scripts rather than as a package.
+its ADR's figures from `data/raw/` and fails when the prose goes stale.
+`scripts/measure_snap_threshold.py` is not a guard: it reproduces the map snap threshold table in
+`../build/modeling.md` §Map snap threshold from `data/processed/train.*`, so it runs after stage 4
+and prints the spacing its choice is measured against. Ruff's per-file ignores treat `scripts/` as
+scripts rather than as a package.
 
 ## Frontend
 

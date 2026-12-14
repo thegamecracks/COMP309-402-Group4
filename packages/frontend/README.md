@@ -40,11 +40,11 @@ to override either mode; the build defaults to relative paths because the FastAP
 bundle from its own origin (see `docs/build/api.md`).
 
 Every call the client makes comes from the generated client in `src/api/`: Orval builds it from the
-API's OpenAPI document, which `orval:generate` writes to the committed `openapi.json` before
-regenerating the hooks and models. Those files are generated, so a route or envelope change is made
-in `packages/api/` and regenerated here rather than edited by hand. `src/lib/api.ts` is the one
-hand-written request left — the node list the map fetches — plus the unwrapping FastAPI's
-validation body needs.
+API's OpenAPI document, which `orval:generate` writes to `openapi.json` before regenerating the
+hooks and models. That document is a build artifact and git ignores it; the generated files are
+what the repository carries. Those files are generated, so a route or envelope change is made in
+`packages/api/` and regenerated here rather than edited by hand. `src/lib/api.ts` keeps only the
+unwrapping FastAPI's validation body needs.
 
 ## Vendored Orval
 

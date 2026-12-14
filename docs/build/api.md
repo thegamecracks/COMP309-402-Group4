@@ -235,17 +235,18 @@ The client's requests go through `packages/frontend/src/api/`, which Orval gener
 OpenAPI document: one hook per route, with the request and response types taken from the routers'
 pydantic models. That directory is generated output, so a route or envelope change is made in the
 API and regenerated rather than edited there, and there is no second copy of the wire shapes to
-keep in step. `packages/frontend/src/lib/api.ts` keeps only the node fetch the map still calls by
-hand, plus the unwrapping FastAPI's validation body needs.
+keep in step. `packages/frontend/src/lib/api.ts` keeps only the unwrapping FastAPI's validation
+body needs; every request goes through the generated hooks.
 
 The bindings are regenerated with `bun run --filter comp309-frontend orval:generate`. That script
-asks the app for its document (`comp309-api openapi`), writes it to the committed
-`packages/frontend/openapi.json`, and runs Orval over it, so the document a reviewer diffs is the
-one the client was built from and a route change arrives with its generated types in the same
-commit. `orval.config.ts` reads that file beside a live `http://localhost:8000/api/openapi.json`,
-and the Orval build itself is committed under `packages/frontend/vendored/`
-(`packages/frontend/vendored/README.md`) because the published release still emits Solid 1.x
-imports.
+asks the app for its document (`comp309-api openapi`), writes it to
+`packages/frontend/openapi.json`, and runs Orval over it, so the hooks a reviewer diffs are the ones
+that document produced and a route change arrives with its generated types in the same commit. The
+document is a build artifact and git ignores it; the generated `src/api/` beside it is what the
+repository carries. `orval.config.ts` reads that file beside a live
+`http://localhost:8000/api/openapi.json`, and the Orval build itself is committed under
+`packages/frontend/vendored/` (`packages/frontend/vendored/README.md`) because the published release
+still emits Solid 1.x imports.
 
 The client populates a candidate selector from `GET /api/models`, opening on the first entry of the
 VRU group and showing each candidate's average precision, its interval, and its cutoff. Submitting

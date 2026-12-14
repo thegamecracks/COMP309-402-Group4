@@ -14,6 +14,15 @@ the root as `bun run --filter comp309-frontend <script>`, or here as `bun run <s
 and test — as a project of its own, so `.pre-commit-config.yaml` is the list of gates and this file
 does not repeat it.
 
+## Generated client
+
+`src/api/` is Orval output, not source: the hooks and the models under `src/api/model/` come from
+`openapi.json`, which the API writes and `bun run --filter comp309-frontend orval:generate`
+regenerates beside them. A hand edit there is lost on the next run, so a route or envelope change
+starts in `packages/api/`, and the regenerated files are committed with it. `src/lib/api.ts` holds
+the one request still written by hand — the node list the map fetches — plus the error unwrapping
+FastAPI's validation body needs.
+
 ## Library docs
 
 - Bun: https://bun.com/llms.txt

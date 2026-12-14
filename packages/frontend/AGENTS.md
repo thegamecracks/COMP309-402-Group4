@@ -20,8 +20,8 @@ Do this whenever the FastAPI app's `openapi.json` schema changes.
 
 > [!NOTE]
 >
-> `src/lib/api.ts` holds the one request still written by hand — the node list the map fetches —
-> plus the error unwrapping FastAPI's validation body needs.
+> `src/lib/api.ts` holds the error unwrapping FastAPI's validation body needs. Every request,
+> including the node list and the box the map draws, goes through a generated hook.
 
 ## Library docs
 

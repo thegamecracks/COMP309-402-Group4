@@ -1,3 +1,4 @@
+import type { MapBounds } from '../api/model';
 import { inBounds, type LatLng } from './features';
 
 /**
@@ -24,7 +25,7 @@ export const nearestNode = (nodes: LatLng[], point: LatLng): LatLng | null => {
  * clicks are kept as-is, never snapped: the UI flags them as outside the
  * model's scope and refuses to predict on them.
  */
-export const pickFromClick = (nodes: LatLng[], clicked: LatLng): LatLng => {
-  if (!inBounds(clicked) || nodes.length === 0) return clicked;
+export const pickFromClick = (nodes: LatLng[], bounds: MapBounds, clicked: LatLng): LatLng => {
+  if (!inBounds(clicked, bounds) || nodes.length === 0) return clicked;
   return nearestNode(nodes, clicked) ?? clicked;
 };

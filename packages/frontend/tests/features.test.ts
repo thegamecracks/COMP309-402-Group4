@@ -1,5 +1,6 @@
 import { expect, test } from '@rstest/core';
-import { normalizeNodes, parseErrorBody } from '../src/lib/api';
+import type { MapBounds } from '../src/api/model';
+import { parseErrorBody } from '../src/lib/api';
 import {
   buildRequest,
   createHourFormatter,
@@ -8,7 +9,6 @@ import {
   inBounds,
   MONTHS,
   parseFrom,
-  TRAINING_BOUNDS,
 } from '../src/lib/features';
 
 test('parseFrom returns the matching name or falls back to the first', () => {
@@ -81,13 +81,16 @@ test('day and month names match the trained categories', () => {
   expect(HOURS_PER_DAY).toBe(24);
 });
 
-test('training bounds bracket Toronto and classify points correctly', () => {
-  expect(TRAINING_BOUNDS.south).toBeLessThan(TRAINING_BOUNDS.north);
-  expect(TRAINING_BOUNDS.west).toBeLessThan(TRAINING_BOUNDS.east);
-  expect(inBounds({ lat: 43.6532, lng: -79.3832 })).toBe(true);
-  expect(inBounds({ lat: 43.7, lng: -79.4 })).toBe(true);
-  expect(inBounds({ lat: 43.9, lng: -79.4 })).toBe(false);
-  expect(inBounds({ lat: 0, lng: 0 })).toBe(false);
+/** A box the API could have served, independent of any real bundle's numbers. */
+const BOUNDS: MapBounds = { south: 43.6, north: 43.75, west: -79.45, east: -79.35 };
+
+test('inBounds takes its edges from the served box, inclusive on all four', () => {
+  expect(inBounds({ lat: 43.65, lng: -79.4 }, BOUNDS)).toBe(true);
+  expect(inBounds({ lat: 43.6, lng: -79.35 }, BOUNDS)).toBe(true);
+  expect(inBounds({ lat: 43.75, lng: -79.45 }, BOUNDS)).toBe(true);
+  expect(inBounds({ lat: 43.9, lng: -79.4 }, BOUNDS)).toBe(false);
+  expect(inBounds({ lat: 43.65, lng: -79.3 }, BOUNDS)).toBe(false);
+  expect(inBounds({ lat: 0, lng: 0 }, BOUNDS)).toBe(false);
 });
 
 test('parseErrorBody flattens the validation envelope', () => {
@@ -97,18 +100,4 @@ test('parseErrorBody flattens the validation envelope', () => {
   });
   expect(parseErrorBody({ message: 'boom' })).toEqual({});
   expect(parseErrorBody(null)).toEqual({});
-});
-
-test('normalizeNodes reads {lat, lng} nodes, bare or wrapped', () => {
-  expect(
-    normalizeNodes([
-      { lat: 43.65, lng: -79.38 },
-      { lat: 43.7, lng: -79.4 },
-    ]),
-  ).toEqual([
-    { lat: 43.65, lng: -79.38 },
-    { lat: 43.7, lng: -79.4 },
-  ]);
-  expect(normalizeNodes({ nodes: [{ lat: 43.65, lng: -79.38 }] })).toEqual([{ lat: 43.65, lng: -79.38 }]);
-  expect(normalizeNodes(['nope', { lat: 'x', lng: -79.38 }, [43.7, -79.4]])).toEqual([]);
 });

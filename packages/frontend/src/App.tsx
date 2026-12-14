@@ -1,5 +1,5 @@
-import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
-import { useListModels, useMakeDecisionWithAllModels, useMakeDecisionWithModel } from './api';
+import { createMemo, createSignal, For, Show } from 'solid-js';
+import { useListModels, useListNodes, useMakeDecisionWithAllModels, useMakeDecisionWithModel } from './api';
 import type { HTTPValidationError } from './api/model';
 import CompareTable from './components/CompareTable';
 import ErrorLine from './components/ErrorLine';
@@ -10,7 +10,7 @@ import ResultCard from './components/ResultCard';
 import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
-import { getNodes, parseErrorBody } from './lib/api';
+import { parseErrorBody } from './lib/api';
 import {
   buildRequest,
   createHourFormatter,
@@ -46,7 +46,6 @@ const App = () => {
   const [hour, setHour] = createSignal(12);
   const [dow, setDow] = createSignal<Day>(DAYS[0]);
   const [month, setMonth] = createSignal<Month>(MONTHS[0]);
-  const [nodes, setNodes] = createSignal<LatLng[]>([]);
   const [selectedModel, setSelectedModel] = createSignal<string | null>(null);
   const [node, setNode] = createSignal<LatLng | null>(null);
 
@@ -76,24 +75,26 @@ const App = () => {
   });
   const busy = () => isBusy(predictState()) || isBusy(compareState());
 
-  onSettled(() => {
-    // `getNodes` normalizes the response; #34 can use Orval's node hook instead.
-    getNodes()
-      .then(setNodes)
-      .catch(() => setNodes([]));
-  });
+  // The snap nodes and the trained box arrive together, both read from the bundle the
+  // API serves, so the map's region and the rule a post is validated against cannot
+  // disagree. Nothing is drawn and no click is accepted until they land.
+  const mapData = useListNodes({ query: { retry: false } });
+  const nodes = createMemo(() => mapData.data?.data.nodes ?? []);
+  const bounds = createMemo(() => mapData.data?.data.bounds ?? null);
 
   /** A selection the model can be used on: picked, and inside the trained bounds. */
   const inScope = () => {
     const point = node();
-    return point !== null && inBounds(point);
+    const box = bounds();
+    return point !== null && box !== null && inBounds(point, box);
   };
 
   const locationText = () => {
     const point = node();
     if (!point) return 'Click inside the blue box to pick an intersection';
     const coords = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
-    return inBounds(point) ? `Coordinates: ${coords}` : `Selected point: ${coords}`;
+    const box = bounds();
+    return box !== null && inBounds(point, box) ? `Coordinates: ${coords}` : `Selected point: ${coords}`;
   };
 
   const requestJson = () => {
@@ -130,6 +131,7 @@ const App = () => {
         <div class="min-w-0 flex-1">
           <MapPicker
             nodes={nodes()}
+            bounds={bounds()}
             selected={node()}
             onPick={(picked) => {
               setNode(picked);
@@ -171,7 +173,7 @@ const App = () => {
             </select>
           </Field>
           <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
-          <ScopeWarning point={node()} />
+          <ScopeWarning point={node()} bounds={bounds()} />
           <button
             type="button"
             class="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
@@ -192,6 +194,7 @@ const App = () => {
           <CompareTable state={compareState()} candidates={candidates()} />
           <ErrorLine message={asFailed(predictState())?.message ?? null} />
           <ErrorLine message={asCompareFailed(compareState())?.message ?? null} />
+          <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />
           <Show when={requestJson()}>
             <RequestPreview json={requestJson()} />
           </Show>

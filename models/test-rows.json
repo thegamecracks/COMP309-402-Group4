@@ -1,0 +1,2520 @@
+{
+  "test": {
+    "rows": 69983,
+    "sha256": "ffd26f3d7d1f13f89658446b3484f6b49e52171bb62842291bea7232679985fc",
+    "labels": {
+      "VRU": {
+        "positives": 3196,
+        "rate": 0.04566823371390195
+      },
+      "BICYCLE": {
+        "positives": 1314,
+        "rate": 0.01877598845433891
+      }
+    }
+  },
+  "seed": 42,
+  "sampled": 250,
+  "rows": [
+    {
+      "index": 340,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6660597051634,
+      "LONG_WGS84": -79.3850327474512,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 702,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6579416996671,
+      "LONG_WGS84": -79.3999218360304,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 1524,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.8232795029577,
+      "LONG_WGS84": -79.2514317677901,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 1561,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7210917599528,
+      "LONG_WGS84": -79.30546135863,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 1609,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6177350060412,
+      "LONG_WGS84": -79.5408514872457,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 2158,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6736790193171,
+      "LONG_WGS84": -79.4118237380981,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 2625,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6986225686243,
+      "LONG_WGS84": -79.4818953662688,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 2734,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6721601121904,
+      "LONG_WGS84": -79.3875519495486,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 2922,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6159047042763,
+      "LONG_WGS84": -79.524674325056,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 3152,
+      "OCC_HOUR": 3,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6869338321532,
+      "LONG_WGS84": -79.2865660601872,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 4248,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7810371945774,
+      "LONG_WGS84": -79.4448064158386,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 4445,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.6434863874626,
+      "LONG_WGS84": -79.4223790258723,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 4546,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6976063019413,
+      "LONG_WGS84": -79.3363639295334,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 4950,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.6529091920128,
+      "LONG_WGS84": -79.3769330479008,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 5454,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6717745442173,
+      "LONG_WGS84": -79.4711077172138,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 5704,
+      "OCC_HOUR": 21,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.652265439802,
+      "LONG_WGS84": -79.4711764188116,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 5795,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6863705904377,
+      "LONG_WGS84": -79.4383927096316,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 5919,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7705067959781,
+      "LONG_WGS84": -79.1868540079379,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 6025,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7694094005683,
+      "LONG_WGS84": -79.3641781316998,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 6259,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.7032343898983,
+      "LONG_WGS84": -79.3466150216221,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 6383,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.7462432807353,
+      "LONG_WGS84": -79.5686105800728,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 7240,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6912247252453,
+      "LONG_WGS84": -79.2883460613379,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 7551,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.706329557955,
+      "LONG_WGS84": -79.4427107719492,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 7608,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7755353941288,
+      "LONG_WGS84": -79.4128324572567,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 7665,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6457808848845,
+      "LONG_WGS84": -79.3764926462255,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 8125,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6468395932871,
+      "LONG_WGS84": -79.4303639232107,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 8321,
+      "OCC_HOUR": 6,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7648811019153,
+      "LONG_WGS84": -79.1848964054359,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 8477,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6661631103596,
+      "LONG_WGS84": -79.3529108727499,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 8826,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7215825472368,
+      "LONG_WGS84": -79.480940840074,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 9683,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6304831717698,
+      "LONG_WGS84": -79.4197853276877,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 9783,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7103683663115,
+      "LONG_WGS84": -79.3634814025925,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 9804,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7001415999388,
+      "LONG_WGS84": -79.3190629411003,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 9880,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.7579741635546,
+      "LONG_WGS84": -79.2674588410054,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 10097,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.6781538280848,
+      "LONG_WGS84": -79.3011580467713,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 10566,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6485588876625,
+      "LONG_WGS84": -79.3838204414746,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 10585,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7658207401583,
+      "LONG_WGS84": -79.2810965997869,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 10601,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.7636515108584,
+      "LONG_WGS84": -79.219021691866,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 11012,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7995940012574,
+      "LONG_WGS84": -79.3569747837279,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 11247,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.6886484918794,
+      "LONG_WGS84": -79.4779128898213,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 11254,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7838252902536,
+      "LONG_WGS84": -79.4701407655093,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 11515,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.8251628466146,
+      "LONG_WGS84": -79.2961488091745,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 11920,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7195604513457,
+      "LONG_WGS84": -79.4686141357488,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 12240,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6262990198854,
+      "LONG_WGS84": -79.5288359029711,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 12306,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.6480768871805,
+      "LONG_WGS84": -79.3996523335368,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 12543,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7032343898983,
+      "LONG_WGS84": -79.3466150216221,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 12650,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.7019438700339,
+      "LONG_WGS84": -79.5756227836026,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 12827,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7721101741036,
+      "LONG_WGS84": -79.251447166273,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 13021,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.7161914850549,
+      "LONG_WGS84": -79.2827729817954,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 13157,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6314659747398,
+      "LONG_WGS84": -79.4291764242298,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 13478,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7234155575639,
+      "LONG_WGS84": -79.3020732639739,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 13847,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.764578188106,
+      "LONG_WGS84": -79.3970419122031,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 14189,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7092239917065,
+      "LONG_WGS84": -79.5524787114636,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 15182,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6247109722099,
+      "LONG_WGS84": -79.5099809200262,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 15458,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6673687064724,
+      "LONG_WGS84": -79.3816255498256,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 15645,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6754322241108,
+      "LONG_WGS84": -79.4547789171339,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 16108,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7261670272428,
+      "LONG_WGS84": -79.6222257847719,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 16493,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.7371833104278,
+      "LONG_WGS84": -79.3433360190737,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 16544,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6771986227403,
+      "LONG_WGS84": -79.3976043491699,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 17035,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.8327269656763,
+      "LONG_WGS84": -79.2679007356719,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 17060,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7772774379286,
+      "LONG_WGS84": -79.2854624935555,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 17909,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6511100075067,
+      "LONG_WGS84": -79.4584982139025,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 18663,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6822658148114,
+      "LONG_WGS84": -79.42323002892,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 18741,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7309250507947,
+      "LONG_WGS84": -79.458639640267,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 19144,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6764591183558,
+      "LONG_WGS84": -79.3089495402777,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 19284,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6488755879792,
+      "LONG_WGS84": -79.3855078408424,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 19667,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6454967846004,
+      "LONG_WGS84": -79.394921935802,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 19896,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.6463404113035,
+      "LONG_WGS84": -79.5600102768813,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 19928,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7299985820648,
+      "LONG_WGS84": -79.2670460094541,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 20349,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7086327896227,
+      "LONG_WGS84": -79.2983334611166,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 20595,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6744106332003,
+      "LONG_WGS84": -79.5631385027036,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 20905,
+      "OCC_HOUR": 6,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6855638274264,
+      "LONG_WGS84": -79.3042146489309,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 20962,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.7049528537441,
+      "LONG_WGS84": -79.4940373476621,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 21128,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.6605275119552,
+      "LONG_WGS84": -79.3424979800634,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 21460,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.7032343898983,
+      "LONG_WGS84": -79.3466150216221,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 21682,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7061823544644,
+      "LONG_WGS84": -79.4774939475765,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 22077,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.8018072312962,
+      "LONG_WGS84": -79.294278209578,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 22114,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.7180962653955,
+      "LONG_WGS84": -79.5991708938443,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 22186,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6615608461833,
+      "LONG_WGS84": -79.3294708993368,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 22417,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6394678785716,
+      "LONG_WGS84": -79.398019833992,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 22425,
+      "OCC_HOUR": 4,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6935992721313,
+      "LONG_WGS84": -79.459670585384,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 22641,
+      "OCC_HOUR": 21,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.7117153100755,
+      "LONG_WGS84": -79.5666725562532,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 23044,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7018822873885,
+      "LONG_WGS84": -79.3581008123244,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 23176,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.7270245455078,
+      "LONG_WGS84": -79.560747876283,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 23483,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.6750136207413,
+      "LONG_WGS84": -79.4115305388287,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 24228,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.678902331018,
+      "LONG_WGS84": -79.2980082493702,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 24336,
+      "OCC_HOUR": 7,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6610596189165,
+      "LONG_WGS84": -79.3400772837919,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 25057,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.680834732042,
+      "LONG_WGS84": -79.4029612505542,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 25227,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6324446723327,
+      "LONG_WGS84": -79.4109674299732,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 25335,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6654783292331,
+      "LONG_WGS84": -79.4524011203043,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 25418,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.7208566464396,
+      "LONG_WGS84": -79.5086095440153,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 25582,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.649125388229,
+      "LONG_WGS84": -79.3907863389194,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 25937,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6552164056345,
+      "LONG_WGS84": -79.4370618209781,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 26148,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6613574102406,
+      "LONG_WGS84": -79.5085786953094,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 26928,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6474591865628,
+      "LONG_WGS84": -79.3757400467272,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 27308,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.8083702849557,
+      "LONG_WGS84": -79.1707983052681,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 28102,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6894167057418,
+      "LONG_WGS84": -79.3409704235218,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 28704,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7904377765199,
+      "LONG_WGS84": -79.3022827925768,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 29216,
+      "OCC_HOUR": 22,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.640602779351,
+      "LONG_WGS84": -79.3825454421903,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 29222,
+      "OCC_HOUR": 2,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6491434882471,
+      "LONG_WGS84": -79.3778924452923,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 29820,
+      "OCC_HOUR": 22,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.6772915506129,
+      "LONG_WGS84": -79.3533135895874,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 30184,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6431728822766,
+      "LONG_WGS84": -79.3779175452756,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 30186,
+      "OCC_HOUR": 7,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.7260160622304,
+      "LONG_WGS84": -79.5867083743878,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 30219,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.6151001134482,
+      "LONG_WGS84": -79.5180133385714,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 30383,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7574382673358,
+      "LONG_WGS84": -79.4894656250497,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 30442,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6691028996073,
+      "LONG_WGS84": -79.3116193299257,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 30458,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6659063058942,
+      "LONG_WGS84": -79.35735966813,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 30612,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7139837077402,
+      "LONG_WGS84": -79.2325236312902,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 30681,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7639249880496,
+      "LONG_WGS84": -79.4085851976421,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 30716,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6617288097829,
+      "LONG_WGS84": -79.4268506255129,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 30840,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6704326218419,
+      "LONG_WGS84": -79.4398668230918,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 31245,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.638955883497,
+      "LONG_WGS84": -79.4273582242126,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 31630,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6654884094815,
+      "LONG_WGS84": -79.3526363725747,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 31680,
+      "OCC_HOUR": 22,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.642906584578,
+      "LONG_WGS84": -79.4077027307644,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 31711,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.6575806966845,
+      "LONG_WGS84": -79.3893446431875,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 32058,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.761980293098,
+      "LONG_WGS84": -79.194667304213,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 32187,
+      "OCC_HOUR": 21,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.8070462567007,
+      "LONG_WGS84": -79.2887832126446,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 32563,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6761963374926,
+      "LONG_WGS84": -79.3588634804568,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 32614,
+      "OCC_HOUR": 7,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6402448793485,
+      "LONG_WGS84": -79.3944449351836,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 32653,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6454967846004,
+      "LONG_WGS84": -79.394921935802,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 32742,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6635132140116,
+      "LONG_WGS84": -79.4341836236633,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 32866,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7986216950545,
+      "LONG_WGS84": -79.2362805730505,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 33110,
+      "OCC_HOUR": 21,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7475142523323,
+      "LONG_WGS84": -79.2848249105582,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 33525,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.6608113999152,
+      "LONG_WGS84": -79.3858482454299,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 33654,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7955892917787,
+      "LONG_WGS84": -79.2303094760575,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 33725,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.6367761198971,
+      "LONG_WGS84": -79.4752618149473,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 34034,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7099875519914,
+      "LONG_WGS84": -79.4733586424342,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 34311,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.7441451829139,
+      "LONG_WGS84": -79.4067138889668,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 34321,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7390127733342,
+      "LONG_WGS84": -79.5761634734547,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 34528,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6473371864408,
+      "LONG_WGS84": -79.3993772336806,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 34778,
+      "OCC_HOUR": 6,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7369528678336,
+      "LONG_WGS84": -79.484497460784,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 34930,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.6648001062637,
+      "LONG_WGS84": -79.3552906694615,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 36064,
+      "OCC_HOUR": 2,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7243799736957,
+      "LONG_WGS84": -79.4055954313747,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 36337,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7192548623158,
+      "LONG_WGS84": -79.4298041912576,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 36375,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.663195202299,
+      "LONG_WGS84": -79.3730425539231,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 36427,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6973751312589,
+      "LONG_WGS84": -79.3964197568147,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 36755,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6427000818038,
+      "LONG_WGS84": -79.3940362355658,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 37091,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7383067752697,
+      "LONG_WGS84": -79.4848162656764,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 37327,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.7207808480866,
+      "LONG_WGS84": -79.3325817281569,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 37929,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7277814635791,
+      "LONG_WGS84": -79.2875798842259,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 37982,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7462917953893,
+      "LONG_WGS84": -79.1987335919193,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 38067,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6927137059436,
+      "LONG_WGS84": -79.3479152200107,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 38130,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.622964889692,
+      "LONG_WGS84": -79.4812002159571,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 38273,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6770418164941,
+      "LONG_WGS84": -79.4474414171058,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 38283,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7312275799062,
+      "LONG_WGS84": -79.2675659097284,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 38755,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7271204627873,
+      "LONG_WGS84": -79.5784755747048,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 38824,
+      "OCC_HOUR": 7,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6339777793376,
+      "LONG_WGS84": -79.4347921217346,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 39460,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7577169912095,
+      "LONG_WGS84": -79.2352555230338,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 39962,
+      "OCC_HOUR": 7,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.7138407011067,
+      "LONG_WGS84": -79.5811076899173,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 40599,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.7590487222547,
+      "LONG_WGS84": -79.3101988724674,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 41053,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7222517701354,
+      "LONG_WGS84": -79.4155974181737,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 41290,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.7441451829139,
+      "LONG_WGS84": -79.4067138889668,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 42790,
+      "OCC_HOUR": 7,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6144963041445,
+      "LONG_WGS84": -79.5410661870232,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 42974,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6821842198713,
+      "LONG_WGS84": -79.418901134336,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 43142,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.8040836187956,
+      "LONG_WGS84": -79.3363075015499,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 43495,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7821196362778,
+      "LONG_WGS84": -79.2934625882155,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 43642,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6612676598888,
+      "LONG_WGS84": -79.4718333245126,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 43775,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.8020498941872,
+      "LONG_WGS84": -79.2177098690006,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 43981,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7525100980768,
+      "LONG_WGS84": -79.3654726242642,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 44106,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7584662278447,
+      "LONG_WGS84": -79.300029478626,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 44410,
+      "OCC_HOUR": 4,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6920471740512,
+      "LONG_WGS84": -79.498305872342,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 45585,
+      "OCC_HOUR": 21,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6414502423876,
+      "LONG_WGS84": -79.5352145931892,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 46109,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6523100936331,
+      "LONG_WGS84": -79.406015732096,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 46147,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.6702328098251,
+      "LONG_WGS84": -79.3867607489655,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 46281,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6963705742788,
+      "LONG_WGS84": -79.4834600717101,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 46301,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.705059785639,
+      "LONG_WGS84": -79.3499187188111,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 46312,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6655784584113,
+      "LONG_WGS84": -79.4806132194508,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 46373,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7472981870771,
+      "LONG_WGS84": -79.4074393028716,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 46562,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6222899806214,
+      "LONG_WGS84": -79.5059258235435,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 46831,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.5995493205622,
+      "LONG_WGS84": -79.5107628766612,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 46899,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6333834784694,
+      "LONG_WGS84": -79.4345647218105,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 46915,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6950502329887,
+      "LONG_WGS84": -79.2631599810639,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 46996,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6528548004873,
+      "LONG_WGS84": -79.4310667229765,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 47179,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6632532494312,
+      "LONG_WGS84": -79.3302047006149,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 47319,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6676353343009,
+      "LONG_WGS84": -79.34276128726,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 47342,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.6747000165399,
+      "LONG_WGS84": -79.3965767464239,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 47474,
+      "OCC_HOUR": 6,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6775135431164,
+      "LONG_WGS84": -79.3586593833633,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 47879,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.755687574609,
+      "LONG_WGS84": -79.4369860302267,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 48539,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6657773792728,
+      "LONG_WGS84": -79.3191100170202,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 48709,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7534887031089,
+      "LONG_WGS84": -79.3574816345599,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 49261,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6798147221945,
+      "LONG_WGS84": -79.4169842367755,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 49756,
+      "OCC_HOUR": 6,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6498825980728,
+      "LONG_WGS84": -79.4355918214681,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 50832,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7432591737937,
+      "LONG_WGS84": -79.5821063701517,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 51025,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6591917111793,
+      "LONG_WGS84": -79.4386510207337,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 51061,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.710120111132,
+      "LONG_WGS84": -79.247791510546,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 51142,
+      "OCC_HOUR": 4,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.6327945145423,
+      "LONG_WGS84": -79.5547058905045,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 51455,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.8116291378934,
+      "LONG_WGS84": -79.3234035001946,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 51648,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.8071971576302,
+      "LONG_WGS84": -79.270376433662,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 51853,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6795380762756,
+      "LONG_WGS84": -79.3417816084041,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 52044,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.668719909127,
+      "LONG_WGS84": -79.3941327446848,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 52380,
+      "OCC_HOUR": 21,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7538733224684,
+      "LONG_WGS84": -79.3165844704993,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 52980,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.7584662278447,
+      "LONG_WGS84": -79.300029478626,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 53102,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.6101506050342,
+      "LONG_WGS84": -79.5569095864054,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 53170,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.664336108826,
+      "LONG_WGS84": -79.4148509309869,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 53745,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.7292671743771,
+      "LONG_WGS84": -79.4067845383263,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 54021,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6463404113035,
+      "LONG_WGS84": -79.5600102768813,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 54284,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7832893385719,
+      "LONG_WGS84": -79.2882635932652,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 54353,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.7051073122556,
+      "LONG_WGS84": -79.5504260207254,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 54643,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6473371864408,
+      "LONG_WGS84": -79.3993772336806,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 54704,
+      "OCC_HOUR": 7,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7283141496291,
+      "LONG_WGS84": -79.4770756444456,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 55434,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7362918641289,
+      "LONG_WGS84": -79.6275738800028,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 55485,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7751799134118,
+      "LONG_WGS84": -79.3469876538166,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 55827,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.746817049435,
+      "LONG_WGS84": -79.2879547061284,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 55933,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.704136453196,
+      "LONG_WGS84": -79.4976905476406,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 56037,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Sunday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6681737079333,
+      "LONG_WGS84": -79.3695508587399,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 56440,
+      "OCC_HOUR": 5,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6463136854173,
+      "LONG_WGS84": -79.3660849541639,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 56521,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7688211840552,
+      "LONG_WGS84": -79.5203587127037,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 56677,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.6703223105339,
+      "LONG_WGS84": -79.3909145470213,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 57303,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.6489005880042,
+      "LONG_WGS84": -79.3999766333464,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 57744,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.8012636274022,
+      "LONG_WGS84": -79.2965858081612,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 57866,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7410895720192,
+      "LONG_WGS84": -79.5892230649525,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 57880,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.6470474861511,
+      "LONG_WGS84": -79.3941276365526,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 58020,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.7584662278447,
+      "LONG_WGS84": -79.300029478626,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 58152,
+      "OCC_HOUR": 22,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6042368613601,
+      "LONG_WGS84": -79.5017882528799,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 58704,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7312275799062,
+      "LONG_WGS84": -79.2675659097284,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 58761,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.7703677991443,
+      "LONG_WGS84": -79.1775002109631,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 59153,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "September",
+      "LAT_WGS84": 43.6928771224723,
+      "LONG_WGS84": -79.289008061909,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 59383,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6400745786467,
+      "LONG_WGS84": -79.3801034438183,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 59998,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6729882238195,
+      "LONG_WGS84": -79.4409831226214,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 60657,
+      "OCC_HOUR": 21,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "November",
+      "LAT_WGS84": 43.6862505880888,
+      "LONG_WGS84": -79.4463994040965,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 61220,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7702254963022,
+      "LONG_WGS84": -79.1867356077898,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 62319,
+      "OCC_HOUR": 13,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7020850099718,
+      "LONG_WGS84": -79.2849248706372,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 62376,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7115471537097,
+      "LONG_WGS84": -79.4666087472418,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 62457,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7428339852155,
+      "LONG_WGS84": -79.2205457818658,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 62490,
+      "OCC_HOUR": 8,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.7399182791619,
+      "LONG_WGS84": -79.245533449063,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 62505,
+      "OCC_HOUR": 11,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "April",
+      "LAT_WGS84": 43.683066420387,
+      "LONG_WGS84": -79.4182569350233,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 62641,
+      "OCC_HOUR": 0,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.6468558859595,
+      "LONG_WGS84": -79.3769441459245,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 63132,
+      "OCC_HOUR": 22,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7346685692218,
+      "LONG_WGS84": -79.600963364575,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 63329,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.7634971560737,
+      "LONG_WGS84": -79.4910422999373,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 63567,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6972960647176,
+      "LONG_WGS84": -79.4427855878446,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 64043,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "August",
+      "LAT_WGS84": 43.7204477458443,
+      "LONG_WGS84": -79.3387610212682,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 64633,
+      "OCC_HOUR": 16,
+      "OCC_DOW": "Saturday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7678229579408,
+      "LONG_WGS84": -79.4714578371009,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 64957,
+      "OCC_HOUR": 23,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.6439791830828,
+      "LONG_WGS84": -79.3886581386073,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 65482,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7424612247053,
+      "LONG_WGS84": -79.3170565647898,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 65552,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.7732359787382,
+      "LONG_WGS84": -79.5213974095827,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 65645,
+      "OCC_HOUR": 6,
+      "OCC_DOW": "Thursday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.6520309939786,
+      "LONG_WGS84": -79.3442614726324,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 65854,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "June",
+      "LAT_WGS84": 43.7285850753729,
+      "LONG_WGS84": -79.4031150396643,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 66239,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7108102552,
+      "LONG_WGS84": -79.4540164374738,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 66463,
+      "OCC_HOUR": 10,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.7567575864424,
+      "LONG_WGS84": -79.5206744113512,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 66660,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.739866979012,
+      "LONG_WGS84": -79.4216356674189,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 66674,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.7578646224932,
+      "LONG_WGS84": -79.3152335709744,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 66996,
+      "OCC_HOUR": 12,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "February",
+      "LAT_WGS84": 43.7688211840552,
+      "LONG_WGS84": -79.5203587127037,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 67378,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "December",
+      "LAT_WGS84": 43.8086306397911,
+      "LONG_WGS84": -79.3111540972469,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 67824,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.7432591737937,
+      "LONG_WGS84": -79.5821063701517,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 68201,
+      "OCC_HOUR": 19,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6521346912383,
+      "LONG_WGS84": -79.3807069451267,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 68939,
+      "OCC_HOUR": 18,
+      "OCC_DOW": "Wednesday",
+      "OCC_MONTH": "October",
+      "LAT_WGS84": 43.7785576955149,
+      "LONG_WGS84": -79.4058114641284,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 69157,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "July",
+      "LAT_WGS84": 43.6750826170976,
+      "LONG_WGS84": -79.394824947275,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 69308,
+      "OCC_HOUR": 17,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.7316153712366,
+      "LONG_WGS84": -79.4155545361943,
+      "VRU": true,
+      "BICYCLE": false
+    },
+    {
+      "index": 69359,
+      "OCC_HOUR": 9,
+      "OCC_DOW": "Monday",
+      "OCC_MONTH": "March",
+      "LAT_WGS84": 43.6994269647665,
+      "LONG_WGS84": -79.4759523661047,
+      "VRU": false,
+      "BICYCLE": false
+    },
+    {
+      "index": 69404,
+      "OCC_HOUR": 14,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6787466911614,
+      "LONG_WGS84": -79.3312353191995,
+      "VRU": true,
+      "BICYCLE": true
+    },
+    {
+      "index": 69437,
+      "OCC_HOUR": 15,
+      "OCC_DOW": "Friday",
+      "OCC_MONTH": "January",
+      "LAT_WGS84": 43.6721237180121,
+      "LONG_WGS84": -79.4139663364017,
+      "VRU": false,
+      "BICYCLE": false
+    }
+  ]
+}

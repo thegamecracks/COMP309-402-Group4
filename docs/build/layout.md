@@ -98,3 +98,12 @@ than the root's. It has no lockfile, `biome.json` or `.gitignore` of its own, be
 the root. `bun run --filter comp309-frontend build` writes the bundle into
 `packages/api/src/comp309/api/frontend/`, which the API serves at `GET /` (`api.md`); the build is
 ignored by git and rebuilt on demand.
+
+## Generated client
+
+`packages/frontend/src/api/` is generated output, not source: `orval.config.ts` and the committed
+`packages/frontend/openapi.json` describe the app's routes, and `bun run --filter comp309-frontend
+orval:generate` rewrites the hooks and the models beside them (`api.md` §Client). The document is
+written by the API itself, so a route or envelope change is made in `packages/api/`, regenerated,
+and committed with the client that consumes it. `orval:vendor` rebuilds `vendored/` from a pinned
+Orval checkout; `packages/frontend/vendored/README.md` owns the provenance and the rebuild steps.

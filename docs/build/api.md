@@ -222,6 +222,15 @@ API and regenerated rather than edited there, and there is no second copy of the
 keep in step. `packages/frontend/src/lib/api.ts` keeps only the node fetch the map still calls by
 hand, plus the unwrapping FastAPI's validation body needs.
 
+The bindings are regenerated with `bun run --filter comp309-frontend orval:generate`. That script
+asks the app for its document (`comp309-api openapi`), writes it to the committed
+`packages/frontend/openapi.json`, and runs Orval over it, so the document a reviewer diffs is the
+one the client was built from and a route change arrives with its generated types in the same
+commit. `orval.config.ts` reads that file beside a live `http://localhost:8000/api/openapi.json`,
+and the Orval build itself is committed under `packages/frontend/vendored/`
+(`packages/frontend/vendored/README.md`) because the published release still emits Solid 1.x
+imports.
+
 The client populates a candidate selector from `GET /api/models`, opening on the first entry of the
 VRU group and showing each candidate's average precision, its interval, and its cutoff. Submitting
 posts to `POST /api/decisions` with the selected id; a "compare all" control

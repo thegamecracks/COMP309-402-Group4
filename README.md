@@ -42,6 +42,12 @@ bun run --filter comp309-frontend build
 uv run comp309-api
 ```
 
+The client's API bindings are generated rather than written: `bun run --filter comp309-frontend
+orval:generate` reads the app's OpenAPI document into `packages/frontend/openapi.json` and rewrites
+`packages/frontend/src/api/`, both of which are committed. A route change is made in
+`packages/api/` and regenerated, not edited in the client. See
+[`docs/build/api.md`](docs/build/api.md) §Client.
+
 ## Layout
 
 | Path                           | What it is          | Run with                                |

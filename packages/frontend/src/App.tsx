@@ -1,13 +1,14 @@
 import { Errored } from '@solidjs/web';
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { useListModels, useListNodes } from './api';
-import type { HTTPValidationError } from './api/model';
+import { useListModels, useListNodes, useListTestRows } from './api';
+import type { HTTPValidationError, SampleRow } from './api/model';
 import CompareTable from './components/CompareTable';
 import ErrorLine from './components/ErrorLine';
 import Field from './components/Field';
 import MapPicker from './components/MapPicker';
 import RequestPreview from './components/RequestPreview';
 import ResultCard from './components/ResultCard';
+import RowDrawer from './components/RowDrawer';
 import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
@@ -58,6 +59,9 @@ const App = () => {
   const [month, setMonth] = createSignal<Month>(MONTHS[0]);
   const [selectedModel, setSelectedModel] = createSignal<string | null>(null);
   const [node, setNode] = createSignal<LatLng | null>(null);
+  const [selectedRow, setSelectedRow] = createSignal<number | null>(null);
+  // Open where there is room beside the map, collapsed where the drawer would cover it.
+  const [drawerOpen, setDrawerOpen] = createSignal(window.innerWidth >= 1024);
 
   // Built once per mount: the formatter is a constant, and constructing it on
   // every slider step would be the expensive part of the label.
@@ -75,6 +79,32 @@ const App = () => {
   const mapData = useListNodes({ query: { retry: false } });
   const nodes = createMemo(() => mapData.data?.data.nodes ?? []);
   const bounds = createMemo(() => mapData.data?.data.bounds ?? null);
+
+  // Fetched on mount rather than on open, so the drawer has something to show the first
+  // time it is opened. The data is read only once the query has settled: this binding
+  // suspends on a pending read and throws on an errored one, which the drawer reports.
+  const rowData = useListTestRows({ query: { retry: false } });
+  const rows = createMemo(() => (rowData.isPending || rowData.isError ? [] : rowData.data.data.rows));
+  const rowCaption = createMemo(() => {
+    if (rowData.isPending || rowData.isError) return 'Held-out test rows';
+    const split = rowData.data.data.test;
+    return `${rows().length} of ${split.rows} held-out rows · sha256 ${split.sha256.slice(0, 8)}`;
+  });
+
+  /**
+   * Fill the form from a held-out row.
+   *
+   * Every input is set, so the request the client already sends on any change is that
+   * row: the coordinates are the row's own rather than a snapped node, because snapping
+   * would move the prediction off the row the labels describe.
+   */
+  const pickRow = (picked: SampleRow) => {
+    setSelectedRow(picked.index);
+    setHour(picked.OCC_HOUR);
+    setDow(parseFrom(DAYS, picked.OCC_DOW));
+    setMonth(parseFrom(MONTHS, picked.OCC_MONTH));
+    setNode({ lat: picked.LAT_WGS84, lng: picked.LONG_WGS84 });
+  };
 
   /** A selection the model can be used on: picked, and inside the trained bounds. */
   const inScope = () => {
@@ -120,8 +150,18 @@ const App = () => {
         </div>
       </header>
       <div class="flex min-h-0 flex-1">
-        <div class="min-w-0 flex-1">
+        <div class="relative min-w-0 flex-1">
           <MapPicker nodes={nodes()} bounds={bounds()} selected={node()} onPick={setNode} />
+          <RowDrawer
+            open={drawerOpen()}
+            onToggle={setDrawerOpen}
+            rows={rows()}
+            loading={rowData.isPending}
+            error={rowData.isError ? errorMessage(rowData.error) : null}
+            caption={rowCaption()}
+            selected={selectedRow()}
+            onPick={pickRow}
+          />
         </div>
         <aside class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-neutral-200 p-4 dark:border-neutral-800">
           <Show when={candidates().length > 0}>

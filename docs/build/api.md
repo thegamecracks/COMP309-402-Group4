@@ -29,9 +29,13 @@ changes with it: the endpoints, the envelopes, and the demo path are the contrac
   `probability` and `decision`; `validate_row` returns the reasons a bundle cannot score a row.
   The models come from `comp309.predictor.evaluation`, so the route's response model and the
   artifact it reads are one definition.
-- `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point; serves the FastAPI app
-  with `uvicorn` on `127.0.0.1:8000`, uvicorn's default, so the client's dev server calls it
-  without an override (ADR 0005).
+- `packages/api/src/comp309/api/cli.py` — the `comp309-api` entry point, a click group with two
+  commands. With no subcommand it serves the FastAPI app with `uvicorn` on `127.0.0.1:8000`,
+  uvicorn's default, so the client's dev server calls it without an override (ADR 0005); it passes
+  `reload=True` over every package directory, so an edit restarts the server during development.
+  `uv run comp309-api openapi` instead prints the OpenAPI document to stdout, which is what
+  regenerates `packages/frontend/openapi.json` (see §Client). Neither command takes a host or port
+  argument: the binding and the `Host` allow-list are fixed (`packages/api/README.md`).
 - Routes that call the pipeline are plain `def`, not `async def`: `predict_proba` is synchronous,
   and an `async` route would block the event loop for every other request while it runs.
 - `packages/frontend/` — the client; `bun run --filter comp309-frontend build` writes the bundle

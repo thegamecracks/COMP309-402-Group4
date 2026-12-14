@@ -1,5 +1,4 @@
 import type { DecisionResult } from '../api/model/decisionResult';
-import type { CandidateDecision } from './contract';
 
 /** One state for the whole submission: no "busy with a stale result" combinations. */
 export type PredictState =
@@ -20,7 +19,7 @@ export const asFailed = (state: PredictState) => (state.kind === 'failed' ? stat
 export type CompareState =
   | { kind: 'idle' }
   | { kind: 'busy' }
-  | { kind: 'done'; decisions: CandidateDecision[] }
+  | { kind: 'done'; decisions: DecisionResult[] }
   | { kind: 'failed'; message: string };
 
 /** The compare run's `done` member as a nullable value, for a keyed `Show`. */

@@ -1,15 +1,12 @@
 import { For, Show } from 'solid-js';
-import type { ManifestModel } from '../api/model';
-import type { CandidateDecision } from '../lib/contract';
+import type { DecisionResult, ManifestModel } from '../api/model';
 import { asCompared, type CompareState } from '../lib/predict-state';
 
 const cell = 'border-b border-neutral-200 px-1 py-0.5 text-left align-top dark:border-neutral-800';
 
-/** How the candidate set votes, or null while the scaffold sends no decisions. */
-const agreement = (decisions: CandidateDecision[]): string | null => {
-  const verdicts = new Set(
-    decisions.map((row) => row.decision).filter((decision): decision is string => decision !== null),
-  );
+/** How the candidate set votes: one verdict, several, or none to report. */
+const agreement = (decisions: DecisionResult[]): string | null => {
+  const verdicts = new Set(decisions.map((row) => row.decision));
   if (verdicts.size === 1) return `All candidates agree: ${[...verdicts][0]}`;
   if (verdicts.size > 1) return 'Candidates disagree.';
   return null;
@@ -38,22 +35,15 @@ const CompareTable = (props: { state: CompareState; candidates: ManifestModel[] 
                 {(row) => (
                   <tr>
                     <td class={cell}>{labelOf(row.model)}</td>
-                    <td class={cell}>{row.decision ?? '—'}</td>
-                    <td class={`${cell} tabular-nums`}>{(row.probability ?? row.value)?.toFixed(3) ?? '—'}</td>
-                    <td class={`${cell} tabular-nums`}>{row.threshold?.toFixed(3) ?? '—'}</td>
+                    <td class={cell}>{row.decision}</td>
+                    <td class={`${cell} tabular-nums`}>{row.probability.toFixed(3)}</td>
+                    <td class={`${cell} tabular-nums`}>{row.threshold.toFixed(3)}</td>
                   </tr>
                 )}
               </For>
             </tbody>
           </table>
           <Show when={agreement(state.decisions)}>{(verdict) => <p class="mt-1 text-sm">{verdict()}</p>}</Show>
-          {/* The scaffold answers one float per candidate; the envelope adds these. */}
-          <Show when={state.decisions.some((row) => row.decision === null)}>
-            <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              The scaffold returns one value per candidate; the decision, probability, and cutoff arrive with the
-              documented envelope.
-            </p>
-          </Show>
         </div>
       )}
     </Show>

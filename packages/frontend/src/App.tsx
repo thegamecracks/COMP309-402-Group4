@@ -10,7 +10,7 @@ import ResultCard from './components/ResultCard';
 import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
-import { getNodes, parseAllDecisions, parseErrorBody } from './lib/api';
+import { getNodes, parseErrorBody } from './lib/api';
 import {
   buildRequest,
   DAYS,
@@ -66,8 +66,8 @@ const App = () => {
   const compareState = createMemo<CompareState>(() => {
     if (compare.isPending) return { kind: 'busy' };
     if (compare.isError) return { kind: 'failed', message: errorMessage(compare.error) };
-    const decisions = parseAllDecisions(compare.data?.data);
-    return decisions ? { kind: 'done', decisions } : { kind: 'idle' };
+    const batch = compare.data?.data;
+    return batch ? { kind: 'done', decisions: batch.decisions } : { kind: 'idle' };
   });
   const busy = () => isBusy(predictState()) || isBusy(compareState());
 

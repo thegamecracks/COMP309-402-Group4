@@ -1,16 +1,14 @@
 /**
- * Speculative helpers for the API responses `docs/build/api.md` promises but the
- * server has not implemented yet.
+ * The one request the app still makes by hand.
  *
- * The generated client in `src/api/` is the current contract and owns the
- * `/api/decisions`, `/api/decisions/all`, and `/api/models` routes. This module
- * only guesses at what the pending `/nodes` payload and the scaffold's
- * `/decisions/all` map will look like, so it can be deleted route by route as
- * Orval starts emitting them.
+ * `src/api/` is generated from `packages/frontend/openapi.json` by Orval and owns
+ * every documented route: `/api/health`, `/api/models`, `/api/nodes`,
+ * `/api/decisions`, and `/api/decisions/all`. This module keeps the node fetch
+ * the map calls until it moves to the generated `useListNodes` hook, plus the
+ * error unwrapping FastAPI's validation body needs.
  */
 
 import type { NodesResponse } from '../api/model';
-import type { CandidateDecision } from './contract';
 import type { LatLng } from './features';
 
 /** A JSON object, so unknown bodies can be narrowed before their fields are read. */
@@ -65,7 +63,7 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
 };
 
 /**
- * Parse `GET /nodes`. Nodes are `{lat, lng}` objects, the shape every other
+ * Parse the `GET /api/nodes` body. Nodes are `{lat, lng}` objects, the shape every other
  * coordinate in the contract uses, under either a bare array or a `{nodes: [...]}`
  * wrapper. Unreadable entries are skipped rather than trusted.
  */
@@ -80,38 +78,5 @@ export const normalizeNodes = (body: unknown): LatLng[] => {
   return points;
 };
 
-/**
- * Parse `POST /decisions/all`. `api.md`'s envelope is
- * `{decisions: [{decision, probability, threshold, model}]}`; the scaffold
- * answers a `{model: {value}}` map, so both are read and the map's rows carry
- * only the raw value. A body that is neither yields `null`.
- */
-export const parseAllDecisions = (body: unknown): CandidateDecision[] | null => {
-  if (!isRecord(body)) return null;
-  const { decisions } = body;
-  if (Array.isArray(decisions)) {
-    return decisions.flatMap((entry) => {
-      if (!isRecord(entry)) return [];
-      const { decision, probability, threshold, model } = entry;
-      if (typeof model !== 'string' || typeof probability !== 'number') return [];
-      return [
-        {
-          model,
-          decision: typeof decision === 'string' ? decision : null,
-          probability,
-          threshold: typeof threshold === 'number' ? threshold : null,
-          value: null,
-        },
-      ];
-    });
-  }
-  const rows = Object.entries(body).flatMap(([model, entry]) =>
-    isRecord(entry) && typeof entry.value === 'number'
-      ? [{ model, decision: null, probability: null, threshold: null, value: entry.value }]
-      : [],
-  );
-  return rows.length > 0 ? rows : null;
-};
-
-/** `GET /nodes`, which Orval now generates a hook for; #34 replaces this helper. */
+/** `GET /nodes`, until the map moves to the generated hook (`src/api/map/map.ts`). */
 export const getNodes = async (): Promise<LatLng[]> => normalizeNodes(await request<NodesResponse>('/nodes'));

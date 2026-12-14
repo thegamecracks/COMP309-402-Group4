@@ -1,33 +1,18 @@
 import { expect, test } from '@rstest/core';
-import { parseAllDecisions } from '../src/lib/api';
+import { normalizeNodes } from '../src/lib/api';
 
-test('reads the documented decisions envelope', () => {
-  expect(
-    parseAllDecisions({
-      decisions: [
-        { decision: 'VRU', probability: 0.72, threshold: 0.55, model: 'vru-lr-smote' },
-        { decision: 'not VRU', probability: 0.31, threshold: 0.08, model: 'vru-dt-none' },
-      ],
-    }),
-  ).toEqual([
-    { model: 'vru-lr-smote', decision: 'VRU', probability: 0.72, threshold: 0.55, value: null },
-    { model: 'vru-dt-none', decision: 'not VRU', probability: 0.31, threshold: 0.08, value: null },
+test('reads the documented nodes envelope', () => {
+  expect(normalizeNodes({ nodes: [{ lat: 43.586487, lng: -79.540454 }] })).toEqual([
+    { lat: 43.586487, lng: -79.540454 },
   ]);
-  expect(parseAllDecisions({ decisions: [] })).toEqual([]);
+  expect(normalizeNodes([{ lat: 43.5, lng: -79.5 }])).toEqual([{ lat: 43.5, lng: -79.5 }]);
 });
 
-test('reads the scaffold map as one value per candidate', () => {
-  expect(parseAllDecisions({ model_1: { value: 0.4 }, model_2: { value: 0.6 } })).toEqual([
-    { model: 'model_1', decision: null, probability: null, threshold: null, value: 0.4 },
-    { model: 'model_2', decision: null, probability: null, threshold: null, value: 0.6 },
-  ]);
+test('skips unreadable entries rather than trusting them', () => {
+  expect(normalizeNodes({ nodes: [{ lat: 43.5 }, null, 'node', { lat: 43.5, lng: '79.5' }] })).toEqual([]);
 });
 
-test('skips malformed rows and rejects bodies with no rows', () => {
-  expect(parseAllDecisions({ decisions: [{ decision: 'VRU' }, { model: 'a', probability: 0.2 }] })).toEqual([
-    { model: 'a', decision: null, probability: 0.2, threshold: null, value: null },
-  ]);
-  expect(parseAllDecisions(null)).toBeNull();
-  expect(parseAllDecisions({ decisions: 'nope' })).toBeNull();
-  expect(parseAllDecisions({ model_1: {} })).toBeNull();
+test('treats a body that is not a node list as no nodes', () => {
+  expect(normalizeNodes(null)).toEqual([]);
+  expect(normalizeNodes({ nodes: 'nope' })).toEqual([]);
 });

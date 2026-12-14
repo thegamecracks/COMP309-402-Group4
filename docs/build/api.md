@@ -17,8 +17,9 @@ changes with it: the endpoints, the envelopes, and the demo path are the contrac
   `imblearn.pipeline.Pipeline` (or scikit-learn's, for a candidate without a sampler).
 - `packages/api/src/comp309/api/routers/` — one module per domain, each owning the pydantic models
   for the requests and responses it serves. The OpenAPI document and `/api/docs` are generated from
-  those models, and `packages/frontend/src/lib/contract.ts` is the hand-written counterpart for the
-  routes the generated client does not cover yet, so a change lands in both. The registry's models
+  those models. `packages/frontend/src/api/` is generated from that document by Orval, so the
+  client's request and response types are the routers' own models rather than a hand-written copy
+  (§Client). The registry's models
   come from `comp309.predictor.evaluation` rather than being restated here, because the manifest
   they describe is written by the predictor and the wire shape must not drift from it.
 - `packages/api/src/comp309/api/registry.py` — the accessor over `app.state.registry`, and the
@@ -213,6 +214,13 @@ for the map (#20). It is a member of the root Bun workspace rather than the uv o
 installed from the root: `bun install` once, then `bun run --filter comp309-frontend build` to
 produce the bundle in `packages/api/src/comp309/api/frontend/`, which the API serves at `GET /`.
 When that bundle is absent, the app logs a warning and serves only the API routes.
+
+The client's requests go through `packages/frontend/src/api/`, which Orval generates from the app's
+OpenAPI document: one hook per route, with the request and response types taken from the routers'
+pydantic models. That directory is generated output, so a route or envelope change is made in the
+API and regenerated rather than edited there, and there is no second copy of the wire shapes to
+keep in step. `packages/frontend/src/lib/api.ts` keeps only the node fetch the map still calls by
+hand, plus the unwrapping FastAPI's validation body needs.
 
 The client populates a candidate selector from `GET /api/models`, opening on the first entry of the
 VRU group and showing each candidate's average precision, its interval, and its cutoff. Submitting

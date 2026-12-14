@@ -11,10 +11,11 @@ has the trade-off and what it costs the graded deployment item. Nothing below th
 changes with it: the endpoints, the envelopes, and the demo path are the contract.
 
 - `packages/api/src/comp309/api/app.py` — FastAPI app; `create_app(models_dir=...)` takes the
-  directory it serves from and loads `models/manifest.json` and every `models/<candidate>.pkl` in
-  its lifespan, **once** at startup rather than per request, into `app.state.registry`. Each file
-  unpickles into a `ModelBundle` (`pipeline.md`) whose `pipeline` is the fitted
-  `imblearn.pipeline.Pipeline` (or scikit-learn's, for a candidate without a sampler).
+  directory it serves from and loads `models/manifest.json`, every `models/<candidate>.pkl`, and
+  `models/test-rows.json` in its lifespan, **once** at startup rather than per request, into
+  `app.state.registry`. Each pickle unpickles into a `ModelBundle` (`pipeline.md`) whose `pipeline`
+  is the fitted `imblearn.pipeline.Pipeline` (or scikit-learn's, for a candidate without a
+  sampler); the rows load through the same schema stage 6 wrote them with.
 - `packages/api/src/comp309/api/routers/` — one module per domain, each owning the pydantic models
   for the requests and responses it serves. The OpenAPI document and `/api/docs` are generated from
   those models. `packages/frontend/src/api/` is generated from that document by Orval, so the
@@ -54,6 +55,7 @@ restated on the serving side.
 | `GET`  | `/api/health`        | `{"status": "ok", "models": 17}` — first thing the demo hits                                |
 | `GET`  | `/api/models`        | The candidate registry: ids, labels, algorithms, tiers, encodings, cutoffs, and scores      |
 | `GET`  | `/api/nodes`         | The bundle's snap nodes and trained bounding box, so the map needs no second copy of either |
+| `GET`  | `/api/test-rows`     | The sample of held-out rows the client offers, with both of their true labels               |
 | `POST` | `/api/decisions`     | One candidate's decision for one row                                                        |
 | `POST` | `/api/decisions/all` | Every served candidate's decision for the same row                                          |
 
@@ -186,6 +188,42 @@ named by compass direction; the values are unrounded, because a comparison again
 would reject a point the API accepts. The client draws no region and accepts no click until this
 response arrives.
 
+`GET /api/test-rows` returns the artifact stage 6 writes, so a client can predict a row the model
+never saw and read the decision beside the row's own label:
+
+```json
+{
+  "test": { "rows": 69983, "sha256": "<the digest stage 4 locked>", "labels": { "VRU": {}, "BICYCLE": {} } },
+  "seed": 42,
+  "sampled": 250,
+  "rows": [
+    {
+      "index": 340,
+      "OCC_HOUR": 20,
+      "OCC_DOW": "Tuesday",
+      "OCC_MONTH": "May",
+      "LAT_WGS84": 43.6660597051634,
+      "LONG_WGS84": -79.3850327474512,
+      "VRU": true,
+      "BICYCLE": true
+    }
+  ]
+}
+```
+
+`test` is the same object `GET /api/models` returns, so a client captions the table with the
+digest its scores were measured on without a second request. `index` is the row's position in the
+locked test partition and `rows` is ordered by it. The five feature fields are
+`POST /api/decisions/all`'s own, so a row copies into a request unchanged; `EVENT_UNIQUE_ID` is
+not on the wire, because an offence number is a lookup key nothing here needs (`dataset.md`
+§3.3). The labels are booleans keyed by the manifest's label names, so a client compares a
+candidate's `label` against the row rather than parsing a decision string.
+
+The sample is drawn once by stage 6 rather than sampled per request: 250 rows, half of them VRU
+positive, because VRU is 4.6% positive on the split and an unbiased draw would bury the rows worth
+showing. There is no query parameter and no paging — the whole sample arrives in one response and
+the client filters it.
+
 ## Validation
 
 - The request's shape is FastAPI's: a missing, mistyped, boolean, or unknown field is `422` with
@@ -205,13 +243,20 @@ response arrives.
   rather than a crash.
 - A manifest that names a bundle the directory does not hold, or a bundle that will not unpickle,
   stops startup: the app would otherwise serve part of the matrix as if it were the whole one.
+- A missing `models/test-rows.json`, or one whose `test` block disagrees with the manifest's, stops
+  startup for the same reason: the matrix would be served while the table captioned by it was
+  empty, or would offer rows from a partition the scores were never measured on. A missing
+  manifest is still the lenient case above, so an unevaluated checkout reports `503` rather than
+  crashing.
 - Any unexpected exception returns FastAPI's default `500` with a message and no stack trace.
 
 ## Serialization
 
-Stage 5 pickles each candidate. Stage 6 scores every bundle on the locked test set and writes two
-files: `models/evaluation.json`, its own record of all seventeen candidates, and
-`models/manifest.json`, the served subset in the shape above. The manifest carries each candidate's
+Stage 5 pickles each candidate. Stage 6 scores every bundle on the locked test set and writes the
+served artifacts: `models/evaluation.json`, its own record of all seventeen candidates,
+`models/manifest.json`, the served subset in the shape above, and `models/test-rows.json`, the
+sample of the split those scores describe, drawn with the split's own seed so a rerun rewrites it
+identically. The manifest carries each candidate's
 cutoff, because the API cannot decide without it and a sidecar file could fall out of step with a
 refit; the bundle does not, because the cutoff is a per-candidate measurement rather than a
 property of the training matrix. The app loads both through
@@ -251,6 +296,17 @@ repository carries. `orval.config.ts` reads that file beside a live
 `packages/frontend/vendored/` (`packages/frontend/vendored/README.md`) because the published release
 still emits Solid 1.x imports.
 
+The client's left edge carries the held-out rows in a drawer that floats over the map rather than
+resizing it, because Leaflet measures its container once and would keep drawing at the old width.
+The rows are fetched once on mount, so the first open is instant. Clicking a row fills the hour,
+day, month, and the row's own coordinates — never a snapped node, which would move the prediction
+off the row the labels describe — and the request that any input change already sends is that row.
+The right panel then heads with the row's labels and the selected candidate's decision, marked
+`✔` or `✗`, and the compare table marks every candidate against the label it predicts. Both marks
+stand only while the request still carries the row's five values: every edit to the inputs clears
+the selection, and the panel compares the fields rather than trusting the click. Switching
+candidate keeps the row and moves which label is being answered for, because a row carries both.
+
 The client populates a candidate selector from `GET /api/models`, opening on the first entry of the
 VRU group and showing each candidate's average precision, its interval, and its cutoff. There is no
 submit control: every input feeds one row, and the client posts it to `POST /api/decisions/all`
@@ -285,13 +341,16 @@ shows the decision beside the row's true label.
 
 1. `bun run --filter comp309-frontend build`, then `uv run comp309-api`, both from the root;
    `GET /api/health`.
-2. Load `GET /` and click a training intersection inside the blue box; the panel predicts for the
-   top-ranked VRU candidate without a submit step. Show the decision, its probability, and the
-   cutoff it was taken at.
+2. Open the row drawer, filter it to VRU positives, and click a row: the panel predicts for the
+   top-ranked VRU candidate without a submit step, shows the row's true labels, and marks whether
+   the answer matched. Show the decision, its probability, and the cutoff it was taken at.
 3. Switch the selector to a second candidate. The card moves to that candidate's row of the same
-   batch, with no new request, and the table shows where the candidates disagree.
-4. Drag the hour slider and watch the panel follow, then read the matrix's agreements and
-   disagreements for the new row.
-5. Replay the same row with `curl` against `POST /api/decisions` to show the JSON contract, and open
+   batch, with no new request, and the table's marks show where the matrix agrees with the row and
+   where it does not.
+4. Click a second row and watch the panel follow; then drag the hour slider to show the expected
+   answer disappear, because the inputs no longer describe that row.
+5. Click a training intersection inside the blue box, which is the same path for a row nobody has
+   held out.
+6. Replay the same row with `curl` against `POST /api/decisions` to show the JSON contract, and open
    `GET /api/docs` to show the same contract generated from the app's models.
-6. Close on the scores in `models/comparison.md` matching what was just demonstrated.
+7. Close on the scores in `models/comparison.md` matching what was just demonstrated.

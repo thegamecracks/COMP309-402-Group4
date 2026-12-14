@@ -19,7 +19,7 @@ data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see datas
                   (with each candidate's served cutoff, selected out of fold)
   → 6 evaluate    test.* through every bundle → figures/evaluate/<candidate>/{confusion,roc}.png ,
                   figures/evaluate/roc-<label>.png , models/comparison.md ,
-                  models/manifest.json , models/evaluation.json
+                  models/manifest.json , models/evaluation.json , models/test-rows.json
   → 7 serve       comp309.predictor.serving loads the manifest and every bundle; comp309.api serves them (api.md)
 ```
 
@@ -109,6 +109,10 @@ notebook, figure script, or API handler applies a transform outside it.
 - `packages/predictor/src/comp309/predictor/threshold.py` — the served-cutoff rule stage 5 applies:
   the F1 scan over out-of-fold probabilities, with a tie broken toward the lower cutoff, and the
   score a cutoff reports.
+- `packages/predictor/src/comp309/predictor/rows.py` — the sample of the locked test partition
+  the client offers as held-out rows: the `SampleRow` and `TestRows` documents stage 6 writes to
+  `models/test-rows.json`, the stratified draw, and the reader the registry loads it through. The
+  rows travel beside the manifest because `data/processed/` is not shipped (`api.md` §Rows).
 - `packages/predictor/src/comp309/predictor/serving.py` — stage 7's half of the predictor: it
   turns a `models/` directory into a `Registry` of `ServedModel`s and refuses one that is not
   servable, so the API imports a loader rather than owning one (§Conventions).
@@ -129,7 +133,7 @@ notebook, figure script, or API handler applies a transform outside it.
   (`../submission.md`); if it has to be ignored, `uv run comp309-predictor --all` rebuilds it
   before the demo (C4). `data/processed/` holds `clean.*`, `features.*`, `train.*`, `test.*`, and
   `split_stats.json`; `models/` holds one bundle per candidate plus `metrics.json`,
-  `comparison.md`, `manifest.json`, and `evaluation.json`. `data/processed/` and
+  `comparison.md`, `manifest.json`, `evaluation.json`, and `test-rows.json`. `data/processed/` and
   `figures/` are ignored, and the figures an iteration shows come from a fresh run (C5).
 
 ## Conventions
@@ -158,15 +162,18 @@ notebook, figure script, or API handler applies a transform outside it.
   per-candidate measurement, so it travels in `metrics.json` and reaches the API through the
   manifest.
 - Serving loads through the predictor. `comp309.predictor.serving.load_registry` is the one
-  definition of a servable directory: the manifest names a bundle per candidate, nothing else sits
-  in `models/`, and every bundle was fitted on the same matrix. A `ServedModel` pairs a manifest
+  definition of a servable directory: the manifest names a bundle per candidate, no pickle nothing
+  names sits beside them, every bundle was fitted on the same matrix, and the row sample describes
+  the split the manifest's scores were measured on. A `ServedModel` pairs a manifest
   row with its bundle and is what answers a request, and `validate_row` is the one place the
   accepted values are applied. The API holds no loader and no transform of its own.
-- Stage 6 writes two artifacts and no third copy of a winner. `models/evaluation.json` is its own
-  record of every candidate — the encoding ablation included, with confusion counts, bootstrap intervals,
-  degenerate pairs, and feature importances — and `models/manifest.json` is the served subset
-  derived from it in the shape `api.md` fixes. A winner is named in `comparison.md` from the
-  measured table rather than copied to a pickle.
+- Stage 6 writes the served artifacts and no third copy of a winner. `models/evaluation.json` is
+  its own record of every candidate — the encoding ablation included, with confusion counts,
+  bootstrap intervals, degenerate pairs, and feature importances — and `models/manifest.json` is the
+  served subset derived from it in the shape `api.md` fixes. `models/test-rows.json` carries the
+  sample of the split those scores describe, drawn with the split's own seed so a rerun rewrites it
+  identically. A winner is named in `comparison.md` from the measured table rather than copied to a
+  pickle.
 - Preprocessing that must travel with the model (encoders, scaler, imputer, sampler) lives inside
   the bundle's `Pipeline` and is pickled with it, so the API never reimplements the transforms. The
   section above is the rule, not a suggestion: a stage that cleans with pandas and hands a matrix

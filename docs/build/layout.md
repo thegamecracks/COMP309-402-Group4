@@ -76,7 +76,7 @@ artifacts are rebuilt by re-running the stage that writes them (C5). `data/proce
 `features.*` are inspection snapshots for exploration and the iteration evidence; `train.*` and
 `test.*` are the locked split and `split_stats.json` records its counts. Stages 5–6 read only
 `train.*` and `test.*` (`pipeline.md`). `models/` holds one bundle per candidate, plus
-`metrics.json`, `comparison.md`, `manifest.json`, and `evaluation.json`.
+`metrics.json`, `comparison.md`, `manifest.json`, `evaluation.json`, and `test-rows.json`.
 
 ## notebooks/
 

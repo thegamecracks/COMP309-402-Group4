@@ -13,6 +13,7 @@ import ThemeSwitch from './components/ThemeSwitch';
 import { getNodes, parseErrorBody } from './lib/api';
 import {
   buildRequest,
+  createHourFormatter,
   DAYS,
   type Day,
   HOURS_PER_DAY,
@@ -48,6 +49,10 @@ const App = () => {
   const [nodes, setNodes] = createSignal<LatLng[]>([]);
   const [selectedModel, setSelectedModel] = createSignal<string | null>(null);
   const [node, setNode] = createSignal<LatLng | null>(null);
+
+  // Built once per mount: the formatter is a constant, and constructing it on
+  // every slider step would be the expensive part of the label.
+  const clock = createMemo(() => createHourFormatter());
 
   // The manifest is ordered by test average precision within each label, so the
   // first entry is the best-scoring candidate and needs no default to name it.
@@ -143,13 +148,14 @@ const App = () => {
           </Show>
           <Field label="Hour">
             <span class="flex items-center gap-2">
-              <span class="w-7 text-right tabular-nums">{hour()}</span>
+              <span class="w-14 whitespace-nowrap text-right tabular-nums">{clock().formatHour(hour())}</span>
               <input
                 type="range"
                 min="0"
                 max={HOURS_PER_DAY - 1}
                 step="1"
                 value={hour()}
+                aria-valuetext={clock().formatHour(hour())}
                 onInput={(e) => setHour(e.currentTarget.valueAsNumber)}
               />
             </span>

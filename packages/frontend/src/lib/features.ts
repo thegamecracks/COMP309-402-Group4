@@ -26,6 +26,30 @@ export type Month = (typeof MONTHS)[number];
 
 export const HOURS_PER_DAY = 24;
 
+export interface HourFormatter {
+  formatter: Intl.DateTimeFormat;
+  formatHour: (hour: number) => string;
+}
+
+/**
+ * Clock labels for one locale: "12 AM" through "11 PM" where the locale runs a
+ * 12-hour clock, "00" through "23" where it doesn't. The hour cycle is the
+ * locale's to choose; only the label is localized, and `buildRequest` still
+ * sends the 24-hour number.
+ *
+ * `locale` defaults to the browser's and exists for tests, which pin it so they
+ * never read the machine's locale. Callers that hold the result across renders
+ * build it once — constructing an `Intl.DateTimeFormat` is the expensive part.
+ */
+export const createHourFormatter = (locale?: string): HourFormatter => {
+  // A UTC date keeps the label off the machine's own zone and DST rules.
+  const formatter = new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone: 'UTC' });
+  return {
+    formatter,
+    formatHour: (hour) => formatter.format(new Date(Date.UTC(2000, 0, 1, hour))),
+  };
+};
+
 /**
  * Trained coordinate bounds, mirroring dataset.md §3.6: the API rejects posted
  * coordinates outside this box, so the map draws it. The bundle's own bounds are

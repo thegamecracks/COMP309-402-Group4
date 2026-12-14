@@ -56,10 +56,10 @@ restated on the serving side.
 | `POST` | `/api/decisions`     | One candidate's decision for one row                                                      |
 | `POST` | `/api/decisions/all` | Every served candidate's decision for the same row                                        |
 
-FastAPI also serves the OpenAPI description at `GET /api/openapi.json` and an interactive page at
-`GET /api/docs`. Both are generated from the routers' pydantic models, so they are not rows in the
-table above; this file remains the written contract and the one a change is reviewed against
-(ADR 0005).
+FastAPI also serves the OpenAPI description at `GET /api/openapi.json`, an interactive page at
+`GET /api/docs`, and the same description rendered by ReDoc at `GET /api/redoc`. All three are
+generated from the routers' pydantic models, so they are not rows in the table above; this file
+remains the written contract and the one a change is reviewed against (ADR 0005).
 
 `GET /api/models` returns:
 

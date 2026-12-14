@@ -44,9 +44,9 @@ the pipeline and the API rather than pitching a result. No slides.
 1. What the dataset is and what the label means (`data/dataset.md` §3.2).
 2. The pipeline from `data/raw/` to a pickled `Pipeline` (`build/pipeline.md`), with one stage run
    live.
-3. The API: `GET /api/health`, `GET /api/models`, one row through the client, the same row through a second
-   candidate and through "compare all", a raw replay with `curl`, then a handful of held-out rows
-   read against their true labels (`build/api.md`).
+3. The API: `GET /api/health`, `GET /api/models`, one row through the client, a second candidate's
+   row from the same batch, a raw replay with `curl`, then a handful of held-out rows read against
+   their true labels (`build/api.md`).
 4. The scores in `models/comparison.md`, which candidate is recommended for each label, and why
    (ADR 0007), including the cutoff each one serves at and what a stricter precision policy would
    cost (ADR 0010).

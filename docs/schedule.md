@@ -57,8 +57,8 @@ for it, not merely exist.
 ## G4: deployment working
 
 - API scores held-out test rows through `POST /api/decisions` and `/api/decisions/all`; the client in
-  `packages/frontend/` lets a user pick a candidate or compare all, and builds from a clean
-  checkout.
+  `packages/frontend/` predicts for any picked row as its inputs change and shows every candidate's
+  verdict side by side, and builds from a clean checkout.
 - `docs/build/api.md` matches what the app actually does.
 
 ## G5: rehearsal

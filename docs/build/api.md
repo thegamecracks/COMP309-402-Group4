@@ -236,7 +236,10 @@ OpenAPI document: one hook per route, with the request and response types taken 
 pydantic models. That directory is generated output, so a route or envelope change is made in the
 API and regenerated rather than edited there, and there is no second copy of the wire shapes to
 keep in step. `packages/frontend/src/lib/api.ts` keeps only the unwrapping FastAPI's validation
-body needs; every request goes through the generated hooks.
+body needs. The one place a request does not go through a generated hook is the decision request:
+`src/lib/use-auto-predict.ts` wraps the generated `makeDecisionWithAllModels` call in a `useQuery`,
+because the row has to be re-fetched on a key change rather than fired as a mutation. The wire call,
+URL, and body are still the generated ones.
 
 The bindings are regenerated with `bun run --filter comp309-frontend orval:generate`. That script
 asks the app for its document (`comp309-api openapi`), writes it to
@@ -249,15 +252,21 @@ repository carries. `orval.config.ts` reads that file beside a live
 still emits Solid 1.x imports.
 
 The client populates a candidate selector from `GET /api/models`, opening on the first entry of the
-VRU group and showing each candidate's average precision, its interval, and its cutoff. Submitting
-posts to `POST /api/decisions` with the selected id; a "compare all" control
-posts the same row to `POST /api/decisions/all` and shows each candidate's decision, probability,
-and cutoff side by side, so a disagreement reads as a difference in operating point rather than as
-a bug. A click on the map is snapped to the nearest of the nodes `GET /api/nodes` returns, and the
-blue box around them is the `bounds` from the same response, so the region the map draws is the one
-the API validates against. The bundle contains training nodes that meet the
-[minimum collision count](modeling.md#map-snap-threshold), so the pin lands on a training
-intersection and the client posts that node's coordinates.
+VRU group and showing each candidate's average precision, its interval, and its cutoff. There is no
+submit control: every input feeds one row, and the client posts it to `POST /api/decisions/all`
+whenever it changes, so the map, the hour slider, and both selects all update the panel. A leading
+request goes out immediately and changes inside a 250 ms window are coalesced into one trailing
+request carrying the newest values, so dragging the slider sends nothing until it stops; at most one
+request is in flight, and a row changed mid-flight is sent when that request settles. The response
+carries every candidate's decision, probability, and cutoff, so the table reads side by side and
+the card above it is the selected candidate's row from the same batch — switching candidates sends
+no request and the two can never disagree. The previous batch stays on screen, dimmed, while the
+next request is in flight. `POST /api/decisions` is not called by the client; the demo shows it with
+`curl` and `packages/api/tests/test_decisions.py` covers it. A click on the map is snapped to the
+nearest of the nodes `GET /api/nodes` returns, and the blue box around them is the `bounds` from the
+same response, so the region the map draws is the one the API validates against. The bundle contains
+training nodes that meet the [minimum collision count](modeling.md#map-snap-threshold), so the pin
+lands on a training intersection and the client posts that node's coordinates.
 
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
 because it is one process and one URL to show. For development the two halves run
@@ -276,11 +285,13 @@ shows the decision beside the row's true label.
 
 1. `bun run --filter comp309-frontend build`, then `uv run comp309-api`, both from the root;
    `GET /api/health`.
-2. Load `GET /` and submit one test row through the client with the top-ranked VRU candidate; show
-   the response.
-3. Switch the selector to a second candidate and submit the same row; show that the decision or
-   probability moves.
-4. Use "compare all" on the same row and read the matrix's agreements and disagreements.
+2. Load `GET /` and click a training intersection inside the blue box; the panel predicts for the
+   top-ranked VRU candidate without a submit step. Show the decision, its probability, and the
+   cutoff it was taken at.
+3. Switch the selector to a second candidate. The card moves to that candidate's row of the same
+   batch, with no new request, and the table shows where the candidates disagree.
+4. Drag the hour slider and watch the panel follow, then read the matrix's agreements and
+   disagreements for the new row.
 5. Replay the same row with `curl` against `POST /api/decisions` to show the JSON contract, and open
    `GET /api/docs` to show the same contract generated from the app's models.
 6. Close on the scores in `models/comparison.md` matching what was just demonstrated.

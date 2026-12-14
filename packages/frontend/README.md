@@ -19,6 +19,10 @@ bun run --filter comp309-frontend preview
 # Tests:
 bun run --filter comp309-frontend lint
 bun run --filter comp309-frontend test
+bun run --filter comp309-frontend typecheck
+# Generated client:
+bun run --filter comp309-frontend orval:generate
+bun run --filter comp309-frontend orval:vendor
 # Formatting, shared with the rest of the repository:
 bun run check
 bun run format
@@ -35,9 +39,12 @@ clients share one base URL and the bundle needs no URL config in production. Set
 to override either mode; the build defaults to relative paths because the FastAPI app serves the
 bundle from its own origin (see `docs/build/api.md`).
 
-The decision and model-list calls come from the generated client in `src/api/`; `src/lib/api.ts` is
-the speculative hand-written client for the `/api/nodes` response and the pending `/api/models` envelope,
-because those routes are not in the API's OpenAPI document yet.
+Every call the client makes comes from the generated client in `src/api/`: Orval builds it from the
+API's OpenAPI document, which `orval:generate` writes to the committed `openapi.json` before
+regenerating the hooks and models. Those files are generated, so a route or envelope change is made
+in `packages/api/` and regenerated here rather than edited by hand. `src/lib/api.ts` is the one
+hand-written request left — the node list the map fetches — plus the unwrapping FastAPI's
+validation body needs.
 
 ## Vendored Orval
 

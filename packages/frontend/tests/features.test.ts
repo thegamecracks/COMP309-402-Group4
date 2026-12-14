@@ -9,6 +9,7 @@ import {
   inBounds,
   MONTHS,
   parseFrom,
+  sameRequest,
 } from '../src/lib/features';
 
 test('parseFrom returns the matching name or falls back to the first', () => {
@@ -100,4 +101,16 @@ test('parseErrorBody flattens the validation envelope', () => {
   });
   expect(parseErrorBody({ message: 'boom' })).toEqual({});
   expect(parseErrorBody(null)).toEqual({});
+});
+
+test('sameRequest compares the five feature values, not object identity', () => {
+  const row = buildRequest(17, 'Wednesday', 'September', { lat: 43.6532, lng: -79.3832 });
+
+  expect(sameRequest(row, buildRequest(17, 'Wednesday', 'September', { lat: 43.6532, lng: -79.3832 }))).toBe(true);
+  expect(sameRequest(row, { ...row })).toBe(true);
+  expect(sameRequest(row, buildRequest(18, 'Wednesday', 'September', { lat: 43.6532, lng: -79.3832 }))).toBe(false);
+  expect(sameRequest(row, buildRequest(17, 'Thursday', 'September', { lat: 43.6532, lng: -79.3832 }))).toBe(false);
+  expect(sameRequest(row, buildRequest(17, 'Wednesday', 'October', { lat: 43.6532, lng: -79.3832 }))).toBe(false);
+  expect(sameRequest(row, buildRequest(17, 'Wednesday', 'September', { lat: 43.6533, lng: -79.3832 }))).toBe(false);
+  expect(sameRequest(row, buildRequest(17, 'Wednesday', 'September', { lat: 43.6532, lng: -79.3833 }))).toBe(false);
 });

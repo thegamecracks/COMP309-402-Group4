@@ -65,6 +65,19 @@ export const inBounds = (point: LatLng, bounds: MapBounds): boolean =>
 export const parseFrom = <T extends string>(values: readonly T[], value: string): T =>
   values.find((v) => v === value) ?? values[0];
 
+/**
+ * Whether two rows carry the same five feature values.
+ *
+ * `buildRequest` returns a fresh object on every read, so the auto-run hook compares
+ * fields rather than identity: re-picking the same intersection is not a new row.
+ */
+export const sameRequest = (a: ComparisonRequest, b: ComparisonRequest): boolean =>
+  a.OCC_HOUR === b.OCC_HOUR &&
+  a.OCC_DOW === b.OCC_DOW &&
+  a.OCC_MONTH === b.OCC_MONTH &&
+  a.LAT_WGS84 === b.LAT_WGS84 &&
+  a.LONG_WGS84 === b.LONG_WGS84;
+
 /** One flat object of feature name → value, in the bundle's feature order. */
 export const buildRequest = (hour: number, dow: Day, month: Month, node: LatLng): ComparisonRequest => ({
   OCC_HOUR: hour,

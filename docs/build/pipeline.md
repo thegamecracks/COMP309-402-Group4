@@ -83,8 +83,20 @@ notebook, figure script, or API handler applies a transform outside it.
   document inherits, and the deterministic writer.
 - `packages/predictor/src/comp309/predictor/columns.py` — the dataset's column names: the
   cleaned file's schema, the five model inputs, and the row key stage 4 joins on.
+- `packages/predictor/src/comp309/predictor/data.py` — where the committed snapshot is and how a
+  stage loads it, resolved from the working directory rather than from the module's location.
+- `packages/predictor/src/comp309/predictor/label.py` — ADR 0001's exclusion rule and label
+  derivation, written once because stage 1 computes its rates on the frame stage 2 writes.
+- `packages/predictor/src/comp309/predictor/transformers.py` — the stateless steps the stages and
+  the fitted `Pipeline` share (`CollisionCleaner`, `CyclicTimeEncoder`). Nothing here learns a
+  statistic: imputing, encoding, and scaling are fitted in stage 5, after the split.
+- `packages/predictor/src/comp309/predictor/model.py` — the artifact the stages write and the API
+  loads: `ModelBundle` (the fitted `Pipeline` plus the features, categories, bounds, and nodes it
+  was fitted on) and the `Node` and `Bounds` types it carries.
 - `packages/predictor/src/comp309/predictor/execution.py` — the worker and thread limits stages
   5 and 6 run under, and the `pinned()` context that applies both halves of the pin.
+- `packages/predictor/src/comp309/predictor/figures.py` — the figure style stages 1 and 6 share,
+  so an exploration figure and an evaluation figure cannot be told apart by their styling.
 - `packages/predictor/src/comp309/predictor/report.py` — stage 6's renderers and markdown,
   beside `figures.py`; `evaluation.py` holds the schema, metrics, and bootstrap the report
   reads, so the API imports the wire schema without loading matplotlib.
@@ -97,6 +109,9 @@ notebook, figure script, or API handler applies a transform outside it.
 - `packages/predictor/src/comp309/predictor/threshold.py` — the served-cutoff rule stage 5 applies:
   the F1 scan over out-of-fold probabilities, with a tie broken toward the lower cutoff, and the
   score a cutoff reports.
+- `packages/predictor/src/comp309/predictor/serving.py` — stage 7's half of the predictor: it
+  turns a `models/` directory into a `Registry` of `ServedModel`s and refuses one that is not
+  servable, so the API imports a loader rather than owning one (§Conventions).
 - `packages/predictor/src/comp309/predictor/cli.py` — the `comp309-predictor` entry point:
 
   ```sh

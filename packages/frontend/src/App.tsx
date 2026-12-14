@@ -4,6 +4,7 @@ import { useListModels, useListNodes, useListTestRows } from './api';
 import type { HTTPValidationError, SampleRow } from './api/model';
 import CompareTable from './components/CompareTable';
 import ErrorLine from './components/ErrorLine';
+import ExpectedAnswer from './components/ExpectedAnswer';
 import Field from './components/Field';
 import MapPicker from './components/MapPicker';
 import RequestPreview from './components/RequestPreview';
@@ -26,6 +27,7 @@ import {
   type Month,
   parseFrom,
 } from './lib/features';
+import { rowMatches } from './lib/rows';
 import { useAutoPredict } from './lib/use-auto-predict';
 import './App.css';
 
@@ -91,6 +93,12 @@ const App = () => {
     return `${rows().length} of ${split.rows} held-out rows · sha256 ${split.sha256.slice(0, 8)}`;
   });
 
+  /** The row the inputs were last filled from, or null once they have been edited. */
+  const row = createMemo(() => {
+    const index = selectedRow();
+    return index === null ? null : (rows().find((candidate) => candidate.index === index) ?? null);
+  });
+
   /**
    * Fill the form from a held-out row.
    *
@@ -104,6 +112,12 @@ const App = () => {
     setDow(parseFrom(DAYS, picked.OCC_DOW));
     setMonth(parseFrom(MONTHS, picked.OCC_MONTH));
     setNode({ lat: picked.LAT_WGS84, lng: picked.LONG_WGS84 });
+  };
+
+  /** A point picked on the map, which is a row of its own rather than the row last filled. */
+  const pickPoint = (point: LatLng) => {
+    setSelectedRow(null);
+    setNode(point);
   };
 
   /** A selection the model can be used on: picked, and inside the trained bounds. */
@@ -126,6 +140,26 @@ const App = () => {
   const result = useAutoPredict(request);
   const batch = result.batch;
   const updating = () => result.isFetching() && batch() !== null;
+
+  // The candidate the panel answers for, and its decision from the batch already on
+  // screen: switching candidates sends no request, so the card and the table cannot
+  // disagree about the row.
+  const candidate = createMemo(() => candidates().find((entry) => entry.id === model()) ?? null);
+  const decision = createMemo(() => {
+    const current = batch();
+    return current === null ? null : (rowFor(current.decisions, model())?.decision ?? null);
+  });
+
+  /**
+   * The row whose labels are the expected answer, or null once the inputs have moved off
+   * it. Every edit clears the selection, so this is the second guard: a row is never
+   * compared against a request it did not produce.
+   */
+  const expected = createMemo(() => {
+    const current = row();
+    const sent = request();
+    return current !== null && sent !== null && rowMatches(current, sent) ? current : null;
+  });
 
   const locationText = () => {
     const point = node();
@@ -151,7 +185,7 @@ const App = () => {
       </header>
       <div class="flex min-h-0 flex-1">
         <div class="relative min-w-0 flex-1">
-          <MapPicker nodes={nodes()} bounds={bounds()} selected={node()} onPick={setNode} />
+          <MapPicker nodes={nodes()} bounds={bounds()} selected={node()} onPick={pickPoint} />
           <RowDrawer
             open={drawerOpen()}
             onToggle={setDrawerOpen}
@@ -164,6 +198,9 @@ const App = () => {
           />
         </div>
         <aside class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-neutral-200 p-4 dark:border-neutral-800">
+          <Show when={expected()}>
+            {(picked) => <ExpectedAnswer row={picked()} label={candidate()?.label ?? null} decision={decision()} />}
+          </Show>
           <Show when={candidates().length > 0}>
             <Field label="Candidate">
               <select class="input" value={model() ?? ''} onChange={(e) => setSelectedModel(e.currentTarget.value)}>
@@ -181,17 +218,34 @@ const App = () => {
                 step="1"
                 value={hour()}
                 aria-valuetext={clock().formatHour(hour())}
-                onInput={(e) => setHour(e.currentTarget.valueAsNumber)}
+                onInput={(e) => {
+                  setSelectedRow(null);
+                  setHour(e.currentTarget.valueAsNumber);
+                }}
               />
             </span>
           </Field>
           <Field label="Day">
-            <select class="input" value={dow()} onChange={(e) => setDow(parseFrom(DAYS, e.currentTarget.value))}>
+            <select
+              class="input"
+              value={dow()}
+              onChange={(e) => {
+                setSelectedRow(null);
+                setDow(parseFrom(DAYS, e.currentTarget.value));
+              }}
+            >
               <For each={DAYS}>{(day) => <option value={day}>{day}</option>}</For>
             </select>
           </Field>
           <Field label="Month">
-            <select class="input" value={month()} onChange={(e) => setMonth(parseFrom(MONTHS, e.currentTarget.value))}>
+            <select
+              class="input"
+              value={month()}
+              onChange={(e) => {
+                setSelectedRow(null);
+                setMonth(parseFrom(MONTHS, e.currentTarget.value));
+              }}
+            >
               <For each={MONTHS}>{(m) => <option value={m}>{m}</option>}</For>
             </select>
           </Field>

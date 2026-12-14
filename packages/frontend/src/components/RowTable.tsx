@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import type { SampleRow } from '../api/model';
 import { filterRows, ROW_FILTERS, type RowFilter } from '../lib/rows';
+import LabelPill from './LabelPill';
 
 interface RowTableProps {
   /** The rows the artifact holds, in its order. */
@@ -9,18 +10,6 @@ interface RowTableProps {
   selected: number | null;
   onPick: (row: SampleRow) => void;
 }
-
-/** One true label, filled when the row carries it. */
-const LabelPill = (props: { name: string; on: boolean }) => (
-  <span
-    class={[
-      'rounded px-1 text-[10px] font-medium',
-      props.on ? 'bg-blue-600 text-white' : 'bg-neutral-200 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400',
-    ]}
-  >
-    {props.name}
-  </span>
-);
 
 /**
  * The held-out rows, as a list a reader picks from.

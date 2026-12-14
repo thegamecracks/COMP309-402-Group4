@@ -70,7 +70,7 @@ remains the written contract and the one a change is reviewed against (ADR 0005)
     "sha256": "<the digest stage 4 locked>",
     "labels": {
       "VRU": { "positives": 3196, "rate": 0.045668 },
-      "BICYCLE": { "positives": 1315, "rate": 0.018793 }
+      "BICYCLE": { "positives": 1314, "rate": 0.018776 }
     }
   },
   "models": [

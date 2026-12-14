@@ -269,7 +269,7 @@ const App = () => {
                   {(current) => (
                     <div aria-live="polite" class="flex flex-col gap-3">
                       <ResultCard row={rowFor(current().decisions, model())} />
-                      <CompareTable decisions={current().decisions} candidates={candidates()} />
+                      <CompareTable decisions={current().decisions} candidates={candidates()} row={expected()} />
                     </div>
                   )}
                 </Show>

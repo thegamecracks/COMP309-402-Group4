@@ -1,5 +1,6 @@
 import { For, Show } from 'solid-js';
-import type { DecisionResult, ManifestModel } from '../api/model';
+import type { DecisionResult, ManifestModel, SampleRow } from '../api/model';
+import { matchesLabel } from '../lib/rows';
 
 const cell = 'border-b border-neutral-200 px-1 py-0.5 text-left align-top dark:border-neutral-800';
 
@@ -11,9 +12,25 @@ const agreement = (decisions: DecisionResult[]): string | null => {
   return null;
 };
 
+interface CompareTableProps {
+  decisions: DecisionResult[];
+  candidates: ManifestModel[];
+  /**
+   * The held-out row the batch answers, or null when the inputs have moved off it.
+   *
+   * The markers are the row's labels against each candidate's decision, so they are only
+   * honest while the row is the one that was posted.
+   */
+  row: SampleRow | null;
+}
+
 /** One row per candidate, so the demo can read where the matrix agrees. */
-const CompareTable = (props: { decisions: DecisionResult[]; candidates: ManifestModel[] }) => {
-  const labelOf = (id: string) => props.candidates.find((candidate) => candidate.id === id)?.label ?? id;
+const CompareTable = (props: CompareTableProps) => {
+  const candidateOf = (id: string) => props.candidates.find((candidate) => candidate.id === id) ?? null;
+
+  /** Whether this candidate's decision matches the row's own label, or null when unknowable. */
+  const correct = (id: string, decision: string): boolean | null =>
+    props.row === null ? null : matchesLabel(props.row, candidateOf(id)?.label ?? null, decision);
 
   return (
     <Show when={props.decisions.length > 0}>
@@ -26,18 +43,30 @@ const CompareTable = (props: { decisions: DecisionResult[]; candidates: Manifest
               <th class={cell}>Decision</th>
               <th class={cell}>Probability</th>
               <th class={cell}>Cutoff</th>
+              <Show when={props.row !== null}>
+                <th class={cell}>Row</th>
+              </Show>
             </tr>
           </thead>
           <tbody>
             <For each={props.decisions}>
-              {(row) => (
-                <tr>
-                  <td class={cell}>{labelOf(row.model)}</td>
-                  <td class={cell}>{row.decision}</td>
-                  <td class={`${cell} tabular-nums`}>{row.probability.toFixed(3)}</td>
-                  <td class={`${cell} tabular-nums`}>{row.threshold.toFixed(3)}</td>
-                </tr>
-              )}
+              {(row) => {
+                // A miss is a value rather than an absence, so `when` tests for null.
+                const verdict = () => correct(row.model, row.decision);
+                return (
+                  <tr>
+                    <td class={cell}>{candidateOf(row.model)?.label ?? row.model}</td>
+                    <td class={cell}>{row.decision}</td>
+                    <td class={`${cell} tabular-nums`}>{row.probability.toFixed(3)}</td>
+                    <td class={`${cell} tabular-nums`}>{row.threshold.toFixed(3)}</td>
+                    <Show when={verdict() !== null}>
+                      <td class={`${cell} text-center`} title={verdict() ? 'matches the row' : 'misses the row'}>
+                        {verdict() ? '✔' : '✗'}
+                      </td>
+                    </Show>
+                  </tr>
+                );
+              }}
             </For>
           </tbody>
         </table>

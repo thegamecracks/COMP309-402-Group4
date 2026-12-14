@@ -11,7 +11,7 @@ the same transforms.
 
 ```
 data/raw/Traffic_Collisions_Open_Data_*.csv.gz   read-only, committed (see dataset.md)
-  → 1 explore     figures/ + docs/data/exploration.md
+  → 1 explore     figures/ + figures/exploration_stats.json, which docs/data/exploration.md cites
   → 2 clean       data/processed/clean.csv.gz + clean_stats.json   deterministic; inspection only
   → 3 features    data/processed/features.*    deterministic; inspection only
   → 4 split       data/processed/train.* , test.* , split_stats.json   locked before any fit

@@ -26,12 +26,21 @@ Python installation and virtual environment as soon as you run one of the
 entry points below:
 
 ```sh
-uv run comp309-api
-uv run comp309-predictor
+uv run comp309-api        # Host API
+uv run comp309-predictor  # Run model pipeline
 ```
 
 Except for the JS frontend, you'll need [Bun](https://bun.sh/) too.
 See the [readme](packages/frontend/README.md) there.
+
+Models are pre-generated. To run the application with the frontend served
+from the API itself, you can build it ahead of time:
+
+```sh
+bun install
+bun run --filter comp309-frontend build
+uv run comp309-api
+```
 
 ## Layout
 

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/solid-query';
+import { useQuery, useQueryClient } from '@tanstack/solid-query';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
 import { makeDecisionWithAllModels } from '../api/classification/classification';
 import type { ComparisonRequest, DecisionBatch } from '../api/model';
@@ -14,11 +14,16 @@ import { sameRequest } from './features';
 export const PREDICT_COOLDOWN_MS = 250;
 
 export interface AutoPredict {
-  /** The batch for the row currently shown; suspends until the first one lands. */
-  data: Accessor<DecisionBatch>;
-  /** True until a batch exists at all, so a caller can show a first-load state. */
-  isPending: Accessor<boolean>;
-  /** True while a request is in flight, including the one behind the previous data. */
+  /**
+   * The last batch that arrived, or null before the first one and after a failure.
+   *
+   * The panel dims this while the next request is in flight, so it holds the previous
+   * answer rather than the current row's: `placeholderData: keepPreviousData` is a
+   * no-op in this binding (it calls the callback without the previous data), so the
+   * batch is kept here instead.
+   */
+  batch: Accessor<DecisionBatch | null>;
+  /** True while a request is in flight, including the one behind `batch`. */
   isFetching: Accessor<boolean>;
   isError: Accessor<boolean>;
   error: Accessor<Error | null>;
@@ -35,7 +40,9 @@ export interface AutoPredict {
 export const useAutoPredict = (request: Accessor<ComparisonRequest | null>): AutoPredict => {
   // The row the query is keyed on. It trails `request` by the cooldown, and null keeps
   // the query disabled until a row is valid.
+  const client = useQueryClient();
   const [queryRequest, setQueryRequest] = createSignal<ComparisonRequest | null>(null);
+  const [batch, setBatch] = createSignal<DecisionBatch | null>(null);
   let windowTimer: ReturnType<typeof setTimeout> | undefined;
   let sent: ComparisonRequest | null = null;
   let trailing: ComparisonRequest | null = null;
@@ -62,6 +69,7 @@ export const useAutoPredict = (request: Accessor<ComparisonRequest | null>): Aut
       trailing = null;
       sent = null;
       setQueryRequest(null);
+      setBatch(null);
       return;
     }
     // The row on screen is already this one, so there is nothing to send.
@@ -92,7 +100,6 @@ export const useAutoPredict = (request: Accessor<ComparisonRequest | null>): Aut
       // never stale; revisiting a row paints it without a request.
       staleTime: Number.POSITIVE_INFINITY,
       retry: false,
-      placeholderData: keepPreviousData,
     };
   });
 
@@ -100,14 +107,29 @@ export const useAutoPredict = (request: Accessor<ComparisonRequest | null>): Aut
   // has no data, and this effect has to run before the first request exists.
   const fetching = () => query.fetchStatus === 'fetching';
 
+  // The batch is read from the cache, not from `query.data`: that accessor suspends until
+  // the current key has data, which is exactly the moment the panel wants to keep showing
+  // the previous answer. Reading the cache also covers a revisit, where the query is a
+  // fresh cache hit and no request runs at all.
+  createEffect(
+    () => ({ body: queryRequest(), pending: query.isPending, errored: query.isError }),
+    ({ body, pending, errored }) => {
+      if (errored) {
+        setBatch(null);
+        return;
+      }
+      if (body === null || pending) return;
+      setBatch(client.getQueryData<DecisionBatch>(['decision', body]) ?? null);
+    },
+  );
+
   createEffect(
     () => ({ next: request(), fetching: fetching() }),
     ({ next, fetching }) => notify(next, fetching),
   );
 
   return {
-    data: () => query.data,
-    isPending: () => query.isPending,
+    batch,
     isFetching: fetching,
     isError: () => query.isError,
     error: () => query.error,

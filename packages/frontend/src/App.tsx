@@ -1,5 +1,6 @@
+import { Errored } from '@solidjs/web';
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { useListModels, useListNodes, useMakeDecisionWithAllModels, useMakeDecisionWithModel } from './api';
+import { useListModels, useListNodes } from './api';
 import type { HTTPValidationError } from './api/model';
 import CompareTable from './components/CompareTable';
 import ErrorLine from './components/ErrorLine';
@@ -11,6 +12,7 @@ import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
 import { parseErrorBody } from './lib/api';
+import { rowFor } from './lib/decision';
 import {
   buildRequest,
   createHourFormatter,
@@ -23,7 +25,7 @@ import {
   type Month,
   parseFrom,
 } from './lib/features';
-import { asCompareFailed, asFailed, type CompareState, IDLE, isBusy, type PredictState } from './lib/predict-state';
+import { useAutoPredict } from './lib/use-auto-predict';
 import './App.css';
 
 /**
@@ -42,6 +44,14 @@ const errorMessage = (error: unknown): string => {
   return error instanceof Error ? error.message : 'Something went wrong';
 };
 
+/** A ring that spins while a request is in flight, sized to the text beside it. */
+const Spinner = () => (
+  <span
+    class="inline-block size-3 animate-spin rounded-full border-2 border-neutral-400 border-t-transparent dark:border-neutral-500"
+    aria-hidden="true"
+  />
+);
+
 const App = () => {
   const [hour, setHour] = createSignal(12);
   const [dow, setDow] = createSignal<Day>(DAYS[0]);
@@ -59,22 +69,6 @@ const App = () => {
   const candidates = createMemo(() => models.data?.data.models ?? []);
   const model = createMemo(() => selectedModel() ?? candidates()[0]?.id ?? null);
 
-  const decision = useMakeDecisionWithModel();
-  const compare = useMakeDecisionWithAllModels();
-  const predictState = createMemo<PredictState>(() => {
-    if (decision.isPending) return { kind: 'busy' };
-    if (decision.isError) return { kind: 'failed', message: errorMessage(decision.error) };
-    const result = decision.data?.data;
-    return result ? { kind: 'done', result } : IDLE;
-  });
-  const compareState = createMemo<CompareState>(() => {
-    if (compare.isPending) return { kind: 'busy' };
-    if (compare.isError) return { kind: 'failed', message: errorMessage(compare.error) };
-    const batch = compare.data?.data;
-    return batch ? { kind: 'done', decisions: batch.decisions } : { kind: 'idle' };
-  });
-  const busy = () => isBusy(predictState()) || isBusy(compareState());
-
   // The snap nodes and the trained box arrive together, both read from the bundle the
   // API serves, so the map's region and the rule a post is validated against cannot
   // disagree. Nothing is drawn and no click is accepted until they land.
@@ -89,6 +83,20 @@ const App = () => {
     return point !== null && box !== null && inBounds(point, box);
   };
 
+  /**
+   * The row every request is for, or null until one is valid. Every input feeds it, so
+   * a change here is the only thing that sends a request.
+   */
+  const request = createMemo(() => {
+    const point = node();
+    if (point === null || !inScope()) return null;
+    return buildRequest(hour(), dow(), month(), point);
+  });
+
+  const result = useAutoPredict(request);
+  const batch = result.batch;
+  const updating = () => result.isFetching() && batch() !== null;
+
   const locationText = () => {
     const point = node();
     if (!point) return 'Click inside the blue box to pick an intersection';
@@ -98,24 +106,8 @@ const App = () => {
   };
 
   const requestJson = () => {
-    const point = node();
-    return point ? JSON.stringify({ ...buildRequest(hour(), dow(), month(), point), model: model() }) : '';
-  };
-
-  const submit = () => {
-    const point = node();
-    const candidate = model();
-    if (!point || !candidate || !inScope() || busy()) return;
-    // One result at a time: a stale compare table would sit beside the new row.
-    compare.reset();
-    decision.mutate({ data: { ...buildRequest(hour(), dow(), month(), point), model: candidate } });
-  };
-
-  const compareAll = () => {
-    const point = node();
-    if (!point || !inScope() || busy()) return;
-    decision.reset();
-    compare.mutate({ data: buildRequest(hour(), dow(), month(), point) });
+    const row = request();
+    return row ? JSON.stringify({ ...row, model: model() }) : '';
   };
 
   return (
@@ -129,18 +121,9 @@ const App = () => {
       </header>
       <div class="flex min-h-0 flex-1">
         <div class="min-w-0 flex-1">
-          <MapPicker
-            nodes={nodes()}
-            bounds={bounds()}
-            selected={node()}
-            onPick={(picked) => {
-              setNode(picked);
-              decision.reset();
-              compare.reset();
-            }}
-          />
+          <MapPicker nodes={nodes()} bounds={bounds()} selected={node()} onPick={setNode} />
         </div>
-        <aside class="flex w-80 shrink-0 flex-col gap-3 border-l border-neutral-200 p-4 dark:border-neutral-800">
+        <aside class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-neutral-200 p-4 dark:border-neutral-800">
           <Show when={candidates().length > 0}>
             <Field label="Candidate">
               <select class="input" value={model() ?? ''} onChange={(e) => setSelectedModel(e.currentTarget.value)}>
@@ -174,30 +157,38 @@ const App = () => {
           </Field>
           <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
           <ScopeWarning point={node()} bounds={bounds()} />
-          <button
-            type="button"
-            class="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={!inScope() || busy() || !model()}
-            onClick={submit}
-          >
-            {isBusy(predictState()) ? 'Predicting…' : 'Predict'}
-          </button>
-          <button
-            type="button"
-            class="rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-800"
-            disabled={!inScope() || busy()}
-            onClick={compareAll}
-          >
-            {isBusy(compareState()) ? 'Comparing…' : 'Compare all'}
-          </button>
-          <ResultCard state={predictState()} />
-          <CompareTable state={compareState()} candidates={candidates()} />
-          <ErrorLine message={asFailed(predictState())?.message ?? null} />
-          <ErrorLine message={asCompareFailed(compareState())?.message ?? null} />
-          <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />
+          {/* A failed query throws from TanStack's own projection, so the results region
+              needs an error boundary even though every read below is guarded. */}
+          <Errored fallback={(error) => <ErrorLine message={errorMessage(error())} />}>
+            <Show when={request()}>
+              <div
+                class={['flex flex-col gap-3', { 'opacity-60': updating() }]}
+                aria-busy={updating() ? 'true' : 'false'}
+              >
+                <Show when={result.isFetching()}>
+                  <p class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                    <Spinner />
+                    {batch() === null ? 'Predicting…' : 'Updating…'}
+                  </p>
+                </Show>
+                <Show when={batch()}>
+                  {(current) => (
+                    <div aria-live="polite" class="flex flex-col gap-3">
+                      <ResultCard row={rowFor(current().decisions, model())} />
+                      <CompareTable decisions={current().decisions} candidates={candidates()} />
+                    </div>
+                  )}
+                </Show>
+                <Show when={result.isError()}>
+                  <ErrorLine message={errorMessage(result.error())} />
+                </Show>
+              </div>
+            </Show>
+          </Errored>
           <Show when={requestJson()}>
             <RequestPreview json={requestJson()} />
           </Show>
+          <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />
         </aside>
       </div>
     </div>

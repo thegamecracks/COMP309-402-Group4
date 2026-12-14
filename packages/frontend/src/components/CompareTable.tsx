@@ -1,6 +1,5 @@
 import { For, Show } from 'solid-js';
 import type { DecisionResult, ManifestModel } from '../api/model';
-import { asCompared, type CompareState } from '../lib/predict-state';
 
 const cell = 'border-b border-neutral-200 px-1 py-0.5 text-left align-top dark:border-neutral-800';
 
@@ -13,39 +12,37 @@ const agreement = (decisions: DecisionResult[]): string | null => {
 };
 
 /** One row per candidate, so the demo can read where the matrix agrees. */
-const CompareTable = (props: { state: CompareState; candidates: ManifestModel[] }) => {
+const CompareTable = (props: { decisions: DecisionResult[]; candidates: ManifestModel[] }) => {
   const labelOf = (id: string) => props.candidates.find((candidate) => candidate.id === id)?.label ?? id;
 
   return (
-    <Show when={asCompared(props.state)} keyed>
-      {(state) => (
-        <div class="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-          <div class="mb-1 text-sm font-semibold">All candidates</div>
-          <table class="w-full border-collapse text-sm">
-            <thead>
-              <tr class="text-xs text-neutral-500 dark:text-neutral-400">
-                <th class={cell}>Candidate</th>
-                <th class={cell}>Decision</th>
-                <th class={cell}>Probability</th>
-                <th class={cell}>Cutoff</th>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={state.decisions}>
-                {(row) => (
-                  <tr>
-                    <td class={cell}>{labelOf(row.model)}</td>
-                    <td class={cell}>{row.decision}</td>
-                    <td class={`${cell} tabular-nums`}>{row.probability.toFixed(3)}</td>
-                    <td class={`${cell} tabular-nums`}>{row.threshold.toFixed(3)}</td>
-                  </tr>
-                )}
-              </For>
-            </tbody>
-          </table>
-          <Show when={agreement(state.decisions)}>{(verdict) => <p class="mt-1 text-sm">{verdict()}</p>}</Show>
-        </div>
-      )}
+    <Show when={props.decisions.length > 0}>
+      <div class="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+        <div class="mb-1 text-sm font-semibold">All candidates</div>
+        <table class="w-full border-collapse text-sm">
+          <thead>
+            <tr class="text-xs text-neutral-500 dark:text-neutral-400">
+              <th class={cell}>Candidate</th>
+              <th class={cell}>Decision</th>
+              <th class={cell}>Probability</th>
+              <th class={cell}>Cutoff</th>
+            </tr>
+          </thead>
+          <tbody>
+            <For each={props.decisions}>
+              {(row) => (
+                <tr>
+                  <td class={cell}>{labelOf(row.model)}</td>
+                  <td class={cell}>{row.decision}</td>
+                  <td class={`${cell} tabular-nums`}>{row.probability.toFixed(3)}</td>
+                  <td class={`${cell} tabular-nums`}>{row.threshold.toFixed(3)}</td>
+                </tr>
+              )}
+            </For>
+          </tbody>
+        </table>
+        <Show when={agreement(props.decisions)}>{(verdict) => <p class="mt-1 text-sm">{verdict()}</p>}</Show>
+      </div>
     </Show>
   );
 };

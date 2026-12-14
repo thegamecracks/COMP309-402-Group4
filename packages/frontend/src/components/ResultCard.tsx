@@ -1,13 +1,14 @@
 import { Show } from 'solid-js';
-import { asDone, type PredictState } from '../lib/predict-state';
+import type { DecisionResult } from '../api/model';
 
-const ResultCard = (props: { state: PredictState }) => (
-  <Show when={asDone(props.state)} keyed>
-    {(state) => (
+/** The selected candidate's verdict, projected from the batch rather than fetched again. */
+const ResultCard = (props: { row: DecisionResult | null }) => (
+  <Show when={props.row}>
+    {(row) => (
       <div class="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-        <div class="text-sm font-semibold">{state.result.decision}</div>
+        <div class="text-sm font-semibold">{row().decision}</div>
         <div class="text-sm tabular-nums text-neutral-600">
-          {state.result.probability.toFixed(3)} at cutoff {state.result.threshold.toFixed(3)}
+          {row().probability.toFixed(3)} at cutoff {row().threshold.toFixed(3)}
         </div>
       </div>
     )}

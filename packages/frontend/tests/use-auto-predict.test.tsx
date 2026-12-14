@@ -29,12 +29,14 @@ const batch = (hour: number): DecisionBatch => ({
 
 let bodies: ComparisonRequest[] = [];
 let gate: Promise<void> | null = null;
+/** Requests after this many are held open, so a test can look at the in-flight panel. */
+let gateAfter = 0;
 
 const server = setupServer(
   http.post('*/api/decisions/all', async ({ request }) => {
     const body = (await request.json()) as ComparisonRequest;
     bodies.push(body);
-    if (gate) await gate;
+    if (gate && bodies.length > gateAfter) await gate;
     return HttpResponse.json(batch(body.OCC_HOUR));
   }),
 );
@@ -45,6 +47,7 @@ afterAll(() => server.close());
 beforeEach(() => {
   bodies = [];
   gate = null;
+  gateAfter = 0;
   rs.useFakeTimers();
 });
 
@@ -58,15 +61,14 @@ const Probe = (props: { request: ComparisonRequest | null }) => {
 
   const phase = () => {
     if (result.isError()) return 'error';
-    if (result.isPending()) return 'pending';
-    return result
-      .data()
-      .decisions.map((decision) => decision.model)
-      .join(',');
+    const current = result.batch();
+    if (current === null) return result.isFetching() ? 'predicting' : 'idle';
+    const models = current.decisions.map((decision) => decision.model).join(',');
+    return result.isFetching() ? `${models}+updating` : models;
   };
 
   return (
-    <Errored fallback={(error) => <span data-testid="phase">{`threw: ${(error as Error).message}`}</span>}>
+    <Errored fallback={(error) => <span data-testid="phase">{`threw: ${String(error())}`}</span>}>
       <span data-testid="phase">{phase()}</span>
     </Errored>
   );
@@ -127,26 +129,31 @@ test('a row equal to the one already sent is not re-sent', async () => {
 });
 
 test('a row changed mid-flight is sent once that request settles, and only the newest', async () => {
-  let release = () => undefined;
-  gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-
   const { setRequest } = mount(row(8));
   await flush();
   expect(bodies).toHaveLength(1);
 
+  // Hold the second request open so the panel can be read mid-flight.
+  let release = () => undefined;
+  gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  gateAfter = 1;
+
   setRequest(row(9));
   setRequest(row(10));
   await rs.advanceTimersByTimeAsync(PREDICT_COOLDOWN_MS);
-  expect(bodies).toHaveLength(1);
+
+  // One request, carrying the newest row, and the previous batch still on screen.
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toEqual(row(10));
+  expect(screen.getByTestId('phase')).toHaveTextContent('model-8+updating');
 
   gate = null;
   release();
   await flush();
 
   expect(bodies).toHaveLength(2);
-  expect(bodies[1]).toEqual(row(10));
   expect(screen.getByTestId('phase')).toHaveTextContent('model-10');
 });
 
@@ -156,5 +163,5 @@ test('no row sends nothing', async () => {
   await rs.advanceTimersByTimeAsync(PREDICT_COOLDOWN_MS);
 
   expect(bodies).toHaveLength(0);
-  expect(screen.getByTestId('phase')).toHaveTextContent('pending');
+  expect(screen.getByTestId('phase')).toHaveTextContent('idle');
 });

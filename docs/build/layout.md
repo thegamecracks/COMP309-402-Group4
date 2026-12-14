@@ -6,27 +6,34 @@ from the repository root, because artifacts are addressed relative to it.
 
 ## Packages
 
-| Directory             | Distribution        | Import name         | Owns                                                            |
-| --------------------- | ------------------- | ------------------- | --------------------------------------------------------------- |
-| `packages/predictor/` | `comp309-predictor` | `comp309.predictor` | `data/raw/` → stages → `data/processed/`, `models/`, `figures/` |
-| `packages/api/`       | `comp309-api`       | `comp309.api`       | the FastAPI app, its routes, and serving the built client       |
-| `packages/frontend/`  | `comp309-frontend`  | —                   | the Solid client, described in `packages/frontend/README.md`    |
+| Directory             | Distribution        | Import name         | Owns                                                              |
+| --------------------- | ------------------- | ------------------- | ----------------------------------------------------------------- |
+| `packages/predictor/` | `comp309-predictor` | `comp309.predictor` | `data/raw/` → stages → `data/processed/`, `models/`, `figures/`   |
+| `packages/api/`       | `comp309-api`       | `comp309.api`       | the FastAPI app, its routes, and serving the built client         |
+| `packages/lib/`       | `comp309-lib`       | `comp309.lib`       | logging setup and the console both Python packages report through |
+| `packages/frontend/`  | `comp309-frontend`  | —                   | the Solid client, described in `packages/frontend/README.md`      |
 
 Three names, one package: the directory says `predictor`, uv installs `comp309-predictor`, and
 Python imports `comp309.predictor`. `comp309-frontend` is the client's Bun workspace name — the
-name `bun run --filter` matches — not a Python distribution. `comp309` is a namespace package split across both Python
-distributions — there is no `comp309/__init__.py`, and adding one would hide the other half.
+name `bun run --filter` matches — not a Python distribution. `comp309` is a namespace package split
+across all three Python distributions — there is no `comp309/__init__.py`, and adding one would
+hide the others.
 
-Every module in both Python packages declares `__all__`. Functions, classes, and type aliases
-are public; constants are public only in the modules whose purpose is to state a fact
+`comp309-lib` holds what both other packages need and neither owns: `setup_logging`, the console
+that human-facing output goes through, and the `rich` dependency behind them. The predictor's CLI
+and the API's entry point both call it, so it sits below both rather than inside either.
+
+Every module in `comp309.predictor` and `comp309.api` declares `__all__`. Functions, classes, and
+type aliases are public; constants are public only in the modules whose purpose is to state a fact
 (`artifacts`, `columns`, `execution`, `label`, `transformers`), because a stage's interface is
 its `run` and its tunables are not. The declaration is documentation rather than enforcement: no
 test checks that it is complete, so adding a public name is a reviewable omission.
 
-The root `pyproject.toml` is the workspace: `comp309` holds no code and depends only on the two
-members, so one `uv sync` at the root installs both into one `.venv` behind one `uv.lock`. The API
-depends on the predictor package, so the artifact's class — and the validation data it carries —
-comes from the package that trained the model.
+The root `pyproject.toml` is the workspace: `comp309` holds no code and depends only on the
+predictor and the API, so one `uv sync` at the root installs all three members into one `.venv`
+behind one `uv.lock`. `comp309-lib` arrives through both of them rather than being declared by the
+root. The API depends on the predictor package, so the artifact's class — and the validation data it
+carries — comes from the package that trained the model.
 
 ## Commands
 

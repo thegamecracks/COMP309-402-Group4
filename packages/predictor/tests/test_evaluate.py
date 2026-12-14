@@ -16,6 +16,7 @@ from comp309.predictor.artifacts import (
     METRICS_FILE,
     SPLIT_STATS_FILE,
     TEST_FILE,
+    TEST_ROWS_FILE,
     TRAIN_FILE,
 )
 from comp309.predictor.columns import FEATURE_COLUMNS
@@ -342,6 +343,24 @@ def test_evaluate_publishes_the_report_registry_and_figures(published: Published
     for candidate_id in (*MATRIX_IDS, BASELINE_ID, ONEHOT_ID):
         assert (figures / candidate_id / "confusion.png").is_file()
         assert (figures / candidate_id / "roc.png").is_file()
+
+
+def test_evaluate_publishes_the_rows_the_api_serves(published: Published) -> None:
+    """The sample describes the split the manifest scores, so a reader cannot see two.
+
+    The partition here is smaller than the artifact's sample size, so every row is drawn
+    and the file's own count is the partition's: a sample that silently stopped short of
+    the rows it claims would still pass a check against ``SAMPLE_SIZE``.
+    """
+    models = published.repo.models
+    manifest = json.loads((models / MANIFEST_FILE).read_text())
+    rows = json.loads((models / TEST_ROWS_FILE).read_text())
+
+    assert rows["test"] == manifest["test"]
+    assert rows["seed"] == 42
+    assert rows["sampled"] == len(rows["rows"]) == TEST_ROWS
+    assert sum(1 for row in rows["rows"] if row["VRU"]) == 6
+    assert [row["index"] for row in rows["rows"]] == list(range(TEST_ROWS))
 
 
 def test_evaluate_publishes_both_operating_points(published: Published) -> None:

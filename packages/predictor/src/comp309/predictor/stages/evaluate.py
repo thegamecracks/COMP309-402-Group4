@@ -20,6 +20,7 @@ from comp309.predictor.artifacts import (
     MODELS_DIR,
     PROCESSED_DIR,
     TEST_FILE,
+    TEST_ROWS_FILE,
     TRAIN_FILE,
     staging_dir,
 )
@@ -68,6 +69,7 @@ from comp309.predictor.report import (
     render_roc,
     roc_curve,
 )
+from comp309.predictor.rows import SAMPLE_SIZE, TestRows, sample_rows
 from comp309.predictor.serving import load_bundles
 from joblib import Parallel, delayed
 
@@ -136,6 +138,16 @@ def run(
             label: LabelSummary(positives=int(target.sum()), rate=float(target.mean()))
             for label, target in targets.items()
         },
+    )
+    sampled = sample_rows(test, count=SAMPLE_SIZE, seed=RANDOM_STATE)
+    test_rows = TestRows(test=locked, seed=RANDOM_STATE, sampled=len(sampled), rows=sampled)
+    log.info(
+        "evaluate: sampled %s of %s test rows (seed %s), %s of them %s positives",
+        len(sampled),
+        f"{len(test):,}",
+        RANDOM_STATE,
+        sum(1 for row in sampled if row.VRU),
+        LABEL,
     )
 
     controls = sum(1 for record in records if record.tier == "none")
@@ -207,14 +219,19 @@ def run(
             render_comparison(evaluation, validation),
             encoding="utf-8",
         )
-        for filename in (EVALUATION_FILE, MANIFEST_FILE, COMPARISON_FILE):
+        (output / TEST_ROWS_FILE).write_text(
+            test_rows.model_dump_json(indent=2) + "\n",
+            encoding="utf-8",
+        )
+        for filename in (EVALUATION_FILE, MANIFEST_FILE, COMPARISON_FILE, TEST_ROWS_FILE):
             (output / filename).replace(models_dir / filename)
             log.debug("evaluate: published %s", models_dir / filename)
     log.info(
-        "evaluate: published %s, %s, and %s under %s/",
+        "evaluate: published %s, %s, %s, and %s under %s/",
         COMPARISON_FILE,
         MANIFEST_FILE,
         EVALUATION_FILE,
+        TEST_ROWS_FILE,
         models_dir,
     )
     log.info(

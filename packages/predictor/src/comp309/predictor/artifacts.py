@@ -36,6 +36,7 @@ __all__ = (
     "PROCESSED_DIR",
     "SPLIT_STATS_FILE",
     "TEST_FILE",
+    "TEST_ROWS_FILE",
     "TRAIN_FILE",
     "Artifact",
     "Count",
@@ -83,6 +84,9 @@ MANIFEST_FILE: Final = "manifest.json"
 
 COMPARISON_FILE: Final = "comparison.md"
 """The measured report, generated from `EVALUATION_FILE` rather than hand-written."""
+
+TEST_ROWS_FILE: Final = "test-rows.json"
+"""Stage 6's sample of the locked test partition, which `GET /api/test-rows` serves."""
 
 type Count = Annotated[int, Field(ge=0)]
 type Rate = Annotated[float, Field(ge=0, le=1)]

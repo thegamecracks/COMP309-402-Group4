@@ -50,7 +50,7 @@ restated on the serving side.
 | Method | Path                 | Purpose                                                                                   |
 | ------ | -------------------- | ----------------------------------------------------------------------------------------- |
 | `GET`  | `/`                  | The built client, which calls `/api/models`, `/api/nodes`, and `/api/decisions`           |
-| `GET`  | `/api/health`        | `{"status": "ok", "models": 18}` — first thing the demo hits                              |
+| `GET`  | `/api/health`        | `{"status": "ok", "models": 17}` — first thing the demo hits                              |
 | `GET`  | `/api/models`        | The candidate registry: ids, labels, algorithms, balances, weights, and scores            |
 | `GET`  | `/api/nodes`         | The bundle's snap nodes, so the client can snap a click without a second copy of the list |
 | `POST` | `/api/decisions`     | One candidate's decision for one row                                                      |

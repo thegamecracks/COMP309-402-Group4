@@ -41,7 +41,7 @@ def create_app(models_dir: Path = MODELS_DIR) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-        # Loaded once here rather than per request: unpickling 18 bundles takes about a
+        # Loaded once here rather than per request: unpickling 17 bundles takes about a
         # second, and a request must not pay it. ``load_registry`` returns ``None`` for an
         # unbuilt checkout, which the routes report as 503 rather than crashing on.
         app.state.registry = load_registry(models_dir)

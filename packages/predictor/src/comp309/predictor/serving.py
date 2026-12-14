@@ -2,8 +2,9 @@
 
 Stage 7 is the API, so this module is the seam between the artifacts and every
 caller that scores a row. It owns what "the directory is servable" means: the
-manifest names a pickle per candidate, no pickle is unnamed, and every bundle was
-fitted on the same matrix. ``docs/build/api.md`` fixes the wire contract; this
+manifest names a pickle per candidate, no pickle is unnamed, every bundle was
+fitted on the same matrix, and the rows a client is offered come from the split
+those bundles were scored on. ``docs/build/api.md`` fixes the wire contract; this
 module only loads it.
 """
 
@@ -15,7 +16,7 @@ from pathlib import Path
 from typing import Final
 
 import pandas as pd
-from comp309.predictor.artifacts import MANIFEST_FILE, MODELS_DIR
+from comp309.predictor.artifacts import MANIFEST_FILE, MODELS_DIR, TEST_ROWS_FILE
 from comp309.predictor.columns import COORDINATE_COLUMNS
 from comp309.predictor.evaluation import (
     Manifest,
@@ -24,6 +25,7 @@ from comp309.predictor.evaluation import (
 )
 from comp309.predictor.label import POSITIVE_NAMES
 from comp309.predictor.model import ModelBundle, Node
+from comp309.predictor.rows import TestRows, read_test_rows
 from pydantic import BaseModel, ConfigDict
 
 __all__ = (
@@ -35,6 +37,7 @@ __all__ = (
     "load_bundles",
     "load_manifest",
     "load_registry",
+    "load_test_rows",
     "validate_row",
 )
 
@@ -108,6 +111,8 @@ class Registry:
     """Everything the API serves, loaded once per process."""
 
     manifest: Manifest
+    test_rows: TestRows
+    """The sample of the split the manifest scores, which the client's table offers."""
     models: tuple[ServedModel, ...]
     """Every served candidate, in the manifest's order."""
 
@@ -181,13 +186,14 @@ def load_bundles(ids: Iterable[str], models_dir: Path = MODELS_DIR) -> dict[str,
 
 
 def load_registry(models_dir: Path = MODELS_DIR) -> Registry | None:
-    """Load the manifest and every bundle it names, treating an unbuilt one as absent.
+    """Load the manifest, every bundle it names, and the rows it was scored on.
 
     A missing manifest is the state an unevaluated checkout is in, so it is reported
     as ``None`` rather than raised: the API answers ``503`` and a zero-model health
     check instead of crashing. Everything else — a named pickle that is missing or
-    will not unpickle, or bundles from more than one fit — is a broken artifact and
-    raises, because serving part of the matrix would silently change what it means.
+    will not unpickle, bundles from more than one fit, or a row sample that is absent
+    or describes another split — is a broken artifact and raises, because serving part
+    of the registry would silently change what it means.
     """
     if not (models_dir / MANIFEST_FILE).is_file():
         log.warning(
@@ -197,13 +203,39 @@ def load_registry(models_dir: Path = MODELS_DIR) -> Registry | None:
         return None
 
     manifest = load_manifest(models_dir)
+    test_rows = load_test_rows(models_dir, manifest)
     bundles = load_bundles((model.id for model in manifest.models), models_dir)
     models = tuple(ServedModel(model, bundles[model.id]) for model in manifest.models)
     _require_one_matrix(models)
     _require_bounds(models)
     _require_decision_names(models)
     log.debug("loaded %s bundles from %s/", len(models), models_dir)
-    return Registry(manifest=manifest, models=models)
+    return Registry(manifest=manifest, test_rows=test_rows, models=models)
+
+
+def load_test_rows(models_dir: Path, manifest: Manifest) -> TestRows:
+    """Read the sample of the split the manifest scores.
+
+    ``data/processed/`` is not shipped, so the rows a client is offered travel beside the
+    manifest (``comp309.predictor.rows``). A manifest with no sample is incomplete rather
+    than unbuilt — the matrix would be served while the table captioned by it stayed
+    empty — and a sample whose ``test`` disagrees with the manifest's would offer rows from
+    a partition the scores were never measured on.
+
+    :raises RegistryError: When the sample is missing or describes another split.
+    """
+    path = models_dir / TEST_ROWS_FILE
+    if not path.is_file():
+        raise RegistryError(
+            f"{path} is missing. Run `uv run comp309-predictor evaluate` to sample the split.",
+        )
+    rows = read_test_rows(path)
+    if rows.test != manifest.test:
+        raise RegistryError(
+            f"{path} describes a different split than {models_dir / MANIFEST_FILE}; "
+            "rerun `uv run comp309-predictor evaluate` to publish both together.",
+        )
+    return rows
 
 
 def validate_row(bundle: ModelBundle, row: Mapping[str, object]) -> dict[str, str]:

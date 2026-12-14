@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
-from comp309.predictor.artifacts import MANIFEST_FILE
+from comp309.predictor.artifacts import MANIFEST_FILE, TEST_ROWS_FILE
 from comp309.predictor.evaluation import (
     Interval,
     LabelSummary,
@@ -15,6 +15,7 @@ from comp309.predictor.evaluation import (
     ModelMetrics,
 )
 from comp309.predictor.model import Bounds, CategoryValue, ModelBundle
+from comp309.predictor.rows import SampleRow, TestRows
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -30,6 +31,30 @@ BOUNDS: dict[str, Bounds] = {"LAT_WGS84": (43.5, 43.7), "LONG_WGS84": (-79.6, -7
 NODES = ((43.6, -79.5), (43.65, -79.45))
 VRU = "vru-logistic_regression-smote"
 CYCLIST = "bicycle-logistic_regression-smote"
+
+SAMPLE = (
+    SampleRow(
+        index=0,
+        OCC_HOUR=0,
+        OCC_DOW="Monday",
+        OCC_MONTH="January",
+        LAT_WGS84=43.6,
+        LONG_WGS84=-79.5,
+        VRU=True,
+        BICYCLE=False,
+    ),
+    SampleRow(
+        index=1,
+        OCC_HOUR=1,
+        OCC_DOW="Monday",
+        OCC_MONTH="January",
+        LAT_WGS84=43.65,
+        LONG_WGS84=-79.45,
+        VRU=False,
+        BICYCLE=False,
+    ),
+)
+"""Two held-out rows whose values the fixture bundle accepts, one of each VRU outcome."""
 
 
 def build_bundle() -> ModelBundle:
@@ -95,14 +120,26 @@ def build_manifest(ids: Sequence[str] = (VRU, CYCLIST)) -> Manifest:
     )
 
 
-def publish(directory: Path, manifest: Manifest, bundle: ModelBundle | None = None) -> None:
-    """Write the manifest and one pickle per candidate it names.
+def build_test_rows(manifest: Manifest, rows: Sequence[SampleRow] = SAMPLE) -> TestRows:
+    """Build the row sample a servable directory carries, drawn from ``manifest``'s split."""
+    return TestRows(test=manifest.test, seed=42, sampled=len(rows), rows=tuple(rows))
+
+
+def publish(
+    directory: Path,
+    manifest: Manifest,
+    bundle: ModelBundle | None = None,
+    rows: TestRows | None = None,
+) -> None:
+    """Write the manifest, one pickle per candidate it names, and the row sample.
 
     :param bundle: The bundle to serve for every candidate, for a test that publishes a
         registry the app should refuse rather than one it should serve.
+    :param rows: The sample to publish, for a test that publishes one from another split.
     """
     bundle = bundle or build_bundle()
     for model in manifest.models:
         with (directory / f"{model.id}.pkl").open("wb") as handle:
             pickle.dump(bundle, handle)
     (directory / MANIFEST_FILE).write_text(manifest.model_dump_json())
+    (directory / TEST_ROWS_FILE).write_text((rows or build_test_rows(manifest)).model_dump_json())

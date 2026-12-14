@@ -7,7 +7,7 @@ from typing import cast
 
 import pandas as pd
 import pytest
-from comp309.predictor.artifacts import MANIFEST_FILE, MODELS_DIR
+from comp309.predictor.artifacts import MANIFEST_FILE, MODELS_DIR, TEST_ROWS_FILE
 from comp309.predictor.evaluation import (
     Interval,
     LabelSummary,
@@ -18,6 +18,7 @@ from comp309.predictor.evaluation import (
 )
 from comp309.predictor.metrics import Algorithm, Encoding, Tier, candidate_id
 from comp309.predictor.model import Bounds, CategoryValue, ModelBundle
+from comp309.predictor.rows import SampleRow, TestRows
 from comp309.predictor.serving import (
     Registry,
     RegistryError,
@@ -127,19 +128,46 @@ def _manifest(ids: Sequence[str] | None = None, *, label: str = "VRU") -> Manife
     )
 
 
+def _rows(manifest: Manifest, *, sha256: str | None = None) -> TestRows:
+    """Build the one-row sample a servable directory carries."""
+    test = manifest.test
+    if sha256 is not None:
+        test = LockedTest(rows=test.rows, sha256=sha256, labels=test.labels)
+    return TestRows(
+        test=test,
+        seed=42,
+        sampled=1,
+        rows=(
+            SampleRow(
+                index=0,
+                OCC_HOUR=1,
+                OCC_DOW="Monday",
+                OCC_MONTH="January",
+                LAT_WGS84=43.6,
+                LONG_WGS84=-79.5,
+                VRU=True,
+                BICYCLE=False,
+            ),
+        ),
+    )
+
+
 def _publish(
     directory: Path,
     *,
     ids: Sequence[str] = (CANDIDATE,),
     manifest: Manifest | None = None,
     bundles: Mapping[str, ModelBundle] | None = None,
+    rows: TestRows | None = None,
 ) -> None:
-    """Write a manifest and one pickle per id, so ``load_registry`` has something to read."""
+    """Write a manifest, one pickle per id, and the rows, so ``load_registry`` has a directory."""
     published = bundles or {name: _bundle() for name in ids}
     for name, bundle in published.items():
         with (directory / f"{name}.pkl").open("wb") as handle:
             pickle.dump(bundle, handle)
-    (directory / MANIFEST_FILE).write_text((manifest or _manifest(ids)).model_dump_json())
+    manifest = manifest or _manifest(ids)
+    (directory / MANIFEST_FILE).write_text(manifest.model_dump_json())
+    (directory / TEST_ROWS_FILE).write_text((rows or _rows(manifest)).model_dump_json())
 
 
 def test_registry_pairs_each_candidate_with_its_bundle(tmp_path: Path) -> None:
@@ -346,6 +374,35 @@ def test_registry_refuses_a_manifest_without_candidates(tmp_path: Path) -> None:
         load_registry(tmp_path)
 
 
+def test_registry_carries_the_rows_the_split_holds_out(tmp_path: Path) -> None:
+    """The sample is loaded with the registry, so a route needs no second read."""
+    _publish(tmp_path)
+
+    registry = load_registry(tmp_path)
+
+    assert registry is not None
+    assert registry.test_rows.sampled == 1
+    assert registry.test_rows.rows[0].VRU is True
+
+
+def test_registry_refuses_a_directory_without_the_rows(tmp_path: Path) -> None:
+    """A registry that cannot show the rows it was measured on is incomplete."""
+    _publish(tmp_path)
+    (tmp_path / TEST_ROWS_FILE).unlink()
+
+    with pytest.raises(RegistryError, match=r"test\-rows\.json is missing"):
+        load_registry(tmp_path)
+
+
+def test_registry_refuses_rows_from_another_split(tmp_path: Path) -> None:
+    """Rows from a different partition would be read against scores they do not belong to."""
+    manifest = _manifest()
+    _publish(tmp_path, manifest=manifest, rows=_rows(manifest, sha256="b" * 64))
+
+    with pytest.raises(RegistryError, match="different split"):
+        load_registry(tmp_path)
+
+
 @pytest.mark.skipif(
     not (MODELS_DIR / MANIFEST_FILE).is_file(),
     reason="the committed artifacts are not in this checkout",
@@ -356,6 +413,8 @@ def test_committed_artifacts_load_and_score() -> None:
 
     assert registry is not None
     assert len(registry.models) == 17
+    assert registry.test_rows.test == registry.manifest.test
+    assert 0 < registry.test_rows.sampled <= registry.test_rows.test.rows
     model = registry.models[0]
     latitude, longitude = registry.nodes[0]
     row = {

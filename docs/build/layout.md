@@ -37,21 +37,30 @@ carries — comes from the package that trained the model.
 
 ## Commands
 
-| Task                        | Command                                    |
-| --------------------------- | ------------------------------------------ |
-| install both packages       | `uv sync`                                  |
-| run the pipeline            | `uv run comp309-predictor`                 |
-| serve the app               | `uv run comp309-api`                       |
-| add a dependency            | `uv add --package comp309-predictor <pkg>` |
-| install the client          | `bun install`                              |
-| run the client's dev server | `bun run --filter comp309-frontend dev`    |
-| build the client bundle     | `bun run --filter comp309-frontend build`  |
-| lint and format the repo    | `bun run check`, `bun run format`          |
+| Task                             | Command                                                           |
+| -------------------------------- | ----------------------------------------------------------------- |
+| install every Python package     | `uv sync`                                                         |
+| run the pipeline                 | `uv run comp309-predictor`                                        |
+| serve the app                    | `uv run comp309-api`                                              |
+| print the OpenAPI document       | `uv run comp309-api openapi`                                      |
+| add a dependency                 | `uv add --package comp309-predictor <pkg>`                        |
+| run the Python tests             | `uv run pytest`                                                   |
+| install the client               | `bun install`                                                     |
+| run the client's dev server      | `bun run --filter comp309-frontend dev`                           |
+| build the client bundle          | `bun run --filter comp309-frontend build`                         |
+| regenerate the client            | `bun run --filter comp309-frontend orval:generate`                |
+| rebuild the vendored Orval       | `bun run --filter comp309-frontend orval:vendor`                  |
+| test, lint, typecheck the client | `bun run --filter comp309-frontend test`, `… lint`, `… typecheck` |
+| lint and format the repo         | `bun run check`, `bun run format`                                 |
+| run every gate                   | `prek run --all-files`                                            |
 
 `uv run` from a member directory resolves to the same workspace `.venv`, but the artifact paths
 below are relative to the root, so a stage started inside a member writes its output somewhere
 else. Run from the root. `bun run --filter <name> <script>` runs one workspace member's script
 from the root too; the filter matches the package name (`comp309-frontend`), not the directory.
+`prek run --all-files` is the gate list (`.pre-commit-config.yaml`). It also runs the client's own
+hooks from `packages/frontend/`, whose nested config adds `bun install`, `lint`, `typecheck`, and
+`test` to the root's formatter and link check.
 
 ## Artifacts
 

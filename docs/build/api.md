@@ -302,8 +302,7 @@ the map from redrawing at an old width. The top-right inputs card holds the hour
 coordinates, scope warning, map-data error, and request preview, with the predicting/updating
 spinner at its top. The wider bottom-right card lists every served candidate, grouped under `VRU`
 and `BICYCLE` headings in manifest order, so the two labels are never compared as one flat list.
-Each row shows the full candidate id, test average precision with its paired bootstrap interval,
-and the candidate's cutoff; once a row is predicted, it adds the probability and the normalized
+Each row shows the full candidate id, test average precision, and the candidate's cutoff; once a row is predicted, it adds the probability and the normalized
 `yes`/`no` answer for that candidate's own label, with the raw decision string in a tooltip.
 
 The rows are fetched once on mount, so the first open is instant. Clicking a row fills the hour,

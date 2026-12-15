@@ -33,7 +33,7 @@ const Harness = (props: HarnessProps) => {
       rows={ROWS}
       loading={props.loading ?? false}
       error={props.error ?? null}
-      caption="250 of 69983 held-out rows"
+      caption="250 of 69983 test rows"
       selected={null}
       onPick={() => {}}
     />
@@ -79,7 +79,7 @@ test('a failed request is reported instead of a list', () => {
 test('the caption says what the rows are', () => {
   render(() => <Harness startOpen={true} />);
 
-  expect(screen.getByText('250 of 69983 held-out rows')).toBeInTheDocument();
+  expect(screen.getByText('250 of 69983 test rows')).toBeInTheDocument();
 });
 
 test('a pending request says it is loading', () => {

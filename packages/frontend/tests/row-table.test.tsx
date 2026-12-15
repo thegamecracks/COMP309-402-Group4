@@ -4,7 +4,7 @@ import { flush } from 'solid-js';
 import type { Count, SampleRow } from '../src/api/model';
 import RowTable from '../src/components/RowTable';
 
-/** A held-out row; only the fields a test reads are given values that differ. */
+/** A test row; only the fields a test reads are given values that differ. */
 const row = (index: number, VRU: boolean, BICYCLE = false): SampleRow => ({
   index: index as Count,
   OCC_HOUR: 8,

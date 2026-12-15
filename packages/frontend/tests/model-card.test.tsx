@@ -96,12 +96,12 @@ test('a prediction adds probability and a normalized answer with the raw decisio
   expect(screen.getByText('yes').closest('td')).toHaveAttribute('title', 'BICYCLE');
 });
 
-test('an active held-out row marks and tints each candidate against its own label', () => {
+test('an active test row marks and tints each candidate against its own label', () => {
   render(() => (
     <Card row={row()} decisions={[decision(VRU_MODEL.id, 'VRU', 0.61), decision(BICYCLE_MODEL.id, 'BICYCLE', 0.73)]} />
   ));
 
-  expect(screen.getByText('Held-out row #340')).toBeInTheDocument();
+  expect(screen.getByText('Test row #340')).toBeInTheDocument();
   expect(screen.getByText('✔ matches')).toBeInTheDocument();
   expect(screen.getByText('✔')).toBeInTheDocument();
   expect(screen.getByText('✗')).toBeInTheDocument();
@@ -111,7 +111,7 @@ test('an active held-out row marks and tints each candidate against its own labe
   expect(screen.getByText(BICYCLE_MODEL.id).closest('tr')).toHaveClass('dark:bg-red-950/40');
 });
 
-test('the held-out header reports a miss for the top-ranked candidate', () => {
+test('the test-row header reports a miss for the top-ranked candidate', () => {
   render(() => <Card row={row({ VRU: false })} decisions={[decision(VRU_MODEL.id, 'VRU', 0.61)]} />);
 
   expect(screen.getByText('✗ misses')).toBeInTheDocument();
@@ -121,7 +121,7 @@ test('the held-out header reports a miss for the top-ranked candidate', () => {
 test('no markers or tint appear once the inputs have moved off the row', () => {
   render(() => <Card decisions={[decision(VRU_MODEL.id, 'VRU', 0.61)]} row={null} />);
 
-  expect(screen.queryByText('Held-out row #340')).toBeNull();
+  expect(screen.queryByText('Test row #340')).toBeNull();
   expect(screen.queryByText('✔')).toBeNull();
   expect(screen.queryByText('✗')).toBeNull();
   expect(screen.getByText(VRU_MODEL.id).closest('tr')).not.toHaveClass('bg-green-50');

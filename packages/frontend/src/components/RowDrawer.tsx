@@ -17,7 +17,7 @@ interface RowDrawerProps {
 }
 
 /**
- * The held-out rows, floating over the map's left edge.
+ * The test rows, floating over the map's left edge.
  *
  * Floating rather than pushing the map: Leaflet measures its container once and would
  * keep drawing at the old width until the window resized, and the map is what the demo

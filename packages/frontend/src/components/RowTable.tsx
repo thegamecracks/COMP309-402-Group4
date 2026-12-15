@@ -12,7 +12,7 @@ interface RowTableProps {
 }
 
 /**
- * The held-out rows, as a list a reader picks from.
+ * The test rows, as a list a reader picks from.
  *
  * A listbox rather than a table of buttons: the rows are one choice out of many, and
  * arrow keys then move the choice the way a select does. Picking a row fills the form,
@@ -79,7 +79,7 @@ const RowTable = (props: RowTableProps) => {
       <div
         ref={(node) => (list = node)}
         role="listbox"
-        aria-label="Held-out test rows"
+        aria-label="Test rows"
         tabindex={0}
         onKeyDown={onKeyDown}
         class="min-h-0 flex-1 overflow-y-auto rounded border border-neutral-200 dark:border-neutral-800"

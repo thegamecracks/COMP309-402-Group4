@@ -9,7 +9,7 @@ interface ModelCardProps {
   candidates: readonly ManifestModel[];
   /** The batch answering the current row, or null before a prediction or after an error. */
   decisions: readonly DecisionResult[] | null;
-  /** The held-out row the request still matches, or null when no expected answer applies. */
+  /** The test row the request still matches, or null when no expected answer applies. */
   row: SampleRow | null;
   loadingModels: boolean;
   /** A models-query or decision-request error, reported beside the card. */
@@ -38,7 +38,7 @@ const groupByLabel = (candidates: readonly ManifestModel[]): CandidateGroup[] =>
 /**
  * The served candidate matrix: grouped by label, with each candidate's test average
  * precision, its cutoff, and — once a row is predicted — its probability
- * and normalized answer. A held-out row also tints each candidate's row green or red.
+ * and normalized answer. A test row also tints each candidate's row green or red.
  */
 const ModelCard = (props: ModelCardProps) => {
   const groups = createMemo(() => groupByLabel(props.candidates));
@@ -77,7 +77,7 @@ const ModelCard = (props: ModelCardProps) => {
         {(row) => (
           <div class="flex flex-col gap-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-semibold">Held-out row #{row().index}</span>
+              <span class="text-sm font-semibold">Test row #{row().index}</span>
               <Show when={topMatch() !== null}>
                 <span
                   class={[

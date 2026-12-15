@@ -6,7 +6,7 @@ import { setupServer } from 'msw/node';
 import App from '../src/App';
 
 /**
- * The held-out row seam, end to end through the app: a click on a listed row fills the
+ * The test row seam, end to end through the app: a click on a listed row fills the
  * form, the client posts that row, and the panel shows the row's label beside the answer.
  *
  * Only the network is faked, so the request body is the real one and the comparison is
@@ -111,7 +111,7 @@ const renderApp = () =>
     </QueryClientProvider>
   ));
 
-test('clicking a held-out row posts that row and shows its label beside the answer', async () => {
+test('clicking a test row posts that row and shows its label beside the answer', async () => {
   renderApp();
 
   const models = screen.getByRole('region', { name: 'Models' });
@@ -127,7 +127,7 @@ test('clicking a held-out row posts that row and shows its label beside the answ
     LAT_WGS84: 43.6660597051634,
     LONG_WGS84: -79.3850327474512,
   });
-  expect(await screen.findByText('Held-out row #340')).toBeInTheDocument();
+  expect(await screen.findByText('Test row #340')).toBeInTheDocument();
   expect(await screen.findByText('✔ matches')).toBeInTheDocument();
   expect(await screen.findByText('0.610')).toBeInTheDocument();
   expect(screen.getByText('yes')).toBeInTheDocument();
@@ -142,7 +142,7 @@ test('picking a second row posts the second row rather than the first', async ()
   (await screen.findByText('#341')).click();
 
   await waitFor(() => expect(posted.at(-1)).toMatchObject({ OCC_HOUR: 11, OCC_DOW: 'Saturday', OCC_MONTH: 'October' }));
-  expect(await screen.findByText('Held-out row #341')).toBeInTheDocument();
+  expect(await screen.findByText('Test row #341')).toBeInTheDocument();
   expect(await screen.findByText('✗ misses')).toBeInTheDocument();
   const models = screen.getByRole('region', { name: 'Models' });
   expect(within(models).getByText('vru-logistic_regression-smote').closest('tr')).toHaveClass('bg-red-50');
@@ -152,12 +152,12 @@ test('editing the hour after a pick drops the row and its expected answer', asyn
   renderApp();
 
   (await screen.findByText('#340')).click();
-  await screen.findByText('Held-out row #340');
+  await screen.findByText('Test row #340');
 
   const slider = screen.getByRole('slider', { name: /Hour/ });
   slider.dispatchEvent(new Event('input', { bubbles: true }));
 
-  await waitFor(() => expect(screen.queryByText('Held-out row #340')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Test row #340')).toBeNull());
   const models = screen.getByRole('region', { name: 'Models' });
   expect(within(models).getByText('vru-logistic_regression-smote').closest('tr')).not.toHaveClass('bg-green-50');
   expect(within(models).getByText('vru-logistic_regression-smote').closest('tr')).not.toHaveClass('bg-red-50');

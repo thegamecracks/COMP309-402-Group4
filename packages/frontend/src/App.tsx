@@ -85,9 +85,9 @@ const App = () => {
   const rowData = useListTestRows({ query: { retry: false } });
   const rows = createMemo(() => (rowData.isPending || rowData.isError ? [] : rowData.data.data.rows));
   const rowCaption = createMemo(() => {
-    if (rowData.isPending || rowData.isError) return 'Held-out test rows';
+    if (rowData.isPending || rowData.isError) return 'Test rows';
     const split = rowData.data.data.test;
-    return `${rows().length} of ${split.rows} held-out rows · sha256 ${split.sha256.slice(0, 8)}`;
+    return `${rows().length} of ${split.rows} test rows · sha256 ${split.sha256.slice(0, 8)}`;
   });
 
   /** The row the inputs were last filled from, or null once they have been edited. */
@@ -97,7 +97,7 @@ const App = () => {
   });
 
   /**
-   * Fill the form from a held-out row.
+   * Fill the form from a test row.
    *
    * Every input is set, so the request the client already sends on any change is that
    * row: the coordinates are the row's own rather than a snapped node, because snapping

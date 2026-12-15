@@ -91,7 +91,13 @@ const MapPicker = (props: MapPickerProps) => {
   // casing first, then the line, the white under-edge keeping it legible on busy tiles
   // the same way road labels get a halo.
   createEffect(
-    () => (ready() ? props.bounds : null),
+    () => {
+      if (!ready()) return null;
+      const bounds = props.bounds;
+      if (!bounds) return null;
+      // Read the four edges in the tracking scope and hand the effect a plain box.
+      return { south: bounds.south, north: bounds.north, west: bounds.west, east: bounds.east };
+    },
     (bounds) => {
       if (!map) return;
       for (const shape of box ?? []) shape.remove();

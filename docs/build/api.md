@@ -296,30 +296,40 @@ repository carries. `orval.config.ts` reads that file beside a live
 `packages/frontend/vendored/` (`packages/frontend/vendored/README.md`) because the published release
 still emits Solid 1.x imports.
 
-The client's left edge carries the held-out rows in a drawer that floats over the map rather than
-resizing it, because Leaflet measures its container once and would keep drawing at the old width.
+The map fills the width behind two floating cards on its right edge, the same way the held-out rows
+float over its left edge: Leaflet measures its container once, so overlays rather than resizing keep
+the map from redrawing at an old width. The top-right inputs card holds the hour, day, month,
+coordinates, scope warning, map-data error, and request preview, with the predicting/updating
+spinner at its top. The wider bottom-right card lists every served candidate, grouped under `VRU`
+and `BICYCLE` headings in manifest order, so the two labels are never compared as one flat list.
+Each row shows the full candidate id, test average precision with its paired bootstrap interval,
+and the candidate's cutoff; once a row is predicted, it adds the probability and the normalized
+`yes`/`no` answer for that candidate's own label, with the raw decision string in a tooltip.
+
 The rows are fetched once on mount, so the first open is instant. Clicking a row fills the hour,
 day, month, and the row's own coordinates — never a snapped node, which would move the prediction
 off the row the labels describe — and the request that any input change already sends is that row.
-The right panel then heads with the row's labels and the top-ranked candidate's decision, marked
-`✔` or `✗`, and the compare table marks every candidate against the label it predicts. Both marks
-stand only while the request still carries the row's five values: every edit to the inputs clears
-the selection, and the panel compares the fields rather than trusting the click.
+While the request still carries the row's five values, the model card heads with the row's number,
+both true-label pills, and whether the top-ranked candidate matched; each candidate row is tinted
+faint green or red for a match or miss against the label it predicts, with `✔`/`✗` markers so the
+verdict is not colour-only. Every edit to the inputs clears the selection, and the panel compares
+the fields rather than trusting the click, so those marks disappear as soon as the request moves off
+the row.
 
-The client reads `GET /api/models` and answers for its first entry, the top-ranked VRU candidate,
-while the compare table lists every served candidate with its decision, probability, and cutoff.
-There is no candidate selector and no submit control: every input feeds one row, and the client
-posts it to `POST /api/decisions/all` whenever it changes, so the map, the hour slider, and both
-selects all update the panel. A leading request goes out immediately and changes inside a 250 ms
-window are coalesced into one trailing request carrying the newest values, so dragging the slider
-sends nothing until it stops; at most one request is in flight, and a row changed mid-flight is
-sent when that request settles. The response carries every candidate's decision, probability, and
-cutoff, so the table reads side by side and the card above it is the top-ranked candidate's row
-from the same batch — the two can never disagree. The previous batch stays on screen, dimmed,
-while the next request is in flight. `POST /api/decisions` is not called by the client; the demo shows it with
-`curl` and `packages/api/tests/test_decisions.py` covers it. A click on the map is snapped to the
-nearest of the nodes `GET /api/nodes` returns, and the blue box around them is the `bounds` from the
-same response, so the region the map draws is the one the API validates against. The bundle contains
+The client reads `GET /api/models` and treats its first entry as the top-ranked VRU candidate for the
+header and request preview, while the model card lists every served candidate. There is no
+candidate selector and no submit control: every input feeds one row, and the client posts it to
+`POST /api/decisions/all` whenever it changes, so the map, the hour slider, and both selects all
+update the card. A leading request goes out immediately and changes inside a 250 ms window are
+coalesced into one trailing request carrying the newest values, so dragging the slider sends nothing
+until it stops; at most one request is in flight, and a row changed mid-flight is sent when that
+request settles. The response carries every candidate's decision, probability, and cutoff, so each
+row reads from the same batch and the header and rows can never disagree. The previous batch stays
+on screen while the next request is in flight, with only the probability and answer cells dimmed.
+`POST /api/decisions` is not called by the client; the demo shows it with `curl` and
+`packages/api/tests/test_decisions.py` covers it. A click on the map is snapped to the nearest of
+the nodes `GET /api/nodes` returns, and the blue box around them is the `bounds` from the same
+response, so the region the map draws is the one the API validates against. The bundle contains
 training nodes that meet the [minimum collision count](modeling.md#map-snap-threshold), so the pin
 lands on a training intersection and the client posts that node's coordinates.
 
@@ -340,13 +350,14 @@ shows the decision beside the row's true label.
 
 1. `bun run --filter comp309-frontend build`, then `uv run comp309-api`, both from the root;
    `GET /api/health`.
-2. Open the row drawer, filter it to VRU positives, and click a row: the panel predicts for the
-   top-ranked VRU candidate without a submit step, shows the row's true labels, and marks whether
-   the answer matched. Show the decision, its probability, and the cutoff it was taken at.
-3. Read the table's marks to show where the matrix agrees with the row and where it does not;
-   the card above stays on the top-ranked candidate's row from the same batch.
-4. Click a second row and watch the panel follow; then drag the hour slider to show the expected
-   answer disappear, because the inputs no longer describe that row.
+2. Open the row drawer, filter it to VRU positives, and click a row: the model card predicts for
+   every candidate without a submit step, shows the row's true labels and the top-ranked candidate's
+   match, and adds each candidate's probability and `yes`/`no` answer beside its cutoff. Show the
+   green and red row tints for the candidates that matched or missed.
+3. Read the grouped VRU and BICYCLE rows to show that average precision is only compared within a
+   label, and that the full candidate names identify each training configuration.
+4. Click a second row and watch the card follow; then drag the hour slider to show the expected
+   answer and row tints disappear, because the inputs no longer describe that row.
 5. Click a training intersection inside the blue box, which is the same path for a row nobody has
    held out.
 6. Replay the same row with `curl` against `POST /api/decisions` to show the JSON contract, and open

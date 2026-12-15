@@ -2,7 +2,7 @@ interface LabelPillProps {
   name: string;
   /** Whether the row carries this label. */
   on: boolean;
-  /** Whether this is the label the selected candidate predicts. */
+  /** Whether this is the label the top-ranked candidate predicts. */
   active?: boolean;
 }
 

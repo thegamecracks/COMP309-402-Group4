@@ -6,14 +6,14 @@ import LabelPill from './LabelPill';
 interface ExpectedAnswerProps {
   /** The held-out row the inputs currently hold, so its labels are the expected answer. */
   row: SampleRow;
-  /** The label the selected candidate predicts, or null before the registry lands. */
+  /** The label the top-ranked candidate predicts, or null before the registry lands. */
   label: string | null;
   /** That candidate's decision for the row, or null while its batch is in flight. */
   decision: string | null;
 }
 
 /**
- * What the row's own labels say, beside what the selected candidate answered.
+ * What the row's own labels say, beside what the top-ranked candidate answered.
  *
  * Both labels travel because the row has both: a candidate for VRU and a candidate for
  * BICYCLE disagree about which of them is the answer, so the one being answered for is

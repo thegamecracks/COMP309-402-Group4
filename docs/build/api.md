@@ -301,23 +301,22 @@ resizing it, because Leaflet measures its container once and would keep drawing 
 The rows are fetched once on mount, so the first open is instant. Clicking a row fills the hour,
 day, month, and the row's own coordinates — never a snapped node, which would move the prediction
 off the row the labels describe — and the request that any input change already sends is that row.
-The right panel then heads with the row's labels and the selected candidate's decision, marked
+The right panel then heads with the row's labels and the top-ranked candidate's decision, marked
 `✔` or `✗`, and the compare table marks every candidate against the label it predicts. Both marks
 stand only while the request still carries the row's five values: every edit to the inputs clears
-the selection, and the panel compares the fields rather than trusting the click. Switching
-candidate keeps the row and moves which label is being answered for, because a row carries both.
+the selection, and the panel compares the fields rather than trusting the click.
 
-The client populates a candidate selector from `GET /api/models`, opening on the first entry of the
-VRU group and showing each candidate's average precision, its interval, and its cutoff. There is no
-submit control: every input feeds one row, and the client posts it to `POST /api/decisions/all`
-whenever it changes, so the map, the hour slider, and both selects all update the panel. A leading
-request goes out immediately and changes inside a 250 ms window are coalesced into one trailing
-request carrying the newest values, so dragging the slider sends nothing until it stops; at most one
-request is in flight, and a row changed mid-flight is sent when that request settles. The response
-carries every candidate's decision, probability, and cutoff, so the table reads side by side and
-the card above it is the selected candidate's row from the same batch — switching candidates sends
-no request and the two can never disagree. The previous batch stays on screen, dimmed, while the
-next request is in flight. `POST /api/decisions` is not called by the client; the demo shows it with
+The client reads `GET /api/models` and answers for its first entry, the top-ranked VRU candidate,
+while the compare table lists every served candidate with its decision, probability, and cutoff.
+There is no candidate selector and no submit control: every input feeds one row, and the client
+posts it to `POST /api/decisions/all` whenever it changes, so the map, the hour slider, and both
+selects all update the panel. A leading request goes out immediately and changes inside a 250 ms
+window are coalesced into one trailing request carrying the newest values, so dragging the slider
+sends nothing until it stops; at most one request is in flight, and a row changed mid-flight is
+sent when that request settles. The response carries every candidate's decision, probability, and
+cutoff, so the table reads side by side and the card above it is the top-ranked candidate's row
+from the same batch — the two can never disagree. The previous batch stays on screen, dimmed,
+while the next request is in flight. `POST /api/decisions` is not called by the client; the demo shows it with
 `curl` and `packages/api/tests/test_decisions.py` covers it. A click on the map is snapped to the
 nearest of the nodes `GET /api/nodes` returns, and the blue box around them is the `bounds` from the
 same response, so the region the map draws is the one the API validates against. The bundle contains
@@ -344,9 +343,8 @@ shows the decision beside the row's true label.
 2. Open the row drawer, filter it to VRU positives, and click a row: the panel predicts for the
    top-ranked VRU candidate without a submit step, shows the row's true labels, and marks whether
    the answer matched. Show the decision, its probability, and the cutoff it was taken at.
-3. Switch the selector to a second candidate. The card moves to that candidate's row of the same
-   batch, with no new request, and the table's marks show where the matrix agrees with the row and
-   where it does not.
+3. Read the table's marks to show where the matrix agrees with the row and where it does not;
+   the card above stays on the top-ranked candidate's row from the same batch.
 4. Click a second row and watch the panel follow; then drag the hour slider to show the expected
    answer disappear, because the inputs no longer describe that row.
 5. Click a training intersection inside the blue box, which is the same path for a row nobody has

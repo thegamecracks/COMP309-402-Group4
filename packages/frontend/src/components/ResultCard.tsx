@@ -1,7 +1,7 @@
 import { Show } from 'solid-js';
 import type { DecisionResult } from '../api/model';
 
-/** The selected candidate's verdict, projected from the batch rather than fetched again. */
+/** The top-ranked candidate's verdict, projected from the batch rather than fetched again. */
 const ResultCard = (props: { row: DecisionResult | null }) => (
   <Show when={props.row}>
     {(row) => (

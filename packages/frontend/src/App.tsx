@@ -59,7 +59,6 @@ const App = () => {
   const [hour, setHour] = createSignal(12);
   const [dow, setDow] = createSignal<Day>(DAYS[0]);
   const [month, setMonth] = createSignal<Month>(MONTHS[0]);
-  const [selectedModel, setSelectedModel] = createSignal<string | null>(null);
   const [node, setNode] = createSignal<LatLng | null>(null);
   const [selectedRow, setSelectedRow] = createSignal<number | null>(null);
   // Open where there is room beside the map, collapsed where the drawer would cover it.
@@ -70,10 +69,11 @@ const App = () => {
   const clock = createMemo(() => createHourFormatter());
 
   // The manifest is ordered by test average precision within each label, so the
-  // first entry is the best-scoring candidate and needs no default to name it.
+  // first entry is the best-scoring candidate; there is no manual selector, so the
+  // panel answers for it while the compare table still shows every candidate.
   const models = useListModels({ query: { retry: false } });
   const candidates = createMemo(() => models.data?.data.models ?? []);
-  const model = createMemo(() => selectedModel() ?? candidates()[0]?.id ?? null);
+  const model = createMemo(() => candidates()[0]?.id ?? null);
 
   // The snap nodes and the trained box arrive together, both read from the bundle the
   // API serves, so the map's region and the rule a post is validated against cannot
@@ -142,7 +142,7 @@ const App = () => {
   const updating = () => result.isFetching() && batch() !== null;
 
   // The candidate the panel answers for, and its decision from the batch already on
-  // screen: switching candidates sends no request, so the card and the table cannot
+  // screen: the card and the table are projected from the same response, so they cannot
   // disagree about the row.
   const candidate = createMemo(() => candidates().find((entry) => entry.id === model()) ?? null);
   const decision = createMemo(() => {
@@ -200,13 +200,6 @@ const App = () => {
         <aside class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-neutral-200 p-4 dark:border-neutral-800">
           <Show when={expected()}>
             {(picked) => <ExpectedAnswer row={picked()} label={candidate()?.label ?? null} decision={decision()} />}
-          </Show>
-          <Show when={candidates().length > 0}>
-            <Field label="Candidate">
-              <select class="input" value={model() ?? ''} onChange={(e) => setSelectedModel(e.currentTarget.value)}>
-                <For each={candidates()}>{(candidate) => <option value={candidate.id}>{candidate.id}</option>}</For>
-              </select>
-            </Field>
           </Show>
           <Field label="Hour">
             <span class="flex items-center gap-2">

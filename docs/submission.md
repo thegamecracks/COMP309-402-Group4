@@ -46,8 +46,8 @@ the pipeline and the API rather than pitching a result. No slides.
 2. The pipeline from `data/raw/` to a pickled `Pipeline` (`build/pipeline.md`), with one stage run
    live.
 3. The API: `GET /api/health`, `GET /api/models`, then held-out rows read against their true
-   labels — a row clicked in the client's drawer, a second candidate's row from the same batch, the
-   marks where the matrix agrees with the row, and a raw replay with `curl` (`build/api.md`).
+   labels — a row clicked in the client's drawer, the marks where the matrix agrees with the row,
+   and a raw replay with `curl` (`build/api.md`).
 4. The scores in `models/comparison.md`, which candidate is recommended for each label, and why
    (ADR 0007), including the cutoff each one serves at and what a stricter precision policy would
    cost (ADR 0010).

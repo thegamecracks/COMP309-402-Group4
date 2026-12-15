@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, test } from '@rstest/core';
-import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
+import { cleanup, render, screen, waitFor, within } from '@solidjs/testing-library';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
@@ -79,6 +79,8 @@ const ROWS = {
 
 /** Every row the client posted, in order. */
 const posted: Record<string, unknown>[] = [];
+/** When set, the next decision request waits until the test releases it. */
+let hold: Promise<void> | null = null;
 
 const server = setupServer(
   http.get('*/api/models', () => HttpResponse.json(MANIFEST)),
@@ -86,6 +88,7 @@ const server = setupServer(
   http.get('*/api/test-rows', () => HttpResponse.json(ROWS)),
   http.post('*/api/decisions/all', async ({ request }) => {
     posted.push((await request.json()) as Record<string, unknown>);
+    if (hold !== null) await hold;
     return HttpResponse.json({
       decisions: [{ decision: 'VRU', probability: 0.61, threshold: 0.2, model: 'vru-logistic_regression-smote' }],
     });
@@ -96,6 +99,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   posted.length = 0;
+  hold = null;
   cleanup();
 });
 afterAll(() => server.close());
@@ -110,6 +114,9 @@ const renderApp = () =>
 test('clicking a held-out row posts that row and shows its label beside the answer', async () => {
   renderApp();
 
+  const models = screen.getByRole('region', { name: 'Models' });
+  expect(await within(models).findByText('vru-logistic_regression-smote')).toBeInTheDocument();
+  expect(within(models).getByText('0.500 [0.400, 0.600]')).toBeInTheDocument();
   (await screen.findByText('#340')).click();
 
   await waitFor(() => expect(posted).toHaveLength(1));
@@ -122,6 +129,10 @@ test('clicking a held-out row posts that row and shows its label beside the answ
   });
   expect(await screen.findByText('Held-out row #340')).toBeInTheDocument();
   expect(await screen.findByText('✔ matches')).toBeInTheDocument();
+  expect(await screen.findByText('0.610')).toBeInTheDocument();
+  expect(screen.getByText('yes')).toBeInTheDocument();
+  expect(screen.getByText(/"OCC_HOUR":20/)).toBeInTheDocument();
+  expect(within(models).getByText('vru-logistic_regression-smote').closest('tr')).toHaveClass('bg-green-50');
 });
 
 test('picking a second row posts the second row rather than the first', async () => {
@@ -133,6 +144,8 @@ test('picking a second row posts the second row rather than the first', async ()
   await waitFor(() => expect(posted.at(-1)).toMatchObject({ OCC_HOUR: 11, OCC_DOW: 'Saturday', OCC_MONTH: 'October' }));
   expect(await screen.findByText('Held-out row #341')).toBeInTheDocument();
   expect(await screen.findByText('✗ misses')).toBeInTheDocument();
+  const models = screen.getByRole('region', { name: 'Models' });
+  expect(within(models).getByText('vru-logistic_regression-smote').closest('tr')).toHaveClass('bg-red-50');
 });
 
 test('editing the hour after a pick drops the row and its expected answer', async () => {
@@ -145,4 +158,42 @@ test('editing the hour after a pick drops the row and its expected answer', asyn
   slider.dispatchEvent(new Event('input', { bubbles: true }));
 
   await waitFor(() => expect(screen.queryByText('Held-out row #340')).toBeNull());
+  const models = screen.getByRole('region', { name: 'Models' });
+  expect(within(models).getByText('vru-logistic_regression-smote').closest('tr')).not.toHaveClass('bg-green-50');
+  expect(within(models).getByText('vru-logistic_regression-smote').closest('tr')).not.toHaveClass('bg-red-50');
+});
+
+test('the predicting spinner sits in the inputs card while a request is in flight', async () => {
+  let release!: () => void;
+  hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  renderApp();
+
+  (await screen.findByText('#340')).click();
+  await waitFor(() => expect(posted).toHaveLength(1));
+
+  const inputs = screen.getByRole('region', { name: 'Inputs' });
+  const models = screen.getByRole('region', { name: 'Models' });
+  expect(within(inputs).getByText('Predicting…')).toBeInTheDocument();
+  expect(within(models).queryByText('Predicting…')).toBeNull();
+
+  release();
+  expect(await screen.findByText('0.610')).toBeInTheDocument();
+  await waitFor(() => expect(within(inputs).queryByText('Predicting…')).toBeNull());
+});
+
+test('a map-data error is reported in the inputs card', async () => {
+  server.use(
+    http.get('*/api/nodes', () =>
+      HttpResponse.json(
+        { detail: [{ loc: ['nodes'], msg: 'unavailable', type: 'service_unavailable' }] },
+        { status: 503 },
+      ),
+    ),
+  );
+  renderApp();
+
+  const inputs = screen.getByRole('region', { name: 'Inputs' });
+  expect(await within(inputs).findByText('nodes: unavailable')).toBeInTheDocument();
 });

@@ -2,19 +2,16 @@ import { Errored } from '@solidjs/web';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { useListModels, useListNodes, useListTestRows } from './api';
 import type { HTTPValidationError, SampleRow } from './api/model';
-import CompareTable from './components/CompareTable';
 import ErrorLine from './components/ErrorLine';
-import ExpectedAnswer from './components/ExpectedAnswer';
 import Field from './components/Field';
 import MapPicker from './components/MapPicker';
+import ModelCard from './components/ModelCard';
 import RequestPreview from './components/RequestPreview';
-import ResultCard from './components/ResultCard';
 import RowDrawer from './components/RowDrawer';
 import ScopeWarning from './components/ScopeWarning';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
 import { parseErrorBody } from './lib/api';
-import { rowFor } from './lib/decision';
 import {
   buildRequest,
   createHourFormatter,
@@ -69,18 +66,18 @@ const App = () => {
   const clock = createMemo(() => createHourFormatter());
 
   // The manifest is ordered by test average precision within each label, so the
-  // first entry is the best-scoring candidate; there is no manual selector, so the
-  // panel answers for it while the compare table still shows every candidate.
+  // first entry is the top-ranked VRU candidate; there is no manual selector, so the
+  // header and request preview use it while the model card shows every candidate.
   const models = useListModels({ query: { retry: false } });
-  const candidates = createMemo(() => models.data?.data.models ?? []);
+  const candidates = createMemo(() => (models.isPending || models.isError ? [] : models.data.data.models));
   const model = createMemo(() => candidates()[0]?.id ?? null);
 
   // The snap nodes and the trained box arrive together, both read from the bundle the
   // API serves, so the map's region and the rule a post is validated against cannot
   // disagree. Nothing is drawn and no click is accepted until they land.
   const mapData = useListNodes({ query: { retry: false } });
-  const nodes = createMemo(() => mapData.data?.data.nodes ?? []);
-  const bounds = createMemo(() => mapData.data?.data.bounds ?? null);
+  const nodes = createMemo(() => (mapData.isPending || mapData.isError ? [] : mapData.data.data.nodes));
+  const bounds = createMemo(() => (mapData.isPending || mapData.isError ? null : mapData.data.data.bounds));
 
   // Fetched on mount rather than on open, so the drawer has something to show the first
   // time it is opened. The data is read only once the query has settled: this binding
@@ -141,15 +138,6 @@ const App = () => {
   const batch = result.batch;
   const updating = () => result.isFetching() && batch() !== null;
 
-  // The candidate the panel answers for, and its decision from the batch already on
-  // screen: the card and the table are projected from the same response, so they cannot
-  // disagree about the row.
-  const candidate = createMemo(() => candidates().find((entry) => entry.id === model()) ?? null);
-  const decision = createMemo(() => {
-    const current = batch();
-    return current === null ? null : (rowFor(current.decisions, model())?.decision ?? null);
-  });
-
   /**
    * The row whose labels are the expected answer, or null once the inputs have moved off
    * it. Every edit clears the selection, so this is the second guard: a row is never
@@ -196,87 +184,87 @@ const App = () => {
             selected={selectedRow()}
             onPick={pickRow}
           />
-        </div>
-        <aside class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-neutral-200 p-4 dark:border-neutral-800">
-          <Show when={expected()}>
-            {(picked) => <ExpectedAnswer row={picked()} label={candidate()?.label ?? null} decision={decision()} />}
-          </Show>
-          <Field label="Hour">
-            <span class="flex items-center gap-2">
-              <span class="w-14 whitespace-nowrap text-right tabular-nums">{clock().formatHour(hour())}</span>
-              <input
-                type="range"
-                min="0"
-                max={HOURS_PER_DAY - 1}
-                step="1"
-                value={hour()}
-                aria-valuetext={clock().formatHour(hour())}
-                onInput={(e) => {
-                  setSelectedRow(null);
-                  setHour(e.currentTarget.valueAsNumber);
-                }}
-              />
-            </span>
-          </Field>
-          <Field label="Day">
-            <select
-              class="input"
-              value={dow()}
-              onChange={(e) => {
-                setSelectedRow(null);
-                setDow(parseFrom(DAYS, e.currentTarget.value));
-              }}
+          <div class="pointer-events-none absolute inset-y-0 right-0 z-1000 flex w-[30rem] max-w-[calc(100vw-1rem)] flex-col justify-between gap-2 p-2">
+            <section
+              aria-label="Inputs"
+              class="pointer-events-auto flex max-h-[45vh] w-80 max-w-full flex-col gap-3 overflow-y-auto self-end rounded-md border border-neutral-300 bg-white/95 p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95"
             >
-              <For each={DAYS}>{(day) => <option value={day}>{day}</option>}</For>
-            </select>
-          </Field>
-          <Field label="Month">
-            <select
-              class="input"
-              value={month()}
-              onChange={(e) => {
-                setSelectedRow(null);
-                setMonth(parseFrom(MONTHS, e.currentTarget.value));
-              }}
-            >
-              <For each={MONTHS}>{(m) => <option value={m}>{m}</option>}</For>
-            </select>
-          </Field>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
-          <ScopeWarning point={node()} bounds={bounds()} />
-          {/* A failed query throws from TanStack's own projection, so the results region
+              <Show when={result.isFetching()}>
+                <p class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  <Spinner />
+                  {batch() === null ? 'Predicting…' : 'Updating…'}
+                </p>
+              </Show>
+              <Field label="Hour">
+                <span class="flex items-center gap-2">
+                  <span class="w-14 whitespace-nowrap text-right tabular-nums">{clock().formatHour(hour())}</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max={HOURS_PER_DAY - 1}
+                    step="1"
+                    value={hour()}
+                    aria-valuetext={clock().formatHour(hour())}
+                    onInput={(e) => {
+                      setSelectedRow(null);
+                      setHour(e.currentTarget.valueAsNumber);
+                    }}
+                  />
+                </span>
+              </Field>
+              <Field label="Day">
+                <select
+                  class="input"
+                  value={dow()}
+                  onChange={(e) => {
+                    setSelectedRow(null);
+                    setDow(parseFrom(DAYS, e.currentTarget.value));
+                  }}
+                >
+                  <For each={DAYS}>{(day) => <option value={day}>{day}</option>}</For>
+                </select>
+              </Field>
+              <Field label="Month">
+                <select
+                  class="input"
+                  value={month()}
+                  onChange={(e) => {
+                    setSelectedRow(null);
+                    setMonth(parseFrom(MONTHS, e.currentTarget.value));
+                  }}
+                >
+                  <For each={MONTHS}>{(m) => <option value={m}>{m}</option>}</For>
+                </select>
+              </Field>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
+              <ScopeWarning point={node()} bounds={bounds()} />
+              <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />
+              <Show when={requestJson()}>
+                <RequestPreview json={requestJson()} />
+              </Show>
+            </section>
+            {/* A failed query throws from TanStack's own projection, so the model card
               needs an error boundary even though every read below is guarded. */}
-          <Errored fallback={(error) => <ErrorLine message={errorMessage(error())} />}>
-            <Show when={request()}>
-              <div
-                class={['flex flex-col gap-3', { 'opacity-60': updating() }]}
-                aria-busy={updating() ? 'true' : 'false'}
-              >
-                <Show when={result.isFetching()}>
-                  <p class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                    <Spinner />
-                    {batch() === null ? 'Predicting…' : 'Updating…'}
-                  </p>
-                </Show>
-                <Show when={batch()}>
-                  {(current) => (
-                    <div aria-live="polite" class="flex flex-col gap-3">
-                      <ResultCard row={rowFor(current().decisions, model())} />
-                      <CompareTable decisions={current().decisions} candidates={candidates()} row={expected()} />
-                    </div>
-                  )}
-                </Show>
-                <Show when={result.isError()}>
-                  <ErrorLine message={errorMessage(result.error())} />
-                </Show>
-              </div>
-            </Show>
-          </Errored>
-          <Show when={requestJson()}>
-            <RequestPreview json={requestJson()} />
-          </Show>
-          <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />
-        </aside>
+            <Errored
+              fallback={(error) => (
+                <div class="pointer-events-auto rounded-md border border-neutral-300 bg-white/95 p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95">
+                  <ErrorLine message={errorMessage(error())} />
+                </div>
+              )}
+            >
+              <ModelCard
+                candidates={candidates()}
+                decisions={batch()?.decisions ?? null}
+                row={expected()}
+                loadingModels={models.isPending}
+                error={
+                  models.isError ? errorMessage(models.error) : result.isError() ? errorMessage(result.error()) : null
+                }
+                updating={updating()}
+              />
+            </Errored>
+          </div>
+        </div>
       </div>
     </div>
   );

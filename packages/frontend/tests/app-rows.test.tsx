@@ -116,7 +116,7 @@ test('clicking a held-out row posts that row and shows its label beside the answ
 
   const models = screen.getByRole('region', { name: 'Models' });
   expect(await within(models).findByText('vru-logistic_regression-smote')).toBeInTheDocument();
-  expect(within(models).getByText('0.500 [0.400, 0.600]')).toBeInTheDocument();
+  expect(within(models).getByText('0.500')).toBeInTheDocument();
   (await screen.findByText('#340')).click();
 
   await waitFor(() => expect(posted).toHaveLength(1));

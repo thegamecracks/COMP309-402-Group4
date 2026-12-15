@@ -37,7 +37,7 @@ const groupByLabel = (candidates: readonly ManifestModel[]): CandidateGroup[] =>
 
 /**
  * The served candidate matrix: grouped by label, with each candidate's test average
- * precision and interval, its cutoff, and — once a row is predicted — its probability
+ * precision, its cutoff, and — once a row is predicted — its probability
  * and normalized answer. A held-out row also tints each candidate's row green or red.
  */
 const ModelCard = (props: ModelCardProps) => {
@@ -112,7 +112,7 @@ const ModelCard = (props: ModelCardProps) => {
             <thead>
               <tr class="text-neutral-500 dark:text-neutral-400">
                 <th class={cell}>Candidate</th>
-                <th class={cell}>AP [CI]</th>
+                <th class={cell}>AP</th>
                 <th class={cell}>Cutoff</th>
                 <th class={cell}>Probability</th>
                 <th class={cell}>Answer</th>
@@ -149,9 +149,7 @@ const ModelCard = (props: ModelCardProps) => {
                         <tr class={rowTint(verdict())}>
                           <td class={`${cell} font-mono break-all`}>{candidate.id}</td>
                           <td class={`${cell} whitespace-nowrap tabular-nums`}>
-                            {candidate.metrics.average_precision.toFixed(3)} [
-                            {candidate.metrics.average_precision_ci.low.toFixed(3)},{' '}
-                            {candidate.metrics.average_precision_ci.high.toFixed(3)}]
+                            {candidate.metrics.average_precision.toFixed(3)}
                           </td>
                           <td class={`${cell} whitespace-nowrap tabular-nums`}>{candidate.threshold.toFixed(3)}</td>
                           <td class={predictedCell()}>{probability()}</td>

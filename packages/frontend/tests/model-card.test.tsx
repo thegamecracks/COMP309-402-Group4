@@ -71,15 +71,15 @@ const Card = (props: CardProps) => (
 
 afterEach(cleanup);
 
-test('models are grouped by label with full names, AP intervals, and cutoffs before prediction', () => {
+test('models are grouped by label with full names, AP, and cutoffs before prediction', () => {
   render(() => <Card />);
 
   expect(screen.getByText('VRU')).toBeInTheDocument();
   expect(screen.getByText('BICYCLE')).toBeInTheDocument();
   expect(screen.getByText('vru-logistic_regression-smote')).toBeInTheDocument();
   expect(screen.getByText('bicycle-decision_tree-weighted')).toBeInTheDocument();
-  expect(screen.getByText('0.500 [0.400, 0.600]')).toBeInTheDocument();
-  expect(screen.getByText('0.056 [0.051, 0.061]')).toBeInTheDocument();
+  expect(screen.getByText('0.500')).toBeInTheDocument();
+  expect(screen.getByText('0.056')).toBeInTheDocument();
   expect(screen.getByText('0.200')).toBeInTheDocument();
   expect(screen.getByText('0.450')).toBeInTheDocument();
   expect(screen.getAllByText('—')).toHaveLength(4);
@@ -134,7 +134,7 @@ test('an in-flight update dims only the probability and answer cells', () => {
   expect(screen.getByText('0.610').closest('td')).toHaveClass('opacity-60');
   expect(screen.getByText('yes').closest('td')).toHaveClass('opacity-60');
   expect(screen.getByText(VRU_MODEL.id).closest('td')).not.toHaveClass('opacity-60');
-  expect(screen.getByText('0.500 [0.400, 0.600]').closest('td')).not.toHaveClass('opacity-60');
+  expect(screen.getByText('0.500').closest('td')).not.toHaveClass('opacity-60');
   expect(screen.getByText('0.200').closest('td')).not.toHaveClass('opacity-60');
 });
 

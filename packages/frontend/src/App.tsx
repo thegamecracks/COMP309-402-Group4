@@ -184,7 +184,7 @@ const App = () => {
             selected={selectedRow()}
             onPick={pickRow}
           />
-          <div class="pointer-events-none absolute inset-y-0 right-0 z-1000 flex w-[30rem] max-w-[calc(100vw-1rem)] flex-col justify-between gap-2 p-2">
+          <div class="pointer-events-none absolute inset-y-0 right-0 z-1000 flex w-[36rem] max-w-[calc(100vw-1rem)] flex-col justify-between gap-2 p-2">
             <section
               aria-label="Inputs"
               class="pointer-events-auto flex max-h-[45vh] w-80 max-w-full flex-col gap-3 overflow-y-auto self-end rounded-md border border-neutral-300 bg-white/95 p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95"

@@ -219,76 +219,101 @@ const App = () => {
             onPick={pickRow}
           />
           <div class="pointer-events-none absolute inset-y-0 right-0 z-1000 flex w-[36rem] max-w-[calc(100vw-1rem)] flex-col justify-between gap-2 p-2">
-            <section
-              aria-label="Inputs"
-              class="pointer-events-auto flex max-h-[45vh] w-80 max-w-full flex-col gap-3 overflow-y-auto self-end rounded-md border border-neutral-300 bg-white/95 p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95"
-            >
-              <Show when={result.isFetching()}>
-                <p class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                  <Spinner />
-                  {batch() === null ? 'Predicting…' : 'Updating…'}
-                </p>
-              </Show>
-              <Field label="Hour">
-                <span class="flex items-center gap-2">
-                  <span class="w-14 whitespace-nowrap text-right tabular-nums">{clock().formatHour(hour())}</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max={HOURS_PER_DAY - 1}
-                    step="1"
-                    value={hour()}
-                    aria-valuetext={clock().formatHour(hour())}
-                    onInput={(e) => {
+            <div class="flex items-start justify-end gap-2">
+              <section
+                aria-label="Map legend"
+                class="pointer-events-auto flex shrink-0 flex-col gap-2 rounded-md border border-neutral-300 bg-white/95 p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95"
+              >
+                <h2 class="text-xs font-semibold">Legend</h2>
+                <ul class="flex flex-col gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
+                  <li class="flex items-center gap-2">
+                    <span class="flex size-4 shrink-0 items-center justify-center">
+                      <span class="size-1.5 rounded-full bg-[#6b7280]/55" />
+                    </span>
+                    Training intersections
+                  </li>
+                  <li class="flex items-center gap-2">
+                    <span class="flex size-4 shrink-0 items-center justify-center">
+                      <span class="size-3.5 rounded-full border-2 border-[#2563eb] bg-white" />
+                    </span>
+                    Point sent to API
+                  </li>
+                  <li class="flex items-center gap-2">
+                    <span class="flex size-4 shrink-0 items-center justify-center">
+                      <span class="map-pin-dot block" />
+                    </span>
+                    Raw click
+                  </li>
+                </ul>
+              </section>
+              <section
+                aria-label="Inputs"
+                class="pointer-events-auto flex max-h-[45vh] w-80 max-w-full flex-col gap-3 overflow-y-auto rounded-md border border-neutral-300 bg-white/95 p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95"
+              >
+                <Show when={result.isFetching()}>
+                  <p class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                    <Spinner />
+                    {batch() === null ? 'Predicting…' : 'Updating…'}
+                  </p>
+                </Show>
+                <Field label="Hour">
+                  <span class="flex items-center gap-2">
+                    <span class="w-14 whitespace-nowrap text-right tabular-nums">{clock().formatHour(hour())}</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max={HOURS_PER_DAY - 1}
+                      step="1"
+                      value={hour()}
+                      aria-valuetext={clock().formatHour(hour())}
+                      onInput={(e) => {
+                        setSelectedRow(null);
+                        setHour(e.currentTarget.valueAsNumber);
+                      }}
+                    />
+                  </span>
+                </Field>
+                <Field label="Day">
+                  <select
+                    class="input"
+                    value={dow()}
+                    onChange={(e) => {
                       setSelectedRow(null);
-                      setHour(e.currentTarget.valueAsNumber);
+                      setDow(parseFrom(DAYS, e.currentTarget.value));
                     }}
+                  >
+                    <For each={DAYS}>{(day) => <option value={day}>{day}</option>}</For>
+                  </select>
+                </Field>
+                <Field label="Month">
+                  <select
+                    class="input"
+                    value={month()}
+                    onChange={(e) => {
+                      setSelectedRow(null);
+                      setMonth(parseFrom(MONTHS, e.currentTarget.value));
+                    }}
+                  >
+                    <For each={MONTHS}>{(m) => <option value={m}>{m}</option>}</For>
+                  </select>
+                </Field>
+                <label class="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={nodesAvailable() && snapping()}
+                    disabled={!nodesAvailable()}
+                    onChange={(e) => setSnapping(e.currentTarget.checked)}
                   />
-                </span>
-              </Field>
-              <Field label="Day">
-                <select
-                  class="input"
-                  value={dow()}
-                  onChange={(e) => {
-                    setSelectedRow(null);
-                    setDow(parseFrom(DAYS, e.currentTarget.value));
-                  }}
-                >
-                  <For each={DAYS}>{(day) => <option value={day}>{day}</option>}</For>
-                </select>
-              </Field>
-              <Field label="Month">
-                <select
-                  class="input"
-                  value={month()}
-                  onChange={(e) => {
-                    setSelectedRow(null);
-                    setMonth(parseFrom(MONTHS, e.currentTarget.value));
-                  }}
-                >
-                  <For each={MONTHS}>{(m) => <option value={m}>{m}</option>}</For>
-                </select>
-              </Field>
-              <label class="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={nodesAvailable() && snapping()}
-                  disabled={!nodesAvailable()}
-                  onChange={(e) => setSnapping(e.currentTarget.checked)}
-                />
-                <span>Snap to nearest intersection</span>
-              </label>
-              <p class="text-xs text-neutral-500 dark:text-neutral-400">
-                Grey dots: training intersections · blue ring: point sent to API · pin: raw click
-              </p>
-              <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
-              <ScopeWarning point={supplied()} bounds={bounds()} />
-              <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />
-              <Show when={requestJson()}>
-                <RequestPreview json={requestJson()} />
-              </Show>
-            </section>
+                  <span>Snap to nearest intersection</span>
+                </label>
+                <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
+                <ScopeWarning point={supplied()} bounds={bounds()} />
+                <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />
+                <Show when={requestJson()}>
+                  <RequestPreview json={requestJson()} />
+                </Show>
+              </section>
+            </div>
             {/* A failed query throws from TanStack's own projection, so the model card
               needs an error boundary even though every read below is guarded. */}
             <Errored

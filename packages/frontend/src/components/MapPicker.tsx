@@ -10,8 +10,11 @@ interface MapPickerProps {
   nodes: LatLng[];
   /** The trained box from `GET /api/nodes`; the map draws nothing and accepts no click until it lands. */
   bounds: MapBounds | null;
+  /** The raw click, pinned as-is so flipping snapping never moves it. */
   selected: LatLng | null;
-  onPick: (node: LatLng) => void;
+  /** The nearest node currently supplied to the API, or null when the click is not snapped. */
+  snapNode: LatLng | null;
+  onPick: (point: LatLng) => void;
 }
 
 /**
@@ -61,6 +64,17 @@ const supportsCanvas = (): boolean => {
   return typeof probe.getContext === 'function' && probe.getContext('2d') !== null;
 };
 
+/** The supplied snap node: a blue ring with a white centre, distinct from the raw pin. */
+const SNAP_STYLE = {
+  radius: 7,
+  color: BOX_BLUE,
+  weight: 2,
+  fill: true,
+  fillColor: '#ffffff',
+  fillOpacity: 1,
+  interactive: false,
+} as const;
+
 /** The pin: a 16px dot with its anchor at the centre, so it sits on the node exactly. */
 const PIN_PX = 16;
 
@@ -84,6 +98,7 @@ const MapPicker = (props: MapPickerProps) => {
   let box: Rectangle[] | undefined;
   let nodeLayers: CircleMarker[] = [];
   let nodeRenderer: Canvas | undefined;
+  let snapMarker: CircleMarker | undefined;
   // Tracked as a signal rather than read from the `let`, so the box effect re-runs when the
   // map appears: a warm query cache hands over bounds before `onSettled` has built the map.
   const [ready, setReady] = createSignal(false);
@@ -109,7 +124,7 @@ const MapPicker = (props: MapPickerProps) => {
   createEffect(
     () => {
       if (!ready()) return null;
-      return props.nodes;
+      return props.nodes.map((node) => ({ lat: node.lat, lng: node.lng }));
     },
     (nodes) => {
       if (!map) return;
@@ -148,13 +163,38 @@ const MapPicker = (props: MapPickerProps) => {
         [bounds.south, bounds.west],
         [bounds.north, bounds.east],
       ];
-      map.fitBounds(area, { padding: [FIT_PADDING_PX, FIT_PADDING_PX] });
+      map.fitBounds(area, { padding: [FIT_PADDING_PX, FIT_PADDING_PX], animate: false });
       box = [new Rectangle(area, BOX_CASING_STYLE).addTo(map), new Rectangle(area, BOX_STYLE).addTo(map)];
     },
   );
 
   createEffect(
-    () => props.selected,
+    () => {
+      if (!ready()) return null;
+      const point = props.snapNode;
+      return point ? { lat: point.lat, lng: point.lng } : null;
+    },
+    (point) => {
+      if (!map) return;
+      if (!point) {
+        snapMarker?.remove();
+        snapMarker = undefined;
+        return;
+      }
+      if (!snapMarker) {
+        snapMarker = new CircleMarker([point.lat, point.lng], SNAP_STYLE).addTo(map);
+      } else {
+        snapMarker.setLatLng([point.lat, point.lng]);
+      }
+    },
+  );
+
+  createEffect(
+    () => {
+      if (!ready()) return null;
+      const point = props.selected;
+      return point ? { lat: point.lat, lng: point.lng } : null;
+    },
     (point) => {
       if (!map) return;
       if (!point) {

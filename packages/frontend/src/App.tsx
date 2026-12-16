@@ -25,7 +25,7 @@ import {
   parseFrom,
 } from './lib/features';
 import { rowMatches } from './lib/rows';
-import { suppliedPoint } from './lib/snap';
+import { snapNode } from './lib/snap';
 import { useAutoPredict } from './lib/use-auto-predict';
 import './App.css';
 
@@ -60,6 +60,7 @@ const App = () => {
   const [raw, setRaw] = createSignal<LatLng | null>(null);
   /** Whether the current point came from a map click and may snap; test rows stay raw. */
   const [snapEligible, setSnapEligible] = createSignal(false);
+  const [snapping, setSnapping] = createSignal(true);
   const [selectedRow, setSelectedRow] = createSignal<number | null>(null);
   // Open where there is room beside the map, collapsed where the drawer would cover it.
   const [drawerOpen, setDrawerOpen] = createSignal(window.innerWidth >= 1024);
@@ -82,15 +83,20 @@ const App = () => {
   const nodes = createMemo(() => (mapData.isPending || mapData.isError ? [] : mapData.data.data.nodes));
   const bounds = createMemo(() => (mapData.isPending || mapData.isError ? null : mapData.data.data.bounds));
 
-  // The point the API receives: the snap node when the raw click is eligible, otherwise
-  // the raw point itself.
-  const supplied = createMemo(() => {
+  const nodesAvailable = createMemo(() => nodes().length > 0 && bounds() !== null);
+
+  // The nearest node the API receives for the selected raw click, or null when snapping
+  // is off, the point is a test row, or the click is outside the trained box.
+  const snapTarget = createMemo(() => {
     const point = raw();
-    if (point === null) return null;
+    if (point === null || !snapEligible() || !snapping()) return null;
     const box = bounds();
-    if (!snapEligible() || box === null) return point;
-    return suppliedPoint(nodes(), box, point);
+    if (box === null) return null;
+    return snapNode(nodes(), box, point, true);
   });
+
+  // The point the API receives: the snap node when there is one, otherwise the raw point.
+  const supplied = createMemo(() => snapTarget() ?? raw());
 
   // Fetched on mount rather than on open, so the drawer has something to show the first
   // time it is opened. The data is read only once the query has settled: this binding
@@ -164,12 +170,18 @@ const App = () => {
     return current !== null && sent !== null && rowMatches(current, sent) ? current : null;
   });
 
+  const formatPoint = (point: LatLng) => `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
+
   const locationText = () => {
-    const point = supplied();
+    const point = raw();
     if (!point) return 'Click inside the blue box to pick an intersection';
-    const coords = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
     const box = bounds();
-    return box !== null && inBounds(point, box) ? `Coordinates: ${coords}` : `Selected point: ${coords}`;
+    if (box === null || !inBounds(point, box)) return `Selected point: ${formatPoint(point)}`;
+    const target = snapTarget();
+    if (target !== null && (target.lat !== point.lat || target.lng !== point.lng)) {
+      return `Coordinates: ${formatPoint(point)} (nearest: ${formatPoint(target)})`;
+    }
+    return `Coordinates: ${formatPoint(point)}`;
   };
 
   const requestJson = () => {
@@ -188,7 +200,7 @@ const App = () => {
       </header>
       <div class="flex min-h-0 flex-1">
         <div class="relative min-w-0 flex-1">
-          <MapPicker nodes={nodes()} bounds={bounds()} selected={supplied()} onPick={pickPoint} />
+          <MapPicker nodes={nodes()} bounds={bounds()} selected={raw()} snapNode={snapTarget()} onPick={pickPoint} />
           <RowDrawer
             open={drawerOpen()}
             onToggle={setDrawerOpen}
@@ -251,6 +263,18 @@ const App = () => {
                   <For each={MONTHS}>{(m) => <option value={m}>{m}</option>}</For>
                 </select>
               </Field>
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={nodesAvailable() && snapping()}
+                  disabled={!nodesAvailable()}
+                  onChange={(e) => setSnapping(e.currentTarget.checked)}
+                />
+                <span>Snap to nearest intersection</span>
+              </label>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400">
+                Grey dots: training intersections · blue ring: point sent to API · pin: raw click
+              </p>
               <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
               <ScopeWarning point={supplied()} bounds={bounds()} />
               <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />

@@ -200,7 +200,14 @@ const App = () => {
       </header>
       <div class="flex min-h-0 flex-1">
         <div class="relative min-w-0 flex-1">
-          <MapPicker nodes={nodes()} bounds={bounds()} selected={raw()} snapNode={snapTarget()} onPick={pickPoint} />
+          <MapPicker
+            nodes={nodes()}
+            bounds={bounds()}
+            selected={raw()}
+            snapNode={snapTarget()}
+            snapping={snapping()}
+            onPick={pickPoint}
+          />
           <RowDrawer
             open={drawerOpen()}
             onToggle={setDrawerOpen}

@@ -193,3 +193,46 @@ test('the toggle is disabled when the map data fails to load', async () => {
   expect(toggle).toBeDisabled();
   expect(toggle).not.toBeChecked();
 });
+
+test('hovering with snapping on shows a preview line and ring, and leaving hides them', async () => {
+  renderApp();
+  const toggle = await screen.findByRole('checkbox', { name: /Snap to nearest intersection/ });
+  await waitFor(() => expect(toggle).toBeEnabled());
+  await waitForMap();
+
+  const map = document.querySelector('.leaflet-container');
+  if (!(map instanceof HTMLElement)) throw new Error('map not rendered');
+  const baseline = document.querySelectorAll('.leaflet-overlay-pane path').length;
+
+  map.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 400, clientY: 300 }));
+  await waitFor(() =>
+    expect(document.querySelectorAll('.leaflet-overlay-pane path').length).toBeGreaterThanOrEqual(baseline + 3),
+  );
+  expect(document.querySelector('.leaflet-overlay-pane path[stroke-dasharray]')).not.toBeNull();
+
+  map.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+  await waitFor(() => expect(document.querySelectorAll('.leaflet-overlay-pane path').length).toBe(baseline));
+});
+
+test('turning snapping off clears the hover preview and stops it reappearing', async () => {
+  renderApp();
+  const toggle = await screen.findByRole('checkbox', { name: /Snap to nearest intersection/ });
+  await waitFor(() => expect(toggle).toBeEnabled());
+  await waitForMap();
+
+  const map = document.querySelector('.leaflet-container');
+  if (!(map instanceof HTMLElement)) throw new Error('map not rendered');
+  const baseline = document.querySelectorAll('.leaflet-overlay-pane path').length;
+
+  map.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 400, clientY: 300 }));
+  await waitFor(() =>
+    expect(document.querySelectorAll('.leaflet-overlay-pane path').length).toBeGreaterThanOrEqual(baseline + 3),
+  );
+
+  toggle.click();
+  await waitFor(() => expect(document.querySelectorAll('.leaflet-overlay-pane path').length).toBe(baseline));
+
+  map.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 400, clientY: 300 }));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(document.querySelectorAll('.leaflet-overlay-pane path').length).toBe(baseline);
+});

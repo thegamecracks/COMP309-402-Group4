@@ -1,9 +1,10 @@
 import type { LatLngBoundsExpression, LeafletPointerEvent } from 'leaflet';
-import { Canvas, CircleMarker, DivIcon, LeafletMap, Marker, Rectangle, TileLayer } from 'leaflet';
+import { Canvas, CircleMarker, DivIcon, LeafletMap, Marker, Polyline, Rectangle, TileLayer } from 'leaflet';
 import { createEffect, createSignal, onSettled } from 'solid-js';
 import 'leaflet/styles.css';
 import type { MapBounds } from '../api/model';
 import type { LatLng } from '../lib/features';
+import { snapNode } from '../lib/snap';
 
 interface MapPickerProps {
   /** Snap nodes from `GET /api/nodes`; the raw click is passed up and snapped by the app. */
@@ -14,6 +15,8 @@ interface MapPickerProps {
   selected: LatLng | null;
   /** The nearest node currently supplied to the API, or null when the click is not snapped. */
   snapNode: LatLng | null;
+  /** Whether the snap toggle is on; hover previews only while it is. */
+  snapping: boolean;
   onPick: (point: LatLng) => void;
 }
 
@@ -75,6 +78,36 @@ const SNAP_STYLE = {
   interactive: false,
 } as const;
 
+/** The hover preview: a dashed blue line with a white casing, and a lighter hollow ring. */
+const PREVIEW_LINE_CASING_STYLE = {
+  color: '#ffffff',
+  weight: 4,
+  opacity: 0.85,
+  fill: false,
+  interactive: false,
+} as const;
+
+const PREVIEW_LINE_STYLE = {
+  color: BOX_BLUE,
+  weight: 2,
+  opacity: 0.85,
+  dashArray: '6 6',
+  fill: false,
+  interactive: false,
+} as const;
+
+const PREVIEW_RING_STYLE = {
+  radius: 6,
+  color: BOX_BLUE,
+  weight: 1.5,
+  opacity: 0.55,
+  fill: false,
+  interactive: false,
+} as const;
+
+/** Under this many screen pixels the line collapses to a sliver, so hide it. */
+const PREVIEW_MIN_LINE_PX = 2;
+
 /** The pin: a 16px dot with its anchor at the centre, so it sits on the node exactly. */
 const PIN_PX = 16;
 
@@ -99,9 +132,63 @@ const MapPicker = (props: MapPickerProps) => {
   let nodeLayers: CircleMarker[] = [];
   let nodeRenderer: Canvas | undefined;
   let snapMarker: CircleMarker | undefined;
+  let previewCasing: Polyline | undefined;
+  let previewLine: Polyline | undefined;
+  let previewRing: CircleMarker | undefined;
   // Tracked as a signal rather than read from the `let`, so the box effect re-runs when the
   // map appears: a warm query cache hands over bounds before `onSettled` has built the map.
   const [ready, setReady] = createSignal(false);
+
+  const clearPreviewLine = () => {
+    previewCasing?.remove();
+    previewCasing = undefined;
+    previewLine?.remove();
+    previewLine = undefined;
+  };
+
+  const clearPreview = () => {
+    clearPreviewLine();
+    previewRing?.remove();
+    previewRing = undefined;
+  };
+
+  const showPreview = (cursor: LatLng) => {
+    if (!map) return;
+    const box = props.bounds;
+    if (!props.snapping || box === null) {
+      clearPreview();
+      return;
+    }
+    const node = snapNode(props.nodes, box, cursor, true);
+    if (node === null) {
+      clearPreview();
+      return;
+    }
+    if (!previewRing) {
+      previewRing = new CircleMarker([node.lat, node.lng], PREVIEW_RING_STYLE).addTo(map);
+    } else {
+      previewRing.setLatLng([node.lat, node.lng]);
+    }
+    const cursorPx = map.latLngToContainerPoint([cursor.lat, cursor.lng]);
+    const nodePx = map.latLngToContainerPoint([node.lat, node.lng]);
+    const distance = Math.hypot(cursorPx.x - nodePx.x, cursorPx.y - nodePx.y);
+    if (distance < PREVIEW_MIN_LINE_PX) {
+      clearPreviewLine();
+      return;
+    }
+    const latlngs: [number, number][] = [
+      [cursor.lat, cursor.lng],
+      [node.lat, node.lng],
+    ];
+    if (!previewCasing || !previewLine) {
+      clearPreviewLine();
+      previewCasing = new Polyline(latlngs, PREVIEW_LINE_CASING_STYLE).addTo(map);
+      previewLine = new Polyline(latlngs, PREVIEW_LINE_STYLE).addTo(map);
+    } else {
+      previewCasing.setLatLngs(latlngs);
+      previewLine.setLatLngs(latlngs);
+    }
+  };
 
   onSettled(() => {
     if (!el) return;
@@ -114,6 +201,10 @@ const MapPicker = (props: MapPickerProps) => {
       const clicked: LatLng = { lat: e.latlng.lat, lng: e.latlng.lng };
       props.onPick(clicked);
     });
+    map.on('pointermove', (e: LeafletPointerEvent) => {
+      showPreview({ lat: e.latlng.lat, lng: e.latlng.lng });
+    });
+    map.on('pointerout', () => clearPreview());
     setReady(true);
     // Setup and teardown in one place: the cheatsheet's component-level shape.
     return () => map?.remove();
@@ -165,6 +256,16 @@ const MapPicker = (props: MapPickerProps) => {
       ];
       map.fitBounds(area, { padding: [FIT_PADDING_PX, FIT_PADDING_PX], animate: false });
       box = [new Rectangle(area, BOX_CASING_STYLE).addTo(map), new Rectangle(area, BOX_STYLE).addTo(map)];
+    },
+  );
+
+  createEffect(
+    () => {
+      if (!ready() || !props.snapping || props.bounds === null) return false;
+      return props.nodes.length > 0;
+    },
+    (active) => {
+      if (!active) clearPreview();
     },
   );
 

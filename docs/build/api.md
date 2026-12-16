@@ -331,9 +331,11 @@ drawn as a grey dot, independent of the snap toggle. The toggle is on by default
 that response fails; it decides whether a map click posts the nearest training node or the raw
 click. The blue pin always marks the raw click and stays put when the toggle flips. With snapping
 on and an in-bounds click, the node sent to the API gets a blue ring and white centre, and the
-coordinates line reads `Coordinates: <raw> (nearest: <snapped>)` when the two differ. Out-of-bounds
-clicks are never snapped and keep `Selected point: ...`; test-row picks stay raw so their label
-comparison is not moved off the row. The blue box around the nodes is the `bounds` from the same
+coordinates line reads `Coordinates: <raw> (nearest: <snapped>)` when the two differ. While snapping
+is on, hovering inside the box draws a dashed line from the cursor to the nearest node with a
+lighter hollow preview ring; the preview disappears on pointer-out, when snapping is turned off,
+or when the cursor is on the node (the ring stays). Out-of-bounds clicks are never snapped and keep
+`Selected point: ...`; test-row picks stay raw so their label comparison is not moved off the row. The blue box around the nodes is the `bounds` from the same
 response, so the region the map draws is the one the API validates against. The bundle contains
 training nodes that meet the [minimum collision count](modeling.md#map-snap-threshold), so a
 snapped click lands on a training intersection and the client posts that node's coordinates.

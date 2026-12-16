@@ -1,6 +1,6 @@
 import { expect, test } from '@rstest/core';
 import type { MapBounds } from '../src/api/model';
-import { nearestNode, pickFromClick } from '../src/lib/snap';
+import { nearestNode, snapNode, suppliedPoint } from '../src/lib/snap';
 
 const NODES = [
   { lat: 43.65, lng: -79.38 },
@@ -27,17 +27,28 @@ test('keeps the first node on a tie', () => {
   expect(nearestNode(tied, { lat: 43.65, lng: -79.37 })).toEqual(tied[0]);
 });
 
-test('keeps out-of-bounds clicks for the scope warning instead of snapping', () => {
+test('snapNode ignores out-of-bounds points and missing nodes', () => {
+  expect(snapNode(NODES, BOUNDS, { lat: 43.9, lng: -79.4 })).toBeNull();
+  expect(snapNode([], BOUNDS, { lat: 43.66, lng: -79.39 })).toBeNull();
+});
+
+test('snapNode returns the nearest node inside bounds when enabled', () => {
+  expect(snapNode(NODES, BOUNDS, { lat: 43.66, lng: -79.39 })).toEqual(NODES[0]);
+  expect(snapNode(NODES, BOUNDS, { lat: 43.66, lng: -79.39 }, false)).toBeNull();
+});
+
+test('suppliedPoint keeps out-of-bounds and unsnapped points raw', () => {
   const click = { lat: 43.9, lng: -79.4 };
-  expect(pickFromClick(NODES, BOUNDS, click)).toEqual(click);
-  expect(pickFromClick([], BOUNDS, { lat: 0, lng: 0 })).toEqual({ lat: 0, lng: 0 });
+  expect(suppliedPoint(NODES, BOUNDS, click)).toEqual(click);
+  expect(suppliedPoint(NODES, BOUNDS, click, false)).toEqual(click);
+  expect(suppliedPoint([], BOUNDS, { lat: 0, lng: 0 })).toEqual({ lat: 0, lng: 0 });
 });
 
-test('snaps in-bounds clicks to the nearest node', () => {
-  expect(pickFromClick(NODES, BOUNDS, { lat: 43.66, lng: -79.39 })).toEqual(NODES[0]);
+test('suppliedPoint snaps in-bounds clicks to the nearest node', () => {
+  expect(suppliedPoint(NODES, BOUNDS, { lat: 43.66, lng: -79.39 })).toEqual(NODES[0]);
 });
 
-test('falls back to the raw click inside bounds when no nodes exist', () => {
+test('suppliedPoint falls back to the raw click when snapping is off', () => {
   const click = { lat: 43.66, lng: -79.39 };
-  expect(pickFromClick([], BOUNDS, click)).toEqual(click);
+  expect(suppliedPoint(NODES, BOUNDS, click, false)).toEqual(click);
 });

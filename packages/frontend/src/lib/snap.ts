@@ -2,7 +2,7 @@ import type { MapBounds } from '../api/model';
 import { inBounds, type LatLng } from './features';
 
 /**
- * Nearest snap node to a clicked point, by squared planar distance. Squared is fine:
+ * Nearest snap node to a point, by squared planar distance. Squared is fine:
  * the city spans half a degree of latitude, so distortion from ignoring curvature is
  * far below the distance between adjacent intersection nodes.
  */
@@ -20,12 +20,18 @@ export const nearestNode = (nodes: LatLng[], point: LatLng): LatLng | null => {
 };
 
 /**
- * The point a click selects. In-bounds clicks snap to the nearest training node
- * (the raw click stands in when the node list is unavailable). Out-of-bounds
- * clicks are kept as-is, never snapped: the UI flags them as outside the
- * model's scope and refuses to predict on them.
+ * The node a point snaps to, or null when snapping is off, the point is outside the
+ * trained box, or no nodes are available. Out-of-bounds points are never snapped:
+ * the UI flags them as outside the model's scope and refuses to predict on them.
  */
-export const pickFromClick = (nodes: LatLng[], bounds: MapBounds, clicked: LatLng): LatLng => {
-  if (!inBounds(clicked, bounds) || nodes.length === 0) return clicked;
-  return nearestNode(nodes, clicked) ?? clicked;
+export const snapNode = (nodes: LatLng[], bounds: MapBounds, point: LatLng, enabled = true): LatLng | null => {
+  if (!enabled || !inBounds(point, bounds) || nodes.length === 0) return null;
+  return nearestNode(nodes, point);
 };
+
+/**
+ * The point a click supplies to the API: its snap node when there is one, otherwise
+ * the raw point itself.
+ */
+export const suppliedPoint = (nodes: LatLng[], bounds: MapBounds, point: LatLng, enabled = true): LatLng =>
+  snapNode(nodes, bounds, point, enabled) ?? point;

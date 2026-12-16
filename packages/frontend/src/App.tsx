@@ -25,6 +25,7 @@ import {
   parseFrom,
 } from './lib/features';
 import { rowMatches } from './lib/rows';
+import { suppliedPoint } from './lib/snap';
 import { useAutoPredict } from './lib/use-auto-predict';
 import './App.css';
 
@@ -56,7 +57,9 @@ const App = () => {
   const [hour, setHour] = createSignal(12);
   const [dow, setDow] = createSignal<Day>(DAYS[0]);
   const [month, setMonth] = createSignal<Month>(MONTHS[0]);
-  const [node, setNode] = createSignal<LatLng | null>(null);
+  const [raw, setRaw] = createSignal<LatLng | null>(null);
+  /** Whether the current point came from a map click and may snap; test rows stay raw. */
+  const [snapEligible, setSnapEligible] = createSignal(false);
   const [selectedRow, setSelectedRow] = createSignal<number | null>(null);
   // Open where there is room beside the map, collapsed where the drawer would cover it.
   const [drawerOpen, setDrawerOpen] = createSignal(window.innerWidth >= 1024);
@@ -78,6 +81,16 @@ const App = () => {
   const mapData = useListNodes({ query: { retry: false } });
   const nodes = createMemo(() => (mapData.isPending || mapData.isError ? [] : mapData.data.data.nodes));
   const bounds = createMemo(() => (mapData.isPending || mapData.isError ? null : mapData.data.data.bounds));
+
+  // The point the API receives: the snap node when the raw click is eligible, otherwise
+  // the raw point itself.
+  const supplied = createMemo(() => {
+    const point = raw();
+    if (point === null) return null;
+    const box = bounds();
+    if (!snapEligible() || box === null) return point;
+    return suppliedPoint(nodes(), box, point);
+  });
 
   // Fetched on mount rather than on open, so the drawer has something to show the first
   // time it is opened. The data is read only once the query has settled: this binding
@@ -108,18 +121,20 @@ const App = () => {
     setHour(picked.OCC_HOUR);
     setDow(parseFrom(DAYS, picked.OCC_DOW));
     setMonth(parseFrom(MONTHS, picked.OCC_MONTH));
-    setNode({ lat: picked.LAT_WGS84, lng: picked.LONG_WGS84 });
+    setRaw({ lat: picked.LAT_WGS84, lng: picked.LONG_WGS84 });
+    setSnapEligible(false);
   };
 
   /** A point picked on the map, which is a row of its own rather than the row last filled. */
   const pickPoint = (point: LatLng) => {
     setSelectedRow(null);
-    setNode(point);
+    setRaw(point);
+    setSnapEligible(true);
   };
 
   /** A selection the model can be used on: picked, and inside the trained bounds. */
   const inScope = () => {
-    const point = node();
+    const point = supplied();
     const box = bounds();
     return point !== null && box !== null && inBounds(point, box);
   };
@@ -129,7 +144,7 @@ const App = () => {
    * a change here is the only thing that sends a request.
    */
   const request = createMemo(() => {
-    const point = node();
+    const point = supplied();
     if (point === null || !inScope()) return null;
     return buildRequest(hour(), dow(), month(), point);
   });
@@ -150,7 +165,7 @@ const App = () => {
   });
 
   const locationText = () => {
-    const point = node();
+    const point = supplied();
     if (!point) return 'Click inside the blue box to pick an intersection';
     const coords = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
     const box = bounds();
@@ -173,7 +188,7 @@ const App = () => {
       </header>
       <div class="flex min-h-0 flex-1">
         <div class="relative min-w-0 flex-1">
-          <MapPicker nodes={nodes()} bounds={bounds()} selected={node()} onPick={pickPoint} />
+          <MapPicker nodes={nodes()} bounds={bounds()} selected={supplied()} onPick={pickPoint} />
           <RowDrawer
             open={drawerOpen()}
             onToggle={setDrawerOpen}
@@ -237,7 +252,7 @@ const App = () => {
                 </select>
               </Field>
               <p class="text-xs text-neutral-500 dark:text-neutral-400">{locationText()}</p>
-              <ScopeWarning point={node()} bounds={bounds()} />
+              <ScopeWarning point={supplied()} bounds={bounds()} />
               <ErrorLine message={mapData.isError ? errorMessage(mapData.error) : null} />
               <Show when={requestJson()}>
                 <RequestPreview json={requestJson()} />

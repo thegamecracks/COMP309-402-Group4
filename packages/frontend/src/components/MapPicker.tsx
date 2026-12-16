@@ -4,10 +4,9 @@ import { createEffect, createSignal, onSettled } from 'solid-js';
 import 'leaflet/styles.css';
 import type { MapBounds } from '../api/model';
 import type { LatLng } from '../lib/features';
-import { pickFromClick } from '../lib/snap';
 
 interface MapPickerProps {
-  /** Snap nodes from `GET /api/nodes`; without them pickFromClick falls back to the raw click. */
+  /** Snap nodes from `GET /api/nodes`; the raw click is passed up and snapped by the app. */
   nodes: LatLng[];
   /** The trained box from `GET /api/nodes`; the map draws nothing and accepts no click until it lands. */
   bounds: MapBounds | null;
@@ -80,7 +79,7 @@ const MapPicker = (props: MapPickerProps) => {
       // Fail closed: a point cannot be judged in scope before the box is known.
       if (!props.bounds) return;
       const clicked: LatLng = { lat: e.latlng.lat, lng: e.latlng.lng };
-      props.onPick(pickFromClick(props.nodes, props.bounds, clicked));
+      props.onPick(clicked);
     });
     setReady(true);
     // Setup and teardown in one place: the cheatsheet's component-level shape.

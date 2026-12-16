@@ -299,8 +299,8 @@ still emits Solid 1.x imports.
 The map fills the width behind two floating cards on its right edge, the same way the held-out rows
 float over its left edge: Leaflet measures its container once, so overlays rather than resizing keep
 the map from redrawing at an old width. The top-right inputs card holds the hour, day, month,
-coordinates, scope warning, map-data error, and request preview, with the predicting/updating
-spinner at its top. The wider bottom-right card lists every served candidate, grouped under `VRU`
+snap toggle and legend, coordinates, scope warning, map-data error, and request preview, with the
+predicting/updating spinner at its top. The wider bottom-right card lists every served candidate, grouped under `VRU`
 and `BICYCLE` headings in manifest order, so the two labels are never compared as one flat list.
 Each row shows the full candidate id, test average precision, and the candidate's cutoff; once a row is predicted, it adds the probability and the normalized
 `yes`/`no` answer for that candidate's own label, with the raw decision string in a tooltip.
@@ -326,11 +326,17 @@ request settles. The response carries every candidate's decision, probability, a
 row reads from the same batch and the header and rows can never disagree. The previous batch stays
 on screen while the next request is in flight, with only the probability and answer cells dimmed.
 `POST /api/decisions` is not called by the client; the demo shows it with `curl` and
-`packages/api/tests/test_decisions.py` covers it. A click on the map is snapped to the nearest of
-the nodes `GET /api/nodes` returns, and the blue box around them is the `bounds` from the same
+`packages/api/tests/test_decisions.py` covers it. Every training node `GET /api/nodes` returns is
+drawn as a grey dot, independent of the snap toggle. The toggle is on by default and disabled when
+that response fails; it decides whether a map click posts the nearest training node or the raw
+click. The blue pin always marks the raw click and stays put when the toggle flips. With snapping
+on and an in-bounds click, the node sent to the API gets a blue ring and white centre, and the
+coordinates line reads `Coordinates: <raw> (nearest: <snapped>)` when the two differ. Out-of-bounds
+clicks are never snapped and keep `Selected point: ...`; test-row picks stay raw so their label
+comparison is not moved off the row. The blue box around the nodes is the `bounds` from the same
 response, so the region the map draws is the one the API validates against. The bundle contains
-training nodes that meet the [minimum collision count](modeling.md#map-snap-threshold), so the pin
-lands on a training intersection and the client posts that node's coordinates.
+training nodes that meet the [minimum collision count](modeling.md#map-snap-threshold), so a
+snapped click lands on a training intersection and the client posts that node's coordinates.
 
 The single-process path — one `uv run comp309-api` serving the built client — is the demo path,
 because it is one process and one URL to show. For development the two halves run

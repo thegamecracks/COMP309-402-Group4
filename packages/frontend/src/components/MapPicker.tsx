@@ -1,5 +1,5 @@
 import type { LatLngBoundsExpression, LeafletPointerEvent } from 'leaflet';
-import { DivIcon, LeafletMap, Marker, Rectangle, TileLayer } from 'leaflet';
+import { Canvas, CircleMarker, DivIcon, LeafletMap, Marker, Rectangle, TileLayer } from 'leaflet';
 import { createEffect, createSignal, onSettled } from 'solid-js';
 import 'leaflet/styles.css';
 import type { MapBounds } from '../api/model';
@@ -45,6 +45,22 @@ const BOX_STYLE = {
   interactive: false,
 } as const;
 
+/** The training intersections: small grey dots under every other map mark. */
+const NODE_STYLE = {
+  radius: 2,
+  stroke: false,
+  fill: true,
+  fillColor: '#6b7280',
+  fillOpacity: 0.55,
+  interactive: false,
+} as const;
+
+/** Canvas keeps 14k dots cheap; test DOMs without a 2D context fall back to SVG. */
+const supportsCanvas = (): boolean => {
+  const probe = document.createElement('canvas');
+  return typeof probe.getContext === 'function' && probe.getContext('2d') !== null;
+};
+
 /** The pin: a 16px dot with its anchor at the centre, so it sits on the node exactly. */
 const PIN_PX = 16;
 
@@ -66,6 +82,8 @@ const MapPicker = (props: MapPickerProps) => {
   let map: LeafletMap | undefined;
   let marker: Marker | undefined;
   let box: Rectangle[] | undefined;
+  let nodeLayers: CircleMarker[] = [];
+  let nodeRenderer: Canvas | undefined;
   // Tracked as a signal rather than read from the `let`, so the box effect re-runs when the
   // map appears: a warm query cache hands over bounds before `onSettled` has built the map.
   const [ready, setReady] = createSignal(false);
@@ -85,6 +103,30 @@ const MapPicker = (props: MapPickerProps) => {
     // Setup and teardown in one place: the cheatsheet's component-level shape.
     return () => map?.remove();
   });
+
+  // Every training node stays visible regardless of the snap toggle, so flipping the
+  // toggle never redraws the map.
+  createEffect(
+    () => {
+      if (!ready()) return null;
+      return props.nodes;
+    },
+    (nodes) => {
+      if (!map) return;
+      for (const layer of nodeLayers) layer.remove();
+      nodeLayers = [];
+      if (nodes === null || nodes.length === 0) return;
+      if (nodeRenderer === undefined && supportsCanvas()) {
+        nodeRenderer = new Canvas({ padding: 0.5 });
+      }
+      const options = nodeRenderer ? { ...NODE_STYLE, renderer: nodeRenderer } : NODE_STYLE;
+      for (const node of nodes) {
+        const layer = new CircleMarker([node.lat, node.lng], options);
+        layer.addTo(map);
+        nodeLayers.push(layer);
+      }
+    },
+  );
 
   // The box arrives with the node list, so it is drawn here rather than at setup:
   // casing first, then the line, the white under-edge keeping it legible on busy tiles

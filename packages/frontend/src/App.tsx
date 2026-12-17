@@ -192,7 +192,7 @@ const App = () => {
   return (
     <div class="flex h-screen flex-col">
       <header class="flex items-center justify-between border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
-        <h1 class="text-sm font-semibold">Toronto collision: vulnerable road user classifier</h1>
+        <h1 class="text-sm font-semibold">Pedestrian Safety Indicators</h1>
         <div class="flex items-center gap-3">
           <StatusPill model={model()} online={!models.isError} />
           <ThemeSwitch />

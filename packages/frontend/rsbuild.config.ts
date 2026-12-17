@@ -21,7 +21,7 @@ export default defineConfig(({ command }) => {
       },
     },
     html: {
-      title: 'VRU collision classifier',
+      title: 'Pedestrian Safety Indicators',
       // Apply the saved theme before first paint so there is no flash.
       tags: [
         {

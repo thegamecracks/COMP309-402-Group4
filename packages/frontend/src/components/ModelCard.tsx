@@ -3,6 +3,7 @@ import type { DecisionResult, ManifestModel, SampleRow } from '../api/model';
 import { matchesLabel } from '../lib/rows';
 import ErrorLine from './ErrorLine';
 import LabelPill from './LabelPill';
+import Spinner from './Spinner';
 
 interface ModelCardProps {
   /** Every served candidate, in the manifest's grouped order. */
@@ -12,6 +13,8 @@ interface ModelCardProps {
   /** The test row the request still matches, or null when no expected answer applies. */
   row: SampleRow | null;
   loadingModels: boolean;
+  /** True while a decision request is in flight, whether or not a batch is shown. */
+  fetching: boolean;
   /** A models-query or decision-request error, reported beside the card. */
   error: string | null;
   /** True while the next batch is in flight, so only the predicted cells dim. */
@@ -72,7 +75,15 @@ const ModelCard = (props: ModelCardProps) => {
       aria-label="Models"
       class="pointer-events-auto flex max-h-[50vh] w-full flex-col gap-2 overflow-y-auto rounded-md border border-neutral-300 bg-white/95 p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95"
     >
-      <div class="text-sm font-semibold">Models</div>
+      <div class="flex items-center justify-between gap-2 text-sm font-semibold">
+        <span>Models</span>
+        <Show when={props.fetching}>
+          <span class="flex items-center gap-2 text-xs font-normal text-neutral-500 dark:text-neutral-400">
+            <Spinner />
+            {props.updating ? 'Updating…' : 'Predicting…'}
+          </span>
+        </Show>
+      </div>
       <Show when={props.row}>
         {(row) => (
           <div class="flex flex-col gap-1">

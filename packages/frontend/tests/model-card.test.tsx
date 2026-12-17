@@ -54,6 +54,7 @@ interface CardProps {
   decisions?: DecisionResult[] | null;
   row?: SampleRow | null;
   loadingModels?: boolean;
+  fetching?: boolean;
   error?: string | null;
   updating?: boolean;
 }
@@ -64,6 +65,7 @@ const Card = (props: CardProps) => (
     decisions={props.decisions ?? null}
     row={props.row ?? null}
     loadingModels={props.loadingModels ?? false}
+    fetching={props.fetching ?? false}
     error={props.error ?? null}
     updating={props.updating ?? false}
   />
@@ -126,6 +128,16 @@ test('no markers or tint appear once the inputs have moved off the row', () => {
   expect(screen.queryByText('✗')).toBeNull();
   expect(screen.getByText(VRU_MODEL.id).closest('tr')).not.toHaveClass('bg-green-50');
   expect(screen.getByText(VRU_MODEL.id).closest('tr')).not.toHaveClass('bg-red-50');
+});
+
+test('the spinner appears beside the Models heading while predicting or updating', () => {
+  render(() => <Card fetching={true} />);
+  expect(screen.getByText('Models')).toBeInTheDocument();
+  expect(screen.getByText('Predicting…')).toBeInTheDocument();
+
+  cleanup();
+  render(() => <Card fetching={true} updating={true} decisions={[decision(VRU_MODEL.id, 'VRU', 0.61)]} />);
+  expect(screen.getByText('Updating…')).toBeInTheDocument();
 });
 
 test('an in-flight update dims only the probability and answer cells', () => {

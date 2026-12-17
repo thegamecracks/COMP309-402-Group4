@@ -163,7 +163,7 @@ test('editing the hour after a pick drops the row and its expected answer', asyn
   expect(within(models).getByText('vru-logistic_regression-smote').closest('tr')).not.toHaveClass('bg-red-50');
 });
 
-test('the predicting spinner sits in the inputs card while a request is in flight', async () => {
+test('the predicting spinner sits in the models card while a request is in flight', async () => {
   let release!: () => void;
   hold = new Promise<void>((resolve) => {
     release = resolve;
@@ -175,12 +175,12 @@ test('the predicting spinner sits in the inputs card while a request is in fligh
 
   const inputs = screen.getByRole('region', { name: 'Inputs' });
   const models = screen.getByRole('region', { name: 'Models' });
-  expect(within(inputs).getByText('Predicting…')).toBeInTheDocument();
-  expect(within(models).queryByText('Predicting…')).toBeNull();
+  expect(within(models).getByText('Predicting…')).toBeInTheDocument();
+  expect(within(inputs).queryByText('Predicting…')).toBeNull();
 
   release();
   expect(await screen.findByText('0.610')).toBeInTheDocument();
-  await waitFor(() => expect(within(inputs).queryByText('Predicting…')).toBeNull());
+  await waitFor(() => expect(within(models).queryByText('Predicting…')).toBeNull());
 });
 
 test('a map-data error is reported in the inputs card', async () => {

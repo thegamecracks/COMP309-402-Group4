@@ -45,14 +45,6 @@ const errorMessage = (error: unknown): string => {
   return error instanceof Error ? error.message : 'Something went wrong';
 };
 
-/** A ring that spins while a request is in flight, sized to the text beside it. */
-const Spinner = () => (
-  <span
-    class="inline-block size-3 animate-spin rounded-full border-2 border-neutral-400 border-t-transparent dark:border-neutral-500"
-    aria-hidden="true"
-  />
-);
-
 const App = () => {
   const [hour, setHour] = createSignal(12);
   const [dow, setDow] = createSignal<Day>(DAYS[0]);
@@ -250,12 +242,6 @@ const App = () => {
                 aria-label="Inputs"
                 class="pointer-events-auto flex max-h-[45vh] w-80 max-w-full flex-col gap-3 overflow-y-auto rounded-md border border-neutral-300 bg-white/95 p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900/95"
               >
-                <Show when={result.isFetching()}>
-                  <p class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                    <Spinner />
-                    {batch() === null ? 'Predicting…' : 'Updating…'}
-                  </p>
-                </Show>
                 <Field label="Hour">
                   <span class="flex items-center gap-2">
                     <span class="w-14 whitespace-nowrap text-right tabular-nums">{clock().formatHour(hour())}</span>
@@ -328,6 +314,7 @@ const App = () => {
                 decisions={batch()?.decisions ?? null}
                 row={expected()}
                 loadingModels={models.isPending}
+                fetching={result.isFetching()}
                 error={
                   models.isError ? errorMessage(models.error) : result.isError() ? errorMessage(result.error()) : null
                 }
